@@ -110,11 +110,15 @@ export class OverviewListPageComponent implements OnInit {
   private readonly cdr = inject(ChangeDetectorRef);
   readonly sessionService = inject(AdminSessionService);
 
-  // Core Data Signals — start empty; real values arrive from API
-  readonly metrics = signal<OverviewMetrics | null>(null);
+  // Core Data Signals — start with empty non-null defaults; real values arrive from API
+  readonly metrics = signal<OverviewMetrics>({
+    todayGmv: '—', todayGmvDelta: '', totalOrders: 0, totalOrdersDelta: '',
+    activeMerchants: 0, activeMerchantsDelta: '', totalCustomers: 0, totalCustomersDelta: '',
+    liveCoverage: { cities: 0, localities: 0, activeMerchants: 0 },
+  });
   readonly operationalAlerts = signal<OperationalAlertItem[]>([]);
   readonly cityPerformance = signal<CityPerformanceItem[]>([]);
-  readonly marketplaceMix = signal<{ totalUsers: number; segments: MarketplaceMixItem[] } | null>(null);
+  readonly marketplaceMix = signal<{ totalUsers: number; segments: MarketplaceMixItem[] }>({ totalUsers: 0, segments: [] });
   readonly recentApplications = signal<RecentMerchantApplication[]>([]);
 
   // Performance Trends Data
@@ -202,12 +206,12 @@ export class OverviewListPageComponent implements OnInit {
           if (res.data.marketplaceMix) {
             if (Array.isArray(res.data.marketplaceMix)) {
               this.marketplaceMix.set({
-                totalUsers: 13526,
+                totalUsers: 0,
                 segments: res.data.marketplaceMix,
               });
             } else if (res.data.marketplaceMix.segments) {
               this.marketplaceMix.set({
-                totalUsers: res.data.marketplaceMix.totalUsers || 13526,
+                totalUsers: res.data.marketplaceMix.totalUsers || 0,
                 segments: res.data.marketplaceMix.segments,
               });
             }

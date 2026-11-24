@@ -428,7 +428,7 @@ export class CustomersListPageComponent implements OnInit {
     document.body.removeChild(link);
   }
 
-  private showToast(msg: string): void {
+  protected showToast(msg: string): void {
     this.toastMessage.set(msg);
     setTimeout(() => this.toastMessage.set(null), 3500);
   }

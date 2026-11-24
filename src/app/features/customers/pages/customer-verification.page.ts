@@ -83,11 +83,6 @@ export class CustomerVerificationPageComponent implements OnInit {
 
   // Overview metrics -- null until API responds; template must handle null/loading state.
   readonly overview = signal<any>(null);
-      actionRequired: 4196,
-      rejected: 3212,
-      reverification: 1600,
-    },
-  });
 
   // Filters for Accounts view
   readonly selectedTab = signal<'ALL' | 'VERIFIED' | 'GUESTS' | 'WITH_ORDERS' | 'FLAGGED'>('ALL');
@@ -471,7 +466,7 @@ export class CustomerVerificationPageComponent implements OnInit {
     this.showDocPreviewModal.set(true);
   }
 
-  private showToast(msg: string): void {
+  protected showToast(msg: string): void {
     this.toastMessage.set(msg);
     setTimeout(() => this.toastMessage.set(null), 3500);
   }

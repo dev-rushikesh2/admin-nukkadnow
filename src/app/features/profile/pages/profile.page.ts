@@ -212,7 +212,7 @@ export class ProfilePageComponent implements OnInit {
     this.showToast('All other browser sessions have been revoked.');
   }
 
-  private showToast(msg: string): void {
+  protected showToast(msg: string): void {
     this.toastMessage.set(msg);
     setTimeout(() => this.toastMessage.set(null), 3500);
   }

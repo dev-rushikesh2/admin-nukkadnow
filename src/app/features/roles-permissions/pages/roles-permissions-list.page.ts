@@ -249,7 +249,7 @@ export class RolesPermissionsListPageComponent implements OnInit {
     return Object.keys(this.permissionsCatalog());
   }
 
-  private showToast(msg: string): void {
+  protected showToast(msg: string): void {
     this.toastMessage.set(msg);
     setTimeout(() => this.toastMessage.set(null), 3500);
   }
