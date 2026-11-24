@@ -42,6 +42,7 @@ export interface VerificationFilterCriteria {
   search?: string;
   status?: string;
   locality?: string;
+  city?: string;
   mode?: string;
   page?: number;
   limit?: number;

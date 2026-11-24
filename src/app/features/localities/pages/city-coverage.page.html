@@ -1,0 +1,677 @@
+<div class="city-coverage-viewport">
+  <!-- Page Header -->
+  <admin-page-header
+    title="City Coverage"
+    subtitle="Manage city activation, coverage, localities, launch readiness and operational performance."
+    breadcrumb="Home / Geography & Locations / City Coverage">
+    <div actions class="header-actions-group">
+      <button type="button" class="btn-action-outline">
+        <span class="btn-ico">📊</span> Coverage Report
+      </button>
+      <button type="button" class="btn-action-outline">
+        <span class="btn-ico">📥</span> Bulk City Update
+      </button>
+      <button type="button" class="btn-action-primary" (click)="isAddCityModalOpen.set(true)">
+        <span class="btn-ico">+</span> Add City
+      </button>
+    </div>
+  </admin-page-header>
+
+  <!-- Top 6 KPI Stat Cards (Screens #8, #9) -->
+  <div class="kpi-stat-grid-6">
+    <!-- Card 1: Total Cities -->
+    <div class="kpi-card">
+      <div class="kpi-icon-wrap bg-green-subtle text-green">
+        <span class="kpi-icon">📍</span>
+      </div>
+      <div class="kpi-content">
+        <div class="kpi-val">{{ summaryMetrics().totalCities }}</div>
+        <div class="kpi-title">Total Cities</div>
+        <div class="kpi-subtext">{{ summaryMetrics().liveCities }} Live | {{ summaryMetrics().plannedCities }} Planned</div>
+      </div>
+    </div>
+
+    <!-- Card 2: Total Localities -->
+    <div class="kpi-card">
+      <div class="kpi-icon-wrap bg-purple-subtle text-purple">
+        <span class="kpi-icon">🗂️</span>
+      </div>
+      <div class="kpi-content">
+        <div class="kpi-val">{{ summaryMetrics().totalLocalities | number }}</div>
+        <div class="kpi-title">Total Localities</div>
+        <div class="kpi-subtext text-green font-semibold">{{ summaryMetrics().serviceableLocalities | number }} Serviceable</div>
+      </div>
+    </div>
+
+    <!-- Card 3: Active Merchants -->
+    <div class="kpi-card">
+      <div class="kpi-icon-wrap bg-blue-subtle text-blue">
+        <span class="kpi-icon">🏪</span>
+      </div>
+      <div class="kpi-content">
+        <div class="kpi-val">{{ summaryMetrics().activeMerchants | number }}</div>
+        <div class="kpi-title">Active Merchants</div>
+        <div class="kpi-trend text-green">↑ {{ summaryMetrics().merchantsTrend }}</div>
+      </div>
+    </div>
+
+    <!-- Card 4: Orders (30 days) -->
+    <div class="kpi-card">
+      <div class="kpi-icon-wrap bg-orange-subtle text-orange">
+        <span class="kpi-icon">🛒</span>
+      </div>
+      <div class="kpi-content">
+        <div class="kpi-val">{{ summaryMetrics().totalOrders30d | number }}</div>
+        <div class="kpi-title">Orders (30 days)</div>
+        <div class="kpi-trend text-green">↑ {{ summaryMetrics().ordersTrend }}</div>
+      </div>
+    </div>
+
+    <!-- Card 5: Customers -->
+    <div class="kpi-card">
+      <div class="kpi-icon-wrap bg-sky-subtle text-sky">
+        <span class="kpi-icon">👥</span>
+      </div>
+      <div class="kpi-content">
+        <div class="kpi-val">{{ summaryMetrics().totalCustomers | number }}</div>
+        <div class="kpi-title">Customers</div>
+        <div class="kpi-trend text-green">↑ {{ summaryMetrics().customersTrend }}</div>
+      </div>
+    </div>
+
+    <!-- Card 6: Avg. Coverage -->
+    <div class="kpi-card">
+      <div class="kpi-icon-wrap bg-amber-subtle text-amber">
+        <span class="kpi-icon">⚡</span>
+      </div>
+      <div class="kpi-content">
+        <div class="kpi-val">{{ summaryMetrics().avgCoveragePct }}%</div>
+        <div class="kpi-title">Avg. Coverage</div>
+        <div class="kpi-subtext">Across all cities</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Loading & Error States -->
+  @if (isLoading()) {
+    <div class="loading-state-card">
+      <div class="spinner"></div>
+      <p>Loading municipal telemetry & launch readiness models...</p>
+    </div>
+  } @else if (errorMessage()) {
+    <div class="error-banner">
+      <span class="error-ico">⚠️</span>
+      <div class="error-txt">{{ errorMessage() }}</div>
+      <button type="button" class="btn-retry" (click)="fetchCityCoverageData()">Retry</button>
+    </div>
+  } @else {
+    <!-- Main 3-Column Workspace -->
+    <div class="city-coverage-workspace">
+      <!-- Column 1: Cities List -->
+      <aside class="cities-sidebar-col">
+        <div class="sidebar-box">
+          <div class="box-head">
+            <h3>Cities ({{ cities().length }})</h3>
+            <p>Manage city marketplace coverage.</p>
+          </div>
+
+          <div class="search-box-wrap">
+            <span class="search-ico">🔍</span>
+            <input
+              type="text"
+              class="search-input"
+              placeholder="Search city..."
+              [ngModel]="citySearchQuery()"
+              (ngModelChange)="citySearchQuery.set($event)" />
+          </div>
+
+          <div class="city-items-list">
+            @for (city of filteredCities(); track city.id) {
+              <div
+                class="city-list-card"
+                [class.active-city]="selectedCity()?.id === city.id"
+                (click)="selectCity(city)">
+                <div class="card-left">
+                  <span class="city-glyph">🏙️</span>
+                  <div class="city-txt">
+                    <span class="c-name">{{ city.name }}</span>
+                    <span class="c-sub">{{ city.localitiesCount }} Localities</span>
+                  </div>
+                </div>
+                <span
+                  class="badge-pill"
+                  [class.badge-live]="city.isLive"
+                  [class.badge-planned]="!city.isLive">
+                  {{ city.isLive ? 'Live' : 'Planned' }}
+                </span>
+              </div>
+            }
+          </div>
+        </div>
+      </aside>
+
+      <!-- Column 2: Center Main Dashboard -->
+      <main class="city-main-col">
+        @if (selectedCity(); as city) {
+          <!-- City Title Card -->
+          <div class="selected-city-header-card">
+            <div class="city-badge-left">
+              <div class="city-icon-lg">🏛️</div>
+              <div class="city-info-txt">
+                <div class="title-row">
+                  <h2>{{ city.name }}</h2>
+                  <span class="badge-live-sm">{{ city.isLive ? 'Live' : 'Planned' }}</span>
+                </div>
+                <div class="city-sub-row">
+                  {{ city.state }} &gt; {{ city.district }} | Launch: {{ city.launchDate }}
+                </div>
+              </div>
+            </div>
+
+            <div class="city-header-actions">
+              <button type="button" class="btn-edit-city" (click)="isEditCityModalOpen.set(true)">
+                <span>✏️</span> Edit City
+              </button>
+              <button
+                type="button"
+                class="btn-more-city"
+                (click)="toggleCityLiveStatus(city)"
+                title="Toggle Live Status">
+                ⋮
+              </button>
+            </div>
+          </div>
+
+          <!-- Secondary Subtabs Bar -->
+          <div class="subtabs-bar">
+            <button
+              type="button"
+              class="subtab-item"
+              [class.active]="activeSubTab() === 'OVERVIEW'"
+              (click)="activeSubTab.set('OVERVIEW')">
+              📍 Overview
+            </button>
+            <button
+              type="button"
+              class="subtab-item"
+              [class.active]="activeSubTab() === 'LOCALITIES'"
+              (click)="activeSubTab.set('LOCALITIES')">
+              🗂️ Localities ({{ city.localitiesCount }})
+            </button>
+            <button
+              type="button"
+              class="subtab-item"
+              [class.active]="activeSubTab() === 'MAP'"
+              (click)="activeSubTab.set('MAP')">
+              🗺️ Coverage Map
+            </button>
+            <button
+              type="button"
+              class="subtab-item"
+              [class.active]="activeSubTab() === 'RULES'"
+              (click)="activeSubTab.set('RULES')">
+              ⚙️ Coverage Rules
+            </button>
+            <button
+              type="button"
+              class="subtab-item"
+              [class.active]="activeSubTab() === 'MERCHANTS'"
+              (click)="activeSubTab.set('MERCHANTS')">
+              🏪 Merchants
+            </button>
+            <button
+              type="button"
+              class="subtab-item"
+              [class.active]="activeSubTab() === 'PERFORMANCE'"
+              (click)="activeSubTab.set('PERFORMANCE')">
+              📊 Performance
+            </button>
+          </div>
+
+          <!-- Overview Upper Split: Metrics + Map -->
+          @if (activeSubTab() === 'OVERVIEW') {
+            <div class="overview-upper-grid">
+              <!-- Left: Key Marketplace Metrics -->
+              <div class="metrics-table-box">
+                <div class="box-heading">
+                  <h4>City Overview</h4>
+                  <p>Key marketplace metrics for {{ city.name }}.</p>
+                </div>
+
+                <div class="metrics-rows-list">
+                  <div class="m-row">
+                    <div class="m-label"><span class="m-ico">🗂️</span> Total Localities</div>
+                    <div class="m-val">{{ city.totalLocalities }}</div>
+                  </div>
+                  <div class="m-row">
+                    <div class="m-label"><span class="m-ico text-green">✓</span> Serviceable Localities</div>
+                    <div class="m-val text-green font-bold">{{ city.localitiesCount }}</div>
+                  </div>
+                  <div class="m-row">
+                    <div class="m-label"><span class="m-ico text-purple">⚡</span> Coverage</div>
+                    <div class="m-val font-bold">{{ city.coveragePercent }}%</div>
+                  </div>
+                  <div class="m-row">
+                    <div class="m-label"><span class="m-ico text-blue">🏪</span> Active Merchants</div>
+                    <div class="m-val font-bold">{{ city.merchantsCount }}</div>
+                  </div>
+                  <div class="m-row">
+                    <div class="m-label"><span class="m-ico text-orange">🛒</span> Total Orders (30 days)</div>
+                    <div class="m-val font-bold">{{ city.orders30d | number }}</div>
+                  </div>
+                  <div class="m-row">
+                    <div class="m-label"><span class="m-ico text-sky">👥</span> Total Customers</div>
+                    <div class="m-val font-bold">{{ city.customersCount | number }}</div>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Right: Interactive SVG Map with Controls -->
+              <div class="city-map-preview-card">
+                <div class="map-top-controls">
+                  <div class="zoom-btns">
+                    <button type="button" class="btn-z">+</button>
+                    <button type="button" class="btn-z">-</button>
+                  </div>
+                  <button type="button" class="btn-expand">⤢</button>
+                </div>
+
+                <div class="svg-map-render-area">
+                  <svg viewBox="0 0 400 240" class="city-svg-graphic">
+                    <polygon
+                      points="50,40 180,20 320,35 370,110 340,210 200,230 80,200 30,120"
+                      class="svg-city-boundary" />
+                    <!-- Green Serviceable Area Polygon -->
+                    <polygon points="80,60 200,45 280,110 120,150" class="svg-serviceable-zone" />
+                    <polygon points="190,80 320,90 300,180 210,160" class="svg-serviceable-zone" />
+                    <!-- Pink Non-Serviceable Polygon -->
+                    <polygon points="120,150 250,160 220,215 90,195" class="svg-nonserviceable-zone" />
+
+                    <!-- Center Label -->
+                    <text x="200" y="125" text-anchor="middle" class="svg-center-lbl">{{ city.name }}</text>
+
+                    <!-- Green Pins -->
+                    <circle cx="140" cy="80" r="5" fill="#10B981" />
+                    <circle cx="240" cy="95" r="5" fill="#10B981" />
+                    <circle cx="170" cy="130" r="5" fill="#10B981" />
+                    <circle cx="270" cy="140" r="5" fill="#10B981" />
+                    <circle cx="110" cy="120" r="5" fill="#10B981" />
+                  </svg>
+                </div>
+
+                <div class="map-bottom-legend">
+                  <span class="leg-item"><span class="leg-sq purple"></span> City Boundary</span>
+                  <span class="leg-item"><span class="leg-sq green"></span> Serviceable Area ({{ city.localitiesCount }})</span>
+                  <span class="leg-item"><span class="leg-sq pink"></span> Non-Serviceable ({{ city.notServiceable }})</span>
+                  <span class="leg-item"><span class="leg-dot green"></span> Active Locality</span>
+                </div>
+              </div>
+            </div>
+
+            <!-- Lower Section: Localities Table -->
+            <div class="localities-section-card">
+              <div class="section-card-header">
+                <div>
+                  <h3>Localities in {{ city.name }} ({{ city.localitiesCount }})</h3>
+                  <p>Manage serviceability, delivery and pickup for each locality.</p>
+                </div>
+                <button type="button" class="btn-action-primary" (click)="isAddLocalityModalOpen.set(true)">
+                  + Add Locality
+                </button>
+              </div>
+
+              <!-- Filter Bar -->
+              <div class="filter-controls-row">
+                <div class="search-input-wrap flex-1">
+                  <span class="search-ico">🔍</span>
+                  <input
+                    type="text"
+                    class="search-input"
+                    placeholder="Search locality (e.g. Baner, Wakad)..."
+                    [ngModel]="localitySearchQuery()"
+                    (ngModelChange)="localitySearchQuery.set($event)" />
+                </div>
+
+                <div class="filter-dropdown">
+                  <label>Coverage:</label>
+                  <select
+                    [ngModel]="coverageFilter()"
+                    (ngModelChange)="coverageFilter.set($event)">
+                    <option value="ALL">All</option>
+                    <option value="SERVICEABLE">Serviceable</option>
+                    <option value="NON_SERVICEABLE">Non-Serviceable</option>
+                  </select>
+                </div>
+
+                <div class="filter-dropdown">
+                  <label>Service Type:</label>
+                  <select
+                    [ngModel]="serviceTypeFilter()"
+                    (ngModelChange)="serviceTypeFilter.set($event)">
+                    <option value="ALL">All</option>
+                    <option value="PICKUP">Pickup</option>
+                    <option value="DELIVERY">Delivery</option>
+                  </select>
+                </div>
+
+                <div class="filter-dropdown">
+                  <label>Status:</label>
+                  <select
+                    [ngModel]="statusFilter()"
+                    (ngModelChange)="statusFilter.set($event)">
+                    <option value="ALL">All</option>
+                    <option value="ACTIVE">Active</option>
+                    <option value="INACTIVE">Inactive</option>
+                  </select>
+                </div>
+
+                <button type="button" class="btn-filter-settings">🎛️</button>
+              </div>
+
+              <!-- Table -->
+              <div class="table-responsive">
+                <table class="city-data-table">
+                  <thead>
+                    <tr>
+                      <th class="th-cb">
+                        <input
+                          type="checkbox"
+                          [checked]="isAllSelected()"
+                          (change)="toggleSelectAll()" />
+                      </th>
+                      <th class="th-num">#</th>
+                      <th>Locality / Area ⇅</th>
+                      <th>Coverage Status</th>
+                      <th>Service Types</th>
+                      <th class="text-right">Merchants</th>
+                      <th class="text-right">Orders (30d)</th>
+                      <th class="text-right">Customers</th>
+                      <th>Last Updated</th>
+                      <th class="text-center">Actions</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    @for (loc of paginatedLocalities(); track loc.id; let idx = $index) {
+                      <tr>
+                        <td class="td-cb">
+                          <input
+                            type="checkbox"
+                            [checked]="isLocalitySelected(loc.id)"
+                            (change)="toggleSelectLocality(loc.id)" />
+                        </td>
+                        <td class="td-num">{{ (currentPage() - 1) * pageSize() + idx + 1 }}</td>
+                        <td class="td-loc">
+                          <span class="loc-pin">📍</span>
+                          <span class="loc-name">{{ loc.name }}</span>
+                        </td>
+                        <td>
+                          <span class="pill-status active">{{ loc.status === 'ACTIVE' ? 'Active' : 'Inactive' }}</span>
+                        </td>
+                        <td>
+                          <div class="service-pills-row">
+                            @if (loc.serviceTypes.includes('PICKUP')) {
+                              <span class="pill-svc pickup">🛍️ Pickup</span>
+                            }
+                            @if (loc.serviceTypes.includes('DELIVERY')) {
+                              <span class="pill-svc delivery">🚚 Delivery</span>
+                            }
+                          </div>
+                        </td>
+                        <td class="text-right font-bold">{{ loc.merchantsCount }}</td>
+                        <td class="text-right font-bold">{{ loc.orders30d | number }}</td>
+                        <td class="text-right font-bold">{{ loc.customersCount | number }}</td>
+                        <td class="text-muted text-sm">{{ loc.lastUpdated }}</td>
+                        <td class="text-center">
+                          <button type="button" class="btn-action-kebab">⋮</button>
+                        </td>
+                      </tr>
+                    }
+                  </tbody>
+                </table>
+              </div>
+
+              <!-- Pagination -->
+              <div class="pagination-footer">
+                <span class="pag-info">
+                  Showing {{ paginatedLocalities().length > 0 ? (currentPage() - 1) * pageSize() + 1 : 0 }} –
+                  {{ (currentPage() - 1) * pageSize() + paginatedLocalities().length }} of {{ filteredLocalities().length }} localities
+                </span>
+
+                <div class="pag-btns">
+                  <button
+                    type="button"
+                    class="btn-p"
+                    [disabled]="currentPage() === 1"
+                    (click)="goToPage(currentPage() - 1)">
+                    ←
+                  </button>
+
+                  @for (p of [1, 2, 3, 4, 5]; track p) {
+                    @if (p <= totalPages()) {
+                      <button
+                        type="button"
+                        class="btn-p"
+                        [class.active]="currentPage() === p"
+                        (click)="goToPage(p)">
+                        {{ p }}
+                      </button>
+                    }
+                  }
+
+                  @if (totalPages() > 5) {
+                    <span class="p-dots">...</span>
+                    <button
+                      type="button"
+                      class="btn-p"
+                      [class.active]="currentPage() === totalPages()"
+                      (click)="goToPage(totalPages())">
+                      {{ totalPages() }}
+                    </button>
+                  }
+
+                  <button
+                    type="button"
+                    class="btn-p"
+                    [disabled]="currentPage() === totalPages()"
+                    (click)="goToPage(currentPage() + 1)">
+                    →
+                  </button>
+
+                  <select
+                    class="select-pagesize"
+                    [ngModel]="pageSize()"
+                    (ngModelChange)="pageSize.set($event); currentPage.set(1)">
+                    <option [value]="5">5 per page</option>
+                    <option [value]="10">10 per page</option>
+                  </select>
+                </div>
+              </div>
+            </div>
+          }
+        }
+      </main>
+
+      <!-- Column 3: Right Sidebar Summary -->
+      <aside class="city-details-sidebar-col">
+        @if (selectedCity(); as city) {
+          <!-- Card 1: Coverage Summary -->
+          <div class="sidebar-info-card">
+            <div class="card-title-head">
+              <h4>Coverage Summary – {{ city.name }}</h4>
+            </div>
+
+            <div class="coverage-stat-row">
+              <span class="pct-val">{{ city.coveragePercent }}%</span>
+              <span class="counts-val">{{ city.localitiesCount }} of {{ city.totalLocalities }} localities serviceable</span>
+            </div>
+
+            <div class="progress-bar-bg">
+              <div class="progress-bar-fg" [style.width.%]="city.coveragePercent"></div>
+            </div>
+
+            <div class="summary-check-list">
+              <div class="sc-item">
+                <span class="sc-ico text-green">✓</span>
+                <span class="sc-lbl">Pickup Enabled</span>
+                <span class="sc-val">{{ city.pickupEnabled }} localities</span>
+              </div>
+              <div class="sc-item">
+                <span class="sc-ico text-blue">🚚</span>
+                <span class="sc-lbl">Delivery Enabled</span>
+                <span class="sc-val">{{ city.deliveryEnabled }} localities</span>
+              </div>
+              <div class="sc-item">
+                <span class="sc-ico text-red">⊘</span>
+                <span class="sc-lbl">Not Serviceable</span>
+                <span class="sc-val text-muted">{{ city.notServiceable }} localities</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Card 2: City Details -->
+          <div class="sidebar-info-card">
+            <div class="card-title-head">
+              <h4>🏛️ City Details</h4>
+            </div>
+
+            <div class="details-spec-list">
+              <div class="d-item">
+                <span class="d-label">📍 State</span>
+                <span class="d-val">{{ city.state }}</span>
+              </div>
+              <div class="d-item">
+                <span class="d-label">🏛️ District</span>
+                <span class="d-val">{{ city.district }}</span>
+              </div>
+              <div class="d-item">
+                <span class="d-label">🏙️ City</span>
+                <span class="d-val">{{ city.name }}</span>
+              </div>
+              <div class="d-item">
+                <span class="d-label">⚙️ Launch Status</span>
+                <span class="badge-live-sm">{{ city.isLive ? 'Live' : 'Planned' }}</span>
+              </div>
+              <div class="d-item">
+                <span class="d-label">📅 Go Live Date</span>
+                <span class="d-val">{{ city.launchDate }}</span>
+              </div>
+              <div class="d-item">
+                <span class="d-label">👤 City Operations Manager</span>
+                <span class="d-val text-blue font-semibold">{{ city.cityOperationsManager }} ↗</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Card 3: Quick Actions -->
+          <div class="sidebar-info-card">
+            <div class="card-title-head">
+              <h4>Quick Actions</h4>
+            </div>
+
+            <div class="quick-nav-actions">
+              <a routerLink="/localities/serviceable-areas" class="q-link">
+                <span class="q-ico text-orange">📍</span>
+                <span class="q-txt">Manage Localities & Coverage</span>
+                <span class="q-arr">&gt;</span>
+              </a>
+              <button type="button" class="q-link">
+                <span class="q-ico text-blue">⚙️</span>
+                <span class="q-txt">Set Coverage Rules</span>
+                <span class="q-arr">&gt;</span>
+              </button>
+              <button type="button" class="q-link">
+                <span class="q-ico text-purple">👤</span>
+                <span class="q-txt">Assign City Operations Manager</span>
+                <span class="q-arr">&gt;</span>
+              </button>
+              <button type="button" class="q-link">
+                <span class="q-ico text-green">📊</span>
+                <span class="q-txt">View City Performance</span>
+                <span class="q-arr">&gt;</span>
+              </button>
+              <button
+                type="button"
+                class="q-link text-red"
+                (click)="toggleCityLiveStatus(city)">
+                <span class="q-ico">⏸️</span>
+                <span class="q-txt">Pause / Deactivate City</span>
+                <span class="q-arr">&gt;</span>
+              </button>
+            </div>
+          </div>
+        }
+      </aside>
+    </div>
+  }
+</div>
+
+<!-- Add City Modal -->
+@if (isAddCityModalOpen()) {
+  <div class="modal-backdrop" (click)="isAddCityModalOpen.set(false)">
+    <div class="modal-dialog-box" (click)="$event.stopPropagation()">
+      <div class="modal-header">
+        <h3>+ Provision New City</h3>
+        <button type="button" class="modal-close-btn" (click)="isAddCityModalOpen.set(false)">✕</button>
+      </div>
+      <div class="modal-body">
+        <div class="form-group">
+          <label>City Name *</label>
+          <input type="text" class="form-control" placeholder="e.g. Solapur, Kolhapur" [(ngModel)]="newCityName" />
+        </div>
+        <div class="form-group">
+          <label>Administrative District *</label>
+          <input type="text" class="form-control" placeholder="e.g. Solapur District" [(ngModel)]="newCityDistrict" />
+        </div>
+        <div class="form-group">
+          <label>State</label>
+          <input type="text" class="form-control" [(ngModel)]="newCityState" />
+        </div>
+        <div class="form-group">
+          <label>Designated City Operations Manager</label>
+          <input type="text" class="form-control" placeholder="e.g. Rahul Patil" [(ngModel)]="newCityManager" />
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn-cancel" (click)="isAddCityModalOpen.set(false)">Cancel</button>
+        <button type="button" class="btn-submit" (click)="isAddCityModalOpen.set(false)">Provision City</button>
+      </div>
+    </div>
+  </div>
+}
+
+<!-- Add Locality Modal -->
+@if (isAddLocalityModalOpen()) {
+  <div class="modal-backdrop" (click)="isAddLocalityModalOpen.set(false)">
+    <div class="modal-dialog-box" (click)="$event.stopPropagation()">
+      <div class="modal-header">
+        <h3>+ Add Locality to {{ selectedCity()?.name }}</h3>
+        <button type="button" class="modal-close-btn" (click)="isAddLocalityModalOpen.set(false)">✕</button>
+      </div>
+      <div class="modal-body">
+        <div class="form-group">
+          <label>Locality Name *</label>
+          <input type="text" class="form-control" placeholder="e.g. Magarpatta, Koregaon Park" [(ngModel)]="newLocName" />
+        </div>
+        <div class="form-group">
+          <label>Pincode *</label>
+          <input type="text" class="form-control" placeholder="e.g. 411028" [(ngModel)]="newLocPincode" />
+        </div>
+        <div class="form-group">
+          <label>Supported Services</label>
+          <label class="cb-label">
+            <input type="checkbox" [(ngModel)]="newLocPickup" />
+            <span>🛍️ Pickup</span>
+          </label>
+          <label class="cb-label">
+            <input type="checkbox" [(ngModel)]="newLocDelivery" />
+            <span>🚚 Delivery</span>
+          </label>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn-cancel" (click)="isAddLocalityModalOpen.set(false)">Cancel</button>
+        <button type="button" class="btn-submit" (click)="submitNewLocality()">Add Locality</button>
+      </div>
+    </div>
+  </div>
+}

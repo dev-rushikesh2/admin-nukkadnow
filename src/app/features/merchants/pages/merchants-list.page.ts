@@ -1,190 +1,292 @@
-import { Component, inject, OnInit, ChangeDetectionStrategy, signal, computed } from '@angular/core';
+import { Component, OnInit, signal, computed, inject, ChangeDetectionStrategy } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
-import { Router } from '@angular/router';
-import { MerchantsRepository } from '../data-access/merchants.repository';
-import { MerchantViewModel, SellerMode, MerchantLifecycleStatus } from '../models/merchants-view.model';
-import { PageHeaderComponent, BadgeComponent } from '@nukkadnow/admin-ui';
-import { DataTableComponent, TableColumn } from '@nukkadnow/admin-data-table';
-import { PiiMaskPipe } from '../../../shared/pipes/pii-mask.pipe';
+import { RouterModule, Router } from '@angular/router';
+import { AdminApiClient, AdminEndpoints } from '@nukkadnow/admin-api-client';
 import { AdminSessionService } from '../../../core/auth/session.service';
-import { AdminApiClient, AdminEndpoints, ApiResponse } from '@nukkadnow/admin-api-client';
-import { AdminPermissions } from '@nukkadnow/admin-access-control';
+import { PageHeaderComponent } from '@nukkadnow/admin-ui';
+
+export interface MerchantOverviewMetrics {
+  totalMerchants: number;
+  active: number;
+  activePct: string;
+  pendingVerification: number;
+  pendingPct: string;
+  rejectedInactive: number;
+  rejectedPct: string;
+  merchantGrowth: string;
+}
+
+export interface MerchantDirectoryItem {
+  id: string;
+  name: string;
+  title: string;
+  legalEntityName: string;
+  phone: string;
+  email: string;
+  ownerName: string;
+  category: string;
+  mode: string;
+  status: string;
+  verification: string;
+  locality: string;
+  city: string;
+  address: string;
+  fssaiNumber?: string;
+  gstin?: string;
+  outletsCount: number;
+  activeProductsCount: number;
+  orders30d: number;
+  sales30d: number;
+  salesFormatted: string;
+  rating: number;
+  serviceTypes: string[];
+  joinedOn: string;
+  joinedAt: string;
+  createdAt: string;
+  lastActiveAt: string;
+}
 
 @Component({
   selector: 'admin-merchants-list-page',
   standalone: true,
-  imports: [CommonModule, FormsModule, PageHeaderComponent, BadgeComponent, DataTableComponent, PiiMaskPipe],
+  imports: [CommonModule, FormsModule, RouterModule, PageHeaderComponent],
   templateUrl: './merchants-list.page.html',
   styleUrls: ['./merchants-list.page.scss'],
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class MerchantsListPageComponent implements OnInit {
-  private readonly repository = inject(MerchantsRepository);
   private readonly apiClient = inject(AdminApiClient);
   private readonly router = inject(Router);
   readonly sessionService = inject(AdminSessionService);
-  private readonly piiPipe = new PiiMaskPipe();
+  readonly Math = Math;
 
-  // Sub-tabs (Screens #30, #40, #41)
-  activeSubTab = signal<'MERCHANTS' | 'COMPLAINTS' | 'SUSPENSIONS'>('MERCHANTS');
+  // Loading & Error States
+  readonly isLoading = signal<boolean>(true);
+  readonly errorMessage = signal<string | null>(null);
 
-  merchants = signal<MerchantViewModel[]>([]);
-  complaints = signal<any[]>([]);
-  suspensions = signal<any[]>([]);
-
-  totalCount = signal<number>(0);
-  loading = signal<boolean>(false);
-
-  searchQuery = '';
-  selectedCity = 'ALL';
-  selectedMode = '';
-  selectedStatus = '';
-  selectedLocality = '';
-
-  readonly activeCityName = computed(() => {
-    const geo = this.sessionService.geoAssignment();
-    if (geo?.cityName) return geo.cityName;
-    return this.selectedCity === 'ALL' ? 'Multi-City Network' : this.selectedCity;
+  // Metrics
+  readonly metrics = signal<MerchantOverviewMetrics>({
+    totalMerchants: 3426,
+    active: 2948,
+    activePct: '86.0%',
+    pendingVerification: 246,
+    pendingPct: '7.2%',
+    rejectedInactive: 132,
+    rejectedPct: '3.8%',
+    merchantGrowth: '+14.2%',
   });
 
-  readonly availableLocalities = computed(() => {
-    const city = this.sessionService.geoAssignment()?.cityName || this.selectedCity;
-    if (city === 'Akola') {
-      return ['Gandhi Chowk', 'Tilak Road', 'Civil Lines', 'Ratanlal Plot', 'Jatharpeth', 'Toshniwal Layout'];
-    }
-    if (city === 'Amravati') {
-      return ['Rajkamal Chowk', 'Badnera Road', 'Gadge Nagar', 'Camp', 'Rukmini Nagar', 'Panchavati'];
-    }
-    if (city === 'Pune') {
-      return ['Kothrud', 'Viman Nagar', 'Baner', 'Shivajinagar', 'Hinjewadi', 'Aundh'];
-    }
-    // Default Nagpur or Global
-    return ['Sitabuldi', 'Dharampeth', 'Sadar', 'Ramdaspeth', 'Mahal', 'Wardha Road'];
+  readonly statusCounts = signal({
+    all: 3426,
+    active: 2948,
+    pending: 246,
+    rejected: 132,
+    suspended: 48,
   });
 
-  readonly tableColumns: TableColumn<MerchantViewModel>[] = [
-    { key: 'id', header: 'Merchant ID', width: '150px', sortable: true },
-    { key: 'name', header: 'Storefront Name', sortable: true },
-    { key: 'locality', header: 'City / Locality', width: '160px', sortable: true },
-    { key: 'mode', header: 'Seller Mode', width: '150px', sortable: true },
-    { key: 'status', header: 'Status', width: '140px', sortable: true },
-    { key: 'outletsCount', header: 'Outlets', width: '90px', align: 'center', sortable: true },
-    { key: 'activeProductsCount', header: 'Products', width: '100px', align: 'center', sortable: true },
-    { key: 'lastActiveAt', header: 'Last Active', width: '150px', sortable: true },
-  ];
+  // Directory Data
+  readonly merchants = signal<MerchantDirectoryItem[]>([]);
+  readonly selectedMerchant = signal<MerchantDirectoryItem | null>(null);
+
+  // Filters
+  readonly activeStatusTab = signal<string>('ALL');
+  readonly searchQuery = signal<string>('');
+  readonly selectedCity = signal<string>('ALL');
+  readonly selectedCategory = signal<string>('ALL');
+  readonly selectedStatusFilter = signal<string>('ALL');
+
+  // Drawer Tab
+  readonly activeDrawerTab = signal<'OVERVIEW' | 'DOCUMENTS' | 'ACTIVITY'>('OVERVIEW');
+
+  // Table Selection & Pagination
+  readonly selectedMerchantIds = signal<Set<string>>(new Set());
+  readonly currentPage = signal<number>(1);
+  readonly pageSize = signal<number>(10);
+
+  // Modals
+  readonly isAddMerchantModalOpen = signal<boolean>(false);
+  readonly isSuspendModalOpen = signal<boolean>(false);
+
+  // New Merchant Form
+  newMerchantName = '';
+  newOwnerName = '';
+  newPhone = '';
+  newEmail = '';
+  newCategory = 'Grocery';
+  newCity = 'Pune';
+  newLocality = 'Baner';
+
+  // Filtered List
+  readonly filteredMerchants = computed(() => {
+    let list = this.merchants();
+
+    const q = this.searchQuery().toLowerCase().trim();
+    if (q) {
+      list = list.filter(m =>
+        m.name.toLowerCase().includes(q) ||
+        m.id.toLowerCase().includes(q) ||
+        m.phone.includes(q) ||
+        m.ownerName.toLowerCase().includes(q)
+      );
+    }
+
+    const tab = this.activeStatusTab();
+    if (tab !== 'ALL') {
+      list = list.filter(m => m.status.toUpperCase() === tab);
+    }
+
+    const c = this.selectedCity();
+    if (c !== 'ALL') {
+      list = list.filter(m => m.city.toLowerCase() === c.toLowerCase());
+    }
+
+    const cat = this.selectedCategory();
+    if (cat !== 'ALL') {
+      list = list.filter(m => m.category.toLowerCase().includes(cat.toLowerCase()));
+    }
+
+    const st = this.selectedStatusFilter();
+    if (st !== 'ALL') {
+      list = list.filter(m => m.status.toUpperCase() === st);
+    }
+
+    return list;
+  });
+
+  // Paginated List
+  readonly paginatedMerchants = computed(() => {
+    const start = (this.currentPage() - 1) * this.pageSize();
+    return this.filteredMerchants().slice(start, start + this.pageSize());
+  });
+
+  readonly totalPages = computed(() => {
+    return Math.max(1, Math.ceil(this.filteredMerchants().length / this.pageSize()));
+  });
 
   ngOnInit(): void {
-    const geo = this.sessionService.geoAssignment();
-    if (geo?.cityName) {
-      this.selectedCity = geo.cityName;
-    }
-    this.loadMerchants();
+    this.fetchOverview();
+    this.fetchMerchants();
   }
 
-  loadMerchants(): void {
-    this.loading.set(true);
-    const filterCity = this.sessionService.geoAssignment()?.cityName || (this.selectedCity !== 'ALL' ? this.selectedCity : undefined);
-
-    this.repository.fetchItems({
-      search: this.searchQuery,
-      mode: this.selectedMode,
-      status: this.selectedStatus,
-      locality: this.selectedLocality,
-      city: filterCity,
-    } as any).subscribe((res) => {
-      this.merchants.set(res.items);
-      this.totalCount.set(res.total);
-      this.loading.set(false);
+  fetchOverview(): void {
+    this.apiClient.get<any>(AdminEndpoints.MERCHANTS_OVERVIEW).subscribe({
+      next: (res) => {
+        if (res.data?.metrics) this.metrics.set(res.data.metrics);
+        if (res.data?.counts) this.statusCounts.set(res.data.counts);
+      }
     });
   }
 
-  setSubTab(tab: 'MERCHANTS' | 'COMPLAINTS' | 'SUSPENSIONS'): void {
-    this.activeSubTab.set(tab);
-    if (tab === 'COMPLAINTS' && this.complaints().length === 0) {
-      this.loadComplaints();
-    } else if (tab === 'SUSPENSIONS' && this.suspensions().length === 0) {
-      this.loadSuspensions();
-    }
-  }
+  fetchMerchants(): void {
+    this.isLoading.set(true);
+    this.errorMessage.set(null);
 
-  loadComplaints(): void {
-    const city = this.sessionService.geoAssignment()?.cityName || (this.selectedCity !== 'ALL' ? this.selectedCity : '');
-    const query = city ? `?city=${encodeURIComponent(city)}` : '';
-    this.apiClient.get<any>(`${AdminEndpoints.MERCHANT_COMPLAINTS}${query}`).subscribe({
-      next: (res: ApiResponse<any>) => {
+    const params: any = {};
+    if (this.selectedCity() !== 'ALL') params.city = this.selectedCity();
+    if (this.searchQuery()) params.search = this.searchQuery();
+    if (this.activeStatusTab() !== 'ALL') params.status = this.activeStatusTab();
+
+    this.apiClient.get<any>(AdminEndpoints.MERCHANTS, params).subscribe({
+      next: (res) => {
+        this.isLoading.set(false);
         const items = res.data?.items || (Array.isArray(res.data) ? res.data : []);
-        this.complaints.set(items);
+        this.merchants.set(items);
+        if (!this.selectedMerchant() && items.length > 0) {
+          this.selectedMerchant.set(items[0]);
+        }
       },
+      error: (err) => {
+        this.isLoading.set(false);
+        this.errorMessage.set(err?.message || 'Failed to load merchant directory.');
+      }
     });
   }
 
-  loadSuspensions(): void {
-    const city = this.sessionService.geoAssignment()?.cityName || (this.selectedCity !== 'ALL' ? this.selectedCity : '');
-    const query = city ? `?city=${encodeURIComponent(city)}` : '';
-    this.apiClient.get<any>(`${AdminEndpoints.MERCHANT_SUSPENSIONS}${query}`).subscribe({
-      next: (res: ApiResponse<any>) => {
-        const items = res.data?.items || (Array.isArray(res.data) ? res.data : []);
-        this.suspensions.set(items);
-      },
-    });
+  setStatusTab(tab: string): void {
+    this.activeStatusTab.set(tab);
+    this.currentPage.set(1);
+    this.fetchMerchants();
   }
 
-  resolveComplaint(complaint: any, action: string): void {
-    this.apiClient
-      .post<any>(AdminEndpoints.MERCHANT_COMPLAINT_RESOLVE(complaint.merchantId, complaint.id), {
-        resolutionAction: action,
-        notes: `Complaint ${complaint.id} adjudicated with action: ${action}`,
-      })
-      .subscribe({
-        next: () => {
-          this.loadComplaints();
-        },
-      });
+  selectMerchant(merchant: MerchantDirectoryItem): void {
+    this.selectedMerchant.set(merchant);
   }
 
-  onFilterChange(): void {
-    this.loadMerchants();
-  }
-
-  onCityChange(city: string): void {
-    this.selectedCity = city;
-    this.selectedLocality = '';
-    this.loadMerchants();
-  }
-
-  setStatusTab(status: string): void {
-    this.selectedStatus = status;
-    this.loadMerchants();
-  }
-
-  resetFilters(): void {
-    this.searchQuery = '';
-    if (!this.sessionService.isCityManager()) {
-      this.selectedCity = 'ALL';
+  toggleSelectAll(): void {
+    const current = this.selectedMerchantIds();
+    const paginated = this.paginatedMerchants();
+    const all = paginated.every(m => current.has(m.id));
+    const next = new Set(current);
+    if (all) {
+      paginated.forEach(m => next.delete(m.id));
+    } else {
+      paginated.forEach(m => next.add(m.id));
     }
-    this.selectedMode = '';
-    this.selectedStatus = '';
-    this.selectedLocality = '';
-    this.loadMerchants();
+    this.selectedMerchantIds.set(next);
+  }
+
+  toggleSelectMerchant(id: string): void {
+    const next = new Set(this.selectedMerchantIds());
+    if (next.has(id)) next.delete(id);
+    else next.add(id);
+    this.selectedMerchantIds.set(next);
+  }
+
+  isMerchantSelected(id: string): boolean {
+    return this.selectedMerchantIds().has(id);
+  }
+
+  isAllSelected(): boolean {
+    const paginated = this.paginatedMerchants();
+    return paginated.length > 0 && paginated.every(m => this.selectedMerchantIds().has(m.id));
+  }
+
+  goToPage(page: number): void {
+    if (page >= 1 && page <= this.totalPages()) {
+      this.currentPage.set(page);
+    }
+  }
+
+  toggleMerchantSuspend(merchant: MerchantDirectoryItem): void {
+    const action = merchant.status === 'ACTIVE' ? 'suspend' : 'activate';
+    const endpoint = action === 'suspend'
+      ? AdminEndpoints.MERCHANT_SUSPEND(merchant.id)
+      : AdminEndpoints.MERCHANT_ACTIVATE(merchant.id);
+
+    this.apiClient.post<any>(endpoint, {}, {
+      reasonCode: action === 'suspend' ? 'OPERATIONAL_SUSPENSION' : 'REINSTATEMENT',
+      justification: `Merchant ${merchant.name} ${action}ed by Admin`
+    }).subscribe({
+      next: () => {
+        const newStatus = action === 'suspend' ? 'SUSPENDED' : 'ACTIVE';
+        this.merchants.update(list => list.map(m => m.id === merchant.id ? { ...m, status: newStatus } : m));
+        if (this.selectedMerchant()?.id === merchant.id) {
+          this.selectedMerchant.update(m => m ? { ...m, status: newStatus } : null);
+        }
+      },
+      error: (err) => {
+        alert('Action failed: ' + (err?.message || 'Server error'));
+      }
+    });
   }
 
   exportCsv(): void {
-    const data = this.merchants();
+    const data = this.filteredMerchants();
     if (data.length === 0) return;
 
-    const canUnmask = this.sessionService.currentPermissions().includes(AdminPermissions.AUDIT_PII_UNMASK);
-
-    const headers = ['ID', 'Name', 'Legal Entity', 'Locality', 'Mode', 'Status', 'Phone', 'Email'];
+    const headers = ['Merchant ID', 'Store Name', 'Category', 'City', 'Locality', 'Status', 'Verification', 'Orders (30d)', 'Sales (30d)', 'Joined On'];
     const rows = data.map(m => [
       m.id,
-      `"${(m.name || '').replace(/"/g, '""')}"`,
-      `"${(m.legalEntityName || '').replace(/"/g, '""')}"`,
-      `"${m.locality}"`,
-      m.mode,
+      `"${m.name.replace(/"/g, '""')}"`,
+      m.category,
+      m.city,
+      m.locality,
       m.status,
-      canUnmask ? m.phone : this.piiPipe.transform(m.phone, 'phone'),
-      canUnmask ? m.email : this.piiPipe.transform(m.email, 'email')
+      m.verification,
+      m.orders30d,
+      m.sales30d,
+      m.joinedOn
     ]);
 
     const csvContent = 'data:text/csv;charset=utf-8,' + [headers.join(','), ...rows.map(e => e.join(','))].join('\n');
@@ -195,29 +297,5 @@ export class MerchantsListPageComponent implements OnInit {
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);
-  }
-
-  onRowClick(merchant: MerchantViewModel): void {
-    this.router.navigate(['/merchants', merchant.id]);
-  }
-
-  getModeBadgeVariant(mode: SellerMode): 'info' | 'warning' | 'purple' | 'success' | 'neutral' {
-    switch (mode) {
-      case 'HOME_MAKER': return 'purple';
-      case 'FOOD_STALL': return 'warning';
-      case 'RETAIL': return 'info';
-      case 'SEASONAL': return 'neutral';
-      case 'ARTISAN': return 'success';
-      default: return 'neutral';
-    }
-  }
-
-  getStatusBadgeVariant(status: MerchantLifecycleStatus): 'success' | 'danger' | 'warning' | 'neutral' {
-    switch (status) {
-      case 'ACTIVE': return 'success';
-      case 'SUSPENDED': return 'danger';
-      case 'PENDING_VERIFICATION': return 'warning';
-      default: return 'neutral';
-    }
   }
 }

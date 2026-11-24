@@ -1,0 +1,641 @@
+<div class="requests-page-container">
+  <!-- Page Header -->
+  <admin-page-header
+    title="Merchant Requests"
+    subtitle="Manage all merchant-raised requests like document updates, profile changes, re-verification, coverage, and more."
+    breadcrumb="Home / Merchants / Merchant Requests">
+    <div actions class="header-actions">
+      <button type="button" class="btn btn-outline" (click)="isTypesModalOpen.set(true)">
+        <span class="icon">⚙️</span> Request Types
+      </button>
+      <button type="button" class="btn btn-outline" (click)="exportCsv()">
+        <span class="icon">📥</span> Export
+      </button>
+      <button type="button" class="btn btn-primary" (click)="isCreateModalOpen.set(true)">
+        <span class="icon">+</span> Create Request
+      </button>
+    </div>
+  </admin-page-header>
+
+  <!-- Error Alert -->
+  @if (errorMessage()) {
+    <div class="alert-banner error">
+      <span class="icon">⚠️</span>
+      <div class="msg">{{ errorMessage() }}</div>
+      <button type="button" class="btn-retry" (click)="fetchRequests()">Retry</button>
+    </div>
+  }
+
+  <!-- 6 Top KPI Stat Cards -->
+  <div class="kpi-grid">
+    <div class="kpi-card">
+      <div class="kpi-icon-row">
+        <div class="icon-circle purple">📄</div>
+      </div>
+      <div class="kpi-value text-purple">{{ metrics().totalRequests | number }}</div>
+      <div class="kpi-label">Total Requests</div>
+    </div>
+
+    <div class="kpi-card">
+      <div class="kpi-icon-row">
+        <div class="icon-circle green">✓</div>
+      </div>
+      <div class="kpi-value text-green">{{ metrics().resolved | number }}</div>
+      <div class="kpi-label">Resolved <span class="pct">({{ metrics().resolvedPct }})</span></div>
+    </div>
+
+    <div class="kpi-card">
+      <div class="kpi-icon-row">
+        <div class="icon-circle orange">🕒</div>
+      </div>
+      <div class="kpi-value text-orange">{{ metrics().inProgress | number }}</div>
+      <div class="kpi-label">In Progress <span class="pct">({{ metrics().inProgressPct }})</span></div>
+    </div>
+
+    <div class="kpi-card">
+      <div class="kpi-icon-row">
+        <div class="icon-circle blue">💬</div>
+      </div>
+      <div class="kpi-value text-blue">{{ metrics().infoRequired | number }}</div>
+      <div class="kpi-label">Info Required <span class="pct">({{ metrics().infoRequiredPct }})</span></div>
+    </div>
+
+    <div class="kpi-card">
+      <div class="kpi-icon-row">
+        <div class="icon-circle red">✕</div>
+      </div>
+      <div class="kpi-value text-red">{{ metrics().rejected | number }}</div>
+      <div class="kpi-label">Rejected <span class="pct">({{ metrics().rejectedPct }})</span></div>
+    </div>
+
+    <div class="kpi-card">
+      <div class="kpi-icon-row">
+        <div class="icon-circle lavender">⚡</div>
+      </div>
+      <div class="kpi-value text-dark">{{ metrics().avgResolutionTime }}</div>
+      <div class="kpi-label">Avg. Resolution Time</div>
+    </div>
+  </div>
+
+  <!-- 5 Status Filter Tabs -->
+  <div class="status-tabs-row">
+    <button
+      type="button"
+      class="tab-btn"
+      [class.active]="activeStatusTab() === 'ALL'"
+      (click)="setStatusTab('ALL')">
+      All Requests ({{ statusCounts().all }})
+    </button>
+    <button
+      type="button"
+      class="tab-btn"
+      [class.active]="activeStatusTab() === 'IN_PROGRESS'"
+      (click)="setStatusTab('IN_PROGRESS')">
+      In Progress ({{ statusCounts().inProgress }})
+    </button>
+    <button
+      type="button"
+      class="tab-btn"
+      [class.active]="activeStatusTab() === 'INFO_REQUIRED'"
+      (click)="setStatusTab('INFO_REQUIRED')">
+      Info Required ({{ statusCounts().infoRequired }})
+    </button>
+    <button
+      type="button"
+      class="tab-btn"
+      [class.active]="activeStatusTab() === 'RESOLVED'"
+      (click)="setStatusTab('RESOLVED')">
+      Resolved ({{ statusCounts().resolved }})
+    </button>
+    <button
+      type="button"
+      class="tab-btn"
+      [class.active]="activeStatusTab() === 'REJECTED'"
+      (click)="setStatusTab('REJECTED')">
+      Rejected ({{ statusCounts().rejected }})
+    </button>
+  </div>
+
+  <!-- Filter & Search Toolbar -->
+  <div class="filter-toolbar">
+    <div class="search-box">
+      <span class="search-icon">🔍</span>
+      <input
+        type="text"
+        placeholder="Search by request ID, merchant, store, mobile..."
+        [ngModel]="searchQuery()"
+        (ngModelChange)="searchQuery.set($event)">
+      @if (searchQuery()) {
+        <button type="button" class="clear-btn" (click)="searchQuery.set('')">✕</button>
+      }
+    </div>
+
+    <div class="filter-controls">
+      <div class="filter-select-group">
+        <label>Request Type:</label>
+        <select [ngModel]="selectedTypeFilter()" (ngModelChange)="selectedTypeFilter.set($event)">
+          <option value="ALL">All Types</option>
+          <option value="DOCUMENT_UPDATE">Document Update</option>
+          <option value="COVERAGE_UPDATE">Coverage Update</option>
+          <option value="PROFILE_UPDATE">Profile Update</option>
+          <option value="RE_VERIFICATION">Re-verification</option>
+          <option value="SERVICE_CHANGE">Service Change</option>
+          <option value="PAYOUT_ISSUE">Payout Issue</option>
+          <option value="COMMISSION_PLAN">Commission & Plan</option>
+          <option value="BUSINESS_DETAIL_UPDATE">Business Detail Update</option>
+          <option value="ACCOUNT_REACTIVATION">Account Reactivation</option>
+          <option value="OTHER">Other</option>
+        </select>
+      </div>
+
+      <div class="filter-select-group">
+        <label>City:</label>
+        <select [ngModel]="selectedCity()" (ngModelChange)="selectedCity.set($event)">
+          <option value="ALL">All Cities</option>
+          <option value="Pune">Pune</option>
+          <option value="Nagpur">Nagpur</option>
+          <option value="Akola">Akola</option>
+          <option value="Amravati">Amravati</option>
+        </select>
+      </div>
+
+      <div class="filter-select-group">
+        <label>Status:</label>
+        <select [ngModel]="selectedStatusFilter()" (ngModelChange)="selectedStatusFilter.set($event)">
+          <option value="ALL">All Status</option>
+          <option value="IN_PROGRESS">In Progress</option>
+          <option value="INFO_REQUIRED">Info Required</option>
+          <option value="RESOLVED">Resolved</option>
+          <option value="REJECTED">Rejected</option>
+        </select>
+      </div>
+
+      <button
+        type="button"
+        class="btn btn-secondary btn-sm"
+        (click)="searchQuery.set(''); selectedTypeFilter.set('ALL'); selectedCity.set('ALL'); selectedStatusFilter.set('ALL')">
+        Clear Filters
+      </button>
+    </div>
+  </div>
+
+  <!-- 2-Column Split Workspace -->
+  <div class="workspace-layout">
+    <!-- Left Section: Master Requests Table (~65% width) -->
+    <div class="table-section">
+      <div class="table-card">
+        @if (isLoading()) {
+          <div class="loading-state">
+            <div class="spinner"></div>
+            <span>Loading merchant requests...</span>
+          </div>
+        } @else if (filteredRequests().length === 0) {
+          <div class="empty-state">
+            <div class="empty-icon">📝</div>
+            <h3>No Requests Found</h3>
+            <p>No merchant requests match the selected criteria.</p>
+            <button type="button" class="btn btn-secondary" (click)="searchQuery.set(''); selectedTypeFilter.set('ALL'); selectedStatusFilter.set('ALL')">Reset Filters</button>
+          </div>
+        } @else {
+          <div class="table-responsive">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th class="col-checkbox">
+                    <input type="checkbox" [checked]="isAllSelected()" (change)="toggleSelectAll()">
+                  </th>
+                  <th class="col-idx">#</th>
+                  <th class="col-req-id">Request ID</th>
+                  <th class="col-merchant">Merchant / Store</th>
+                  <th class="col-type">Request Type</th>
+                  <th class="col-details">Details</th>
+                  <th class="col-status">Status</th>
+                  <th class="col-priority">Priority</th>
+                  <th class="col-date">Raised On</th>
+                  <th class="col-actions">Actions</th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (req of paginatedRequests(); track req.id; let idx = $index) {
+                  <tr
+                    [class.selected-row]="selectedRequest()?.id === req.id"
+                    (click)="selectRequest(req)">
+                    <td class="col-checkbox" (click)="$event.stopPropagation()">
+                      <input
+                        type="checkbox"
+                        [checked]="isRequestSelected(req.id)"
+                        (change)="toggleSelectRequest(req.id)">
+                    </td>
+                    <td class="col-idx">{{ ((currentPage() - 1) * pageSize()) + idx + 1 }}</td>
+                    <td class="col-req-id font-mono font-bold">{{ req.id }}</td>
+                    <td class="col-merchant">
+                      <div class="store-cell">
+                        <div class="store-avatar">{{ req.merchantName.charAt(0) }}</div>
+                        <div class="store-info">
+                          <span class="store-title">{{ req.merchantName }}</span>
+                          <span class="store-id">{{ req.merchantId }}</span>
+                        </div>
+                      </div>
+                    </td>
+                    <td class="col-type">
+                      <span class="req-type-badge" [class]="req.requestType.toLowerCase()">
+                        {{ req.requestTypeLabel }}
+                      </span>
+                    </td>
+                    <td class="col-details text-truncate">{{ req.details }}</td>
+                    <td class="col-status">
+                      <span class="status-chip" [class]="req.status.toLowerCase()">
+                        {{ req.status === 'IN_PROGRESS' ? 'In Progress' : (req.status === 'INFO_REQUIRED' ? 'Info Required' : (req.status === 'RESOLVED' ? 'Resolved' : 'Rejected')) }}
+                      </span>
+                    </td>
+                    <td class="col-priority">
+                      <span class="priority-chip" [class]="req.priority.toLowerCase()">
+                        {{ req.priority === 'HIGH' ? '↑ High' : (req.priority === 'MEDIUM' ? '⬡ Medium' : '↓ Low') }}
+                      </span>
+                    </td>
+                    <td class="col-date">{{ req.raisedOnFormatted }}</td>
+                    <td class="col-actions" (click)="$event.stopPropagation()">
+                      <button type="button" class="action-btn" title="Inspect Request" (click)="selectRequest(req)">⋮</button>
+                    </td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+
+          <!-- Table Pagination Footer -->
+          <div class="table-pagination">
+            <div class="page-info">
+              Showing <strong>{{ ((currentPage() - 1) * pageSize()) + 1 }}</strong> to
+              <strong>{{ Math.min(currentPage() * pageSize(), filteredRequests().length) }}</strong> of
+              <strong>{{ filteredRequests().length }}</strong> requests
+            </div>
+            <div class="pagination-controls">
+              <button
+                type="button"
+                class="btn-page"
+                [disabled]="currentPage() === 1"
+                (click)="goToPage(currentPage() - 1)">
+                ←
+              </button>
+              @for (p of [1, 2, 3, 4, 5]; track p) {
+                @if (p <= totalPages()) {
+                  <button
+                    type="button"
+                    class="btn-page"
+                    [class.active]="currentPage() === p"
+                    (click)="goToPage(p)">
+                    {{ p }}
+                  </button>
+                }
+              }
+              <button
+                type="button"
+                class="btn-page"
+                [disabled]="currentPage() === totalPages()"
+                (click)="goToPage(currentPage() + 1)">
+                →
+              </button>
+            </div>
+          </div>
+        }
+      </div>
+    </div>
+
+    <!-- Right Section: Request Inspection Card (~35% width) -->
+    @if (selectedRequest(); as current) {
+      <div class="detail-panel">
+        <!-- Panel Header -->
+        <div class="panel-header">
+          <div class="head-top-line">
+            <h3 class="panel-heading">Request Details</h3>
+            <div class="head-id-chip">
+              <span class="id-text font-mono font-bold">{{ current.id }}</span>
+              <button type="button" class="copy-btn" title="Copy ID" (click)="copyRequestId(current.id)">⧉</button>
+            </div>
+          </div>
+
+          <!-- Store Card Preview -->
+          <div class="store-preview-card">
+            <div class="store-avatar-box">{{ current.merchantName.charAt(0) }}</div>
+            <div class="store-text-col">
+              <span class="store-title">{{ current.merchantName }}</span>
+              <span class="store-sub">{{ current.merchantId }} • {{ current.category }}</span>
+              <span class="store-loc">📍 {{ current.city }}, {{ current.locality }}</span>
+            </div>
+            <span class="status-chip" [class]="current.status.toLowerCase()">
+              {{ current.status === 'IN_PROGRESS' ? 'In Progress' : (current.status === 'INFO_REQUIRED' ? 'Info Required' : (current.status === 'RESOLVED' ? 'Resolved' : 'Rejected')) }}
+            </span>
+          </div>
+        </div>
+
+        <!-- 4 Inspection Tabs -->
+        <div class="detail-tabs-bar">
+          <button
+            type="button"
+            class="dtab-btn"
+            [class.active]="activeDetailTab() === 'OVERVIEW'"
+            (click)="activeDetailTab.set('OVERVIEW')">
+            <span class="tab-icon">✓</span> Overview
+          </button>
+          <button
+            type="button"
+            class="dtab-btn"
+            [class.active]="activeDetailTab() === 'CONVERSATION'"
+            (click)="activeDetailTab.set('CONVERSATION')">
+            <span class="tab-icon">💬</span> Conversation
+          </button>
+          <button
+            type="button"
+            class="dtab-btn"
+            [class.active]="activeDetailTab() === 'HISTORY'"
+            (click)="activeDetailTab.set('HISTORY')">
+            <span class="tab-icon">🕒</span> History
+          </button>
+          <button
+            type="button"
+            class="dtab-btn"
+            [class.active]="activeDetailTab() === 'ATTACHMENTS'"
+            (click)="activeDetailTab.set('ATTACHMENTS')">
+            <span class="tab-icon">📎</span> Attachments ({{ current.documents.length }})
+          </button>
+        </div>
+
+        <!-- Tab 1: Overview -->
+        @if (activeDetailTab() === 'OVERVIEW') {
+          <div class="panel-body">
+            <!-- Section 1: Request Information -->
+            <div class="sub-block">
+              <h4 class="block-title">Request Information</h4>
+              <div class="info-rows">
+                <div class="irow">
+                  <span class="ilbl">📋 Request Type</span>
+                  <span class="req-type-badge" [class]="current.requestType.toLowerCase()">{{ current.requestTypeLabel }}</span>
+                </div>
+                <div class="irow">
+                  <span class="ilbl">📅 Raised On</span>
+                  <span class="ival">{{ current.raisedOnFormatted }}</span>
+                </div>
+                <div class="irow">
+                  <span class="ilbl">⚡ Priority</span>
+                  <span class="priority-chip" [class]="current.priority.toLowerCase()">
+                    {{ current.priority === 'HIGH' ? '↑ High' : (current.priority === 'MEDIUM' ? '⬡ Medium' : '↓ Low') }}
+                  </span>
+                </div>
+                <div class="irow">
+                  <span class="ilbl">📄 Description</span>
+                  <span class="ival text-description">{{ current.details }}</span>
+                </div>
+              </div>
+            </div>
+
+            <!-- Section 2: Submitted Documents -->
+            <div class="sub-block">
+              <div class="block-header-line">
+                <h4 class="block-title">Submitted Documents ({{ current.documents.length }})</h4>
+                <button type="button" class="btn-link" (click)="activeDetailTab.set('ATTACHMENTS')">View All</button>
+              </div>
+
+              @if (current.documents.length === 0) {
+                <div class="no-docs-text">No document attachments uploaded with this request.</div>
+              } @else {
+                <div class="docs-cards-grid">
+                  @for (doc of current.documents; track doc.name) {
+                    <div class="doc-file-card" (click)="zoomedAttachment.set(doc)">
+                      <div class="file-icon">{{ doc.type === 'pdf' ? '📕' : '🖼️' }}</div>
+                      <div class="file-info">
+                        <span class="file-name">{{ doc.name }}</span>
+                        <span class="file-size">{{ doc.size }}</span>
+                      </div>
+                      <span class="file-check">✓</span>
+                    </div>
+                  }
+                </div>
+              }
+            </div>
+
+            <!-- Section 3: Request Action Form -->
+            <div class="sub-block">
+              <h4 class="block-title">Request Action</h4>
+              <div class="form-action-group">
+                <label>Resolution</label>
+                <select [(ngModel)]="selectedResolution">
+                  <option value="Approved & Updated">Approved & Updated</option>
+                  <option value="Clarification Provided">Clarification Provided</option>
+                  <option value="Configuration Modified">Configuration Modified</option>
+                  <option value="Exception Granted">Exception Granted</option>
+                </select>
+              </div>
+
+              <div class="form-action-group">
+                <label>Remarks (Internal)</label>
+                <textarea
+                  rows="3"
+                  [(ngModel)]="internalRemarksInput"
+                  placeholder="Add internal remarks visible to audit logs..."></textarea>
+              </div>
+            </div>
+
+            <!-- Action Buttons Footer -->
+            <div class="panel-action-bar">
+              <button
+                type="button"
+                class="btn btn-outline"
+                [disabled]="isSubmitting()"
+                (click)="requestMoreInfo()">
+                <span class="icon">💬</span> Request Info
+              </button>
+              <button
+                type="button"
+                class="btn btn-danger-outline"
+                [disabled]="isSubmitting()"
+                (click)="rejectRequest()">
+                <span class="icon">❌</span> Reject
+              </button>
+              <button
+                type="button"
+                class="btn btn-success"
+                [disabled]="isSubmitting()"
+                (click)="approveAndResolve()">
+                <span class="icon">✓</span> Approve & Resolve
+              </button>
+            </div>
+          </div>
+        }
+
+        <!-- Tab 2: Conversation -->
+        @if (activeDetailTab() === 'CONVERSATION') {
+          <div class="panel-body">
+            <div class="conversation-stream">
+              <div class="chat-bubble merchant">
+                <div class="bubble-head">
+                  <span class="sender-name">{{ current.merchantName }} (Merchant)</span>
+                  <span class="msg-time">{{ current.raisedOnFormatted }}</span>
+                </div>
+                <div class="bubble-text">{{ current.details }}</div>
+              </div>
+
+              @if (current.remarks) {
+                <div class="chat-bubble operator">
+                  <div class="bubble-head">
+                    <span class="sender-name">Admin Specialist</span>
+                    <span class="msg-time">Internal Note</span>
+                  </div>
+                  <div class="bubble-text">{{ current.remarks }}</div>
+                </div>
+              }
+            </div>
+          </div>
+        }
+
+        <!-- Tab 3: History -->
+        @if (activeDetailTab() === 'HISTORY') {
+          <div class="panel-body">
+            <div class="history-timeline">
+              @for (h of current.history; track h.timestamp) {
+                <div class="timeline-row">
+                  <div class="time-bullet"></div>
+                  <div class="time-content">
+                    <span class="ev-name">{{ h.event }}</span>
+                    <span class="ev-time">{{ h.timestamp }}</span>
+                  </div>
+                </div>
+              }
+            </div>
+          </div>
+        }
+
+        <!-- Tab 4: Attachments -->
+        @if (activeDetailTab() === 'ATTACHMENTS') {
+          <div class="panel-body">
+            <div class="attachments-list">
+              @for (doc of current.documents; track doc.name) {
+                <div class="attachment-full-row" (click)="zoomedAttachment.set(doc)">
+                  <span class="full-icon">{{ doc.type === 'pdf' ? '📕' : '🖼️' }}</span>
+                  <div class="full-info">
+                    <span class="full-name">{{ doc.name }}</span>
+                    <span class="full-size">{{ doc.size }}</span>
+                  </div>
+                  <button type="button" class="btn btn-outline btn-sm">Inspect</button>
+                </div>
+              }
+            </div>
+          </div>
+        }
+      </div>
+    }
+  </div>
+
+  <!-- Create Request Modal -->
+  @if (isCreateModalOpen()) {
+    <div class="modal-backdrop">
+      <div class="modal-card">
+        <div class="modal-header">
+          <h3>Create Merchant Request</h3>
+          <button type="button" class="close-btn" (click)="isCreateModalOpen.set(false)">✕</button>
+        </div>
+        <div class="modal-body">
+          <p class="modal-subtitle">Log a new operational support, KYC, or configuration request on behalf of a merchant.</p>
+          <div class="form-group">
+            <label>Store Name *</label>
+            <input type="text" [(ngModel)]="newMerchantName" placeholder="e.g. Shree Ganesh Mart">
+          </div>
+          <div class="form-group">
+            <label>Merchant ID *</label>
+            <input type="text" [(ngModel)]="newMerchantId" placeholder="e.g. MER-001982">
+          </div>
+          <div class="form-group">
+            <label>Request Type *</label>
+            <select [(ngModel)]="newRequestType">
+              <option value="DOCUMENT_UPDATE">Document Update</option>
+              <option value="COVERAGE_UPDATE">Coverage Update</option>
+              <option value="PROFILE_UPDATE">Profile Update</option>
+              <option value="RE_VERIFICATION">Re-verification</option>
+              <option value="SERVICE_CHANGE">Service Change</option>
+              <option value="PAYOUT_ISSUE">Payout Issue</option>
+              <option value="COMMISSION_PLAN">Commission & Plan</option>
+              <option value="BUSINESS_DETAIL_UPDATE">Business Detail Update</option>
+              <option value="ACCOUNT_REACTIVATION">Account Reactivation</option>
+              <option value="OTHER">Other</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label>Priority</label>
+            <select [(ngModel)]="newPriority">
+              <option value="HIGH">High (Urgent SLA)</option>
+              <option value="MEDIUM">Medium (Standard)</option>
+              <option value="LOW">Low (Informational)</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label>Request Details *</label>
+            <textarea rows="3" [(ngModel)]="newDetails" placeholder="Describe the merchant request in detail..."></textarea>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" (click)="isCreateModalOpen.set(false)">Cancel</button>
+          <button
+            type="button"
+            class="btn btn-primary"
+            [disabled]="!newDetails || isSubmitting()"
+            (click)="createRequest()">
+            Create Request
+          </button>
+        </div>
+      </div>
+    </div>
+  }
+
+  <!-- Request Types SLA Modal -->
+  @if (isTypesModalOpen()) {
+    <div class="modal-backdrop" (click)="isTypesModalOpen.set(false)">
+      <div class="modal-card" (click)="$event.stopPropagation()">
+        <div class="modal-header">
+          <h3>Merchant Request Types & SLA Guidelines</h3>
+          <button type="button" class="close-btn" (click)="isTypesModalOpen.set(false)">✕</button>
+        </div>
+        <div class="modal-body">
+          <div class="types-guide-list">
+            <div class="tg-item">
+              <strong>Document Update:</strong> 24-hr SLA. Requires review of GSTIN, FSSAI, or Shop Act certificate.
+            </div>
+            <div class="tg-item">
+              <strong>Coverage Update:</strong> 48-hr SLA. Geographic validation of newly requested serviceable locality.
+            </div>
+            <div class="tg-item">
+              <strong>Payout Issue:</strong> 12-hr SLA. Critical financial dispute resolution against gateway batches.
+            </div>
+            <div class="tg-item">
+              <strong>Re-verification:</strong> 48-hr SLA. Full review of corrected KYC documents following prior rejection.
+            </div>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-primary" (click)="isTypesModalOpen.set(false)">Understood</button>
+        </div>
+      </div>
+    </div>
+  }
+
+  <!-- Attachment Zoom Modal -->
+  @if (zoomedAttachment(); as att) {
+    <div class="modal-backdrop" (click)="zoomedAttachment.set(null)">
+      <div class="modal-card doc-zoom-card" (click)="$event.stopPropagation()">
+        <div class="modal-header">
+          <h3>{{ att.name }}</h3>
+          <button type="button" class="close-btn" (click)="zoomedAttachment.set(null)">✕</button>
+        </div>
+        <div class="modal-body text-center">
+          <div class="doc-render-preview">
+            <div class="file-large-icon">{{ att.type === 'pdf' ? '📕' : '🖼️' }}</div>
+            <h4>{{ att.name }}</h4>
+            <p>{{ att.size }} • Document Verified</p>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" (click)="zoomedAttachment.set(null)">Close</button>
+        </div>
+      </div>
+    </div>
+  }
+</div>

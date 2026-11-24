@@ -1,0 +1,691 @@
+<div class="page-container">
+  <!-- Page Header -->
+  <header class="page-header">
+    <div class="header-left">
+      <nav class="breadcrumb-trail" aria-label="Breadcrumb">
+        <span class="crumb">Home</span>
+        <span class="separator">/</span>
+        <span class="crumb">Customers</span>
+        <span class="separator">/</span>
+        <span class="crumb active">Loyalty & Rewards</span>
+      </nav>
+      <div class="title-row">
+        <div class="title-icon">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#ea580c" stroke-width="2">
+            <polyline points="20 12 20 22 4 22 4 12"></polyline>
+            <rect x="2" y="7" width="20" height="5"></rect>
+            <line x1="12" y1="22" x2="12" y2="7"></line>
+            <path d="M12 7H7.5a2.5 2.5 0 0 1 0-5C11 2 12 7 12 7z"></path>
+            <path d="M12 7h4.5a2.5 2.5 0 0 0 0-5C13 2 12 7 12 7z"></path>
+          </svg>
+        </div>
+        <div>
+          <h1 class="page-title">Loyalty & Rewards</h1>
+          <p class="page-subtitle">
+            Configure loyalty programs, earning rules, rewards, and campaigns to drive repeat orders and higher customer value.
+          </p>
+        </div>
+      </div>
+    </div>
+
+    <div class="header-actions">
+      <button type="button" class="btn btn-secondary" (click)="showSettingsModal.set(true)">
+        <span class="icon">⚙️</span> Points Settings
+      </button>
+      <button type="button" class="btn btn-secondary" (click)="exportCsv()">
+        <span class="icon">📥</span> Export
+      </button>
+      <button type="button" class="btn btn-primary" (click)="showCreateModal.set(true)">
+        <span class="icon">+</span> Create Program
+      </button>
+    </div>
+  </header>
+
+  <!-- Top 6 KPI Summary Cards Grid -->
+  <section class="kpi-grid">
+    <div class="kpi-card card-purple">
+      <div class="kpi-icon-wrap bg-purple-light text-purple">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path>
+          <circle cx="9" cy="7" r="4"></circle>
+          <path d="M23 21v-2a4 4 0 0 0-3-3.87"></path>
+          <path d="M16 3.13a4 4 0 0 1 0 7.75"></path>
+        </svg>
+      </div>
+      <div class="kpi-content">
+        <div class="kpi-value-row">
+          <span class="kpi-value">{{ overview().metrics.loyaltyMembers | number }}</span>
+          <span class="kpi-subtext text-green font-bold">▲ {{ overview().metrics.loyaltyMembersDelta }}</span>
+        </div>
+        <div class="kpi-label">Loyalty Members</div>
+      </div>
+    </div>
+
+    <div class="kpi-card card-orange">
+      <div class="kpi-icon-wrap bg-orange-light text-orange">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon>
+        </svg>
+      </div>
+      <div class="kpi-content">
+        <div class="kpi-value-row">
+          <span class="kpi-value">{{ overview().metrics.pointsIssued | number }}</span>
+          <span class="kpi-subtext text-green font-bold">▲ {{ overview().metrics.pointsIssuedDelta }}</span>
+        </div>
+        <div class="kpi-label">Points Issued</div>
+      </div>
+    </div>
+
+    <div class="kpi-card card-red">
+      <div class="kpi-icon-wrap bg-red-light text-red">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <polyline points="20 12 20 22 4 22 4 12"></polyline>
+          <rect x="2" y="7" width="20" height="5"></rect>
+          <line x1="12" y1="22" x2="12" y2="7"></line>
+        </svg>
+      </div>
+      <div class="kpi-content">
+        <div class="kpi-value-row">
+          <span class="kpi-value">{{ overview().metrics.rewardsRedeemed | number }}</span>
+          <span class="kpi-subtext text-green font-bold">▲ {{ overview().metrics.rewardsRedeemedDelta }}</span>
+        </div>
+        <div class="kpi-label">Rewards Redeemed</div>
+      </div>
+    </div>
+
+    <div class="kpi-card card-orange-alt">
+      <div class="kpi-icon-wrap bg-orange-light text-orange">
+        <span class="currency-glyph">₹</span>
+      </div>
+      <div class="kpi-content">
+        <div class="kpi-value">{{ overview().metrics.rewardValueFormatted }}</div>
+        <div class="kpi-label">Reward Value (Redeemed)</div>
+      </div>
+    </div>
+
+    <div class="kpi-card card-blue">
+      <div class="kpi-icon-wrap bg-blue-light text-blue">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <polyline points="23 4 23 10 17 10"></polyline>
+          <polyline points="1 20 1 14 7 14"></polyline>
+          <path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"></path>
+        </svg>
+      </div>
+      <div class="kpi-content">
+        <div class="kpi-value-row">
+          <span class="kpi-value">{{ overview().metrics.repeatPurchaseRatePct }}%</span>
+          <span class="kpi-subtext text-green font-bold">▲ {{ overview().metrics.repeatPurchaseRateDelta }}</span>
+        </div>
+        <div class="kpi-label">Repeat Purchase Rate</div>
+      </div>
+    </div>
+
+    <div class="kpi-card card-purple-alt">
+      <div class="kpi-icon-wrap bg-purple-light text-purple">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <line x1="18" y1="20" x2="18" y2="10"></line>
+          <line x1="12" y1="20" x2="12" y2="4"></line>
+          <line x1="6" y1="20" x2="6" y2="14"></line>
+        </svg>
+      </div>
+      <div class="kpi-content">
+        <div class="kpi-value">{{ overview().metrics.loyaltyRoi }}</div>
+        <div class="kpi-label">Loyalty ROI</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 8 Navigation Tabs Bar -->
+  <div class="tabs-bar">
+    <button
+      type="button"
+      class="tab-pill"
+      [class.active]="activeTab() === 'PROGRAMS'"
+      (click)="activeTab.set('PROGRAMS')"
+    >
+      <span class="tab-icon">🎁</span> Programs ({{ overview().counts.programs }})
+    </button>
+    <button
+      type="button"
+      class="tab-pill"
+      [class.active]="activeTab() === 'REWARDS'"
+      (click)="activeTab.set('REWARDS')"
+    >
+      <span class="tab-icon">🎁</span> Rewards ({{ overview().counts.rewards }})
+    </button>
+    <button
+      type="button"
+      class="tab-pill"
+      [class.active]="activeTab() === 'RULES'"
+      (click)="activeTab.set('RULES')"
+    >
+      <span class="tab-icon">⚡</span> Earning Rules
+    </button>
+    <button
+      type="button"
+      class="tab-pill"
+      [class.active]="activeTab() === 'REDEMPTION'"
+      (click)="activeTab.set('REDEMPTION')"
+    >
+      <span class="tab-icon">💳</span> Redemption
+    </button>
+    <button
+      type="button"
+      class="tab-pill"
+      [class.active]="activeTab() === 'CAMPAIGNS'"
+      (click)="activeTab.set('CAMPAIGNS')"
+    >
+      <span class="tab-icon">📢</span> Campaigns
+    </button>
+    <button
+      type="button"
+      class="tab-pill"
+      [class.active]="activeTab() === 'LEDGER'"
+      (click)="activeTab.set('LEDGER')"
+    >
+      <span class="tab-icon">📜</span> Points Ledger
+    </button>
+    <button
+      type="button"
+      class="tab-pill"
+      [class.active]="activeTab() === 'EXPIRY'"
+      (click)="activeTab.set('EXPIRY')"
+    >
+      <span class="tab-icon">🕒</span> Expiry & Breakage
+    </button>
+    <button
+      type="button"
+      class="tab-pill"
+      [class.active]="activeTab() === 'REPORTS'"
+      (click)="activeTab.set('REPORTS')"
+    >
+      <span class="tab-icon">📊</span> Reports
+    </button>
+  </div>
+
+  <!-- Loyalty Programs Sub-Header & Controls -->
+  <div class="programs-control-bar">
+    <div class="control-left">
+      <div class="p-icon">🎁</div>
+      <div>
+        <h3 class="control-title">Loyalty Programs</h3>
+        <p class="control-subtitle">Create and manage loyalty programs for your customers.</p>
+      </div>
+    </div>
+
+    <div class="control-right">
+      <label class="toggle-switch-label">
+        <input type="checkbox" [checked]="activeProgramsOnly()" (change)="toggleActiveFilter()" />
+        <span class="switch-slider"></span>
+        <span class="switch-text">Active Programs Only</span>
+      </label>
+
+      <div class="search-box">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#94a3b8" stroke-width="2">
+          <circle cx="11" cy="11" r="8"></circle>
+          <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+        </svg>
+        <input
+          type="text"
+          placeholder="Search program..."
+          [ngModel]="searchQuery()"
+          (ngModelChange)="searchQuery.set($event); loadPrograms()"
+        />
+      </div>
+
+      <button type="button" class="btn btn-primary" (click)="showCreateModal.set(true)">
+        <span class="icon">+</span> Create Program
+      </button>
+    </div>
+  </div>
+
+  <!-- 2-Column Workspace: Programs Table + Right Program Inspection Card -->
+  <div class="workspace-grid">
+    <!-- Master Programs Table -->
+    <section class="table-card">
+      <div class="table-responsive">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th class="col-checkbox"><input type="checkbox" aria-label="Select all" /></th>
+              <th class="col-index">#</th>
+              <th class="col-prog">Program Name</th>
+              <th class="col-type">Type</th>
+              <th class="col-members">Members</th>
+              <th class="col-earning">Earning Rule</th>
+              <th class="col-redemption">Redemption</th>
+              <th class="col-status">Status</th>
+              <th class="col-actions">Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr
+              *ngFor="let p of programs()"
+              [class.row-selected]="p.id === selectedProgramId()"
+              (click)="selectProgram(p)"
+            >
+              <td class="col-checkbox" (click)="$event.stopPropagation()">
+                <input type="checkbox" aria-label="Select program" />
+              </td>
+              <td class="col-index font-mono text-muted">{{ p.index }}</td>
+              <td class="col-prog">
+                <div class="prog-cell">
+                  <span class="prog-icon">{{ p.icon }}</span>
+                  <div>
+                    <div class="prog-title font-bold text-dark">{{ p.name }}</div>
+                    <div class="prog-subtitle text-xs text-muted">{{ p.subtitle }}</div>
+                  </div>
+                </div>
+              </td>
+              <td class="col-type">
+                <span
+                  class="badge"
+                  [ngClass]="{
+                    'badge-blue': p.type === 'Standard',
+                    'badge-purple': p.type === 'Onboarding' || p.type === 'Tiered',
+                    'badge-orange': p.type === 'Campaign'
+                  }"
+                >
+                  {{ p.type }}
+                </span>
+              </td>
+              <td class="col-members font-mono font-bold">{{ p.members | number }}</td>
+              <td class="col-earning font-mono font-bold text-dark">{{ p.earningRule }}</td>
+              <td class="col-redemption font-mono font-bold text-dark">{{ p.redemption }}</td>
+              <td class="col-status">
+                <span
+                  class="badge"
+                  [ngClass]="p.status === 'Active' ? 'badge-green' : 'badge-gray'"
+                >
+                  <span class="badge-dot"></span>
+                  {{ p.status }}
+                </span>
+              </td>
+              <td class="col-actions" (click)="$event.stopPropagation()">
+                <button type="button" class="btn-icon" (click)="toggleProgramStatus(p)" title="Toggle status">
+                  ⋮
+                </button>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- Right Detail Inspection Card -->
+    <aside class="detail-drawer" *ngIf="selectedProgram() as prog">
+      <div class="drawer-header">
+        <div class="drawer-header-top">
+          <div class="drawer-title-row">
+            <span class="drawer-icon">{{ prog.icon }}</span>
+            <div>
+              <h2 class="drawer-prog-title font-bold">{{ prog.name }}</h2>
+              <p class="drawer-prog-sub text-xs text-muted">{{ prog.subtitle }}</p>
+            </div>
+          </div>
+          <div class="drawer-status-wrap">
+            <span class="badge badge-green">✓ {{ prog.status }}</span>
+            <button type="button" class="btn-icon">⋮</button>
+          </div>
+        </div>
+
+        <!-- 5 Tabs -->
+        <div class="drawer-tabs">
+          <button
+            type="button"
+            class="d-tab"
+            [class.active]="activeDetailTab() === 'OVERVIEW'"
+            (click)="activeDetailTab.set('OVERVIEW')"
+          >
+            Overview
+          </button>
+          <button
+            type="button"
+            class="d-tab"
+            [class.active]="activeDetailTab() === 'RULES'"
+            (click)="activeDetailTab.set('RULES')"
+          >
+            Earning Rules
+          </button>
+          <button
+            type="button"
+            class="d-tab"
+            [class.active]="activeDetailTab() === 'REWARDS'"
+            (click)="activeDetailTab.set('REWARDS')"
+          >
+            Rewards
+          </button>
+          <button
+            type="button"
+            class="d-tab"
+            [class.active]="activeDetailTab() === 'MEMBERS'"
+            (click)="activeDetailTab.set('MEMBERS')"
+          >
+            Members
+          </button>
+          <button
+            type="button"
+            class="d-tab"
+            [class.active]="activeDetailTab() === 'SETTINGS'"
+            (click)="activeDetailTab.set('SETTINGS')"
+          >
+            Settings
+          </button>
+        </div>
+      </div>
+
+      <div class="drawer-content">
+        <div class="overview-split-layout">
+          <!-- Left Info Grid -->
+          <div class="program-info-grid">
+            <div class="info-row">
+              <span class="info-label">👤 Program Type</span>
+              <span class="info-value font-bold">{{ prog.type }}</span>
+            </div>
+            <div class="info-row">
+              <span class="info-label">📅 Valid From</span>
+              <span class="info-value font-mono">{{ prog.validFrom }}</span>
+            </div>
+            <div class="info-row">
+              <span class="info-label">📅 Valid Till</span>
+              <span class="info-value font-mono">{{ prog.validTill }}</span>
+            </div>
+            <div class="info-row">
+              <span class="info-label">👥 Members</span>
+              <span class="info-value font-mono font-bold">{{ prog.members | number }}</span>
+            </div>
+            <div class="info-row">
+              <span class="info-label">🪙 Earning Rate</span>
+              <span class="info-value font-mono font-bold">{{ prog.earningRule }}</span>
+            </div>
+            <div class="info-row">
+              <span class="info-label">💳 Redemption Rate</span>
+              <span class="info-value font-mono font-bold">{{ prog.redemption }}</span>
+            </div>
+            <div class="info-row">
+              <span class="info-label">🎯 Min. Redemption</span>
+              <span class="info-value font-mono">{{ prog.minRedemption }}</span>
+            </div>
+            <div class="info-row">
+              <span class="info-label">⭐ Max. Redemption</span>
+              <span class="info-value font-mono">{{ prog.maxRedemption }}</span>
+            </div>
+          </div>
+
+          <!-- Right Promo Gift Graphic Card -->
+          <div class="promo-gift-card">
+            <div class="gift-icon-sparkle">🎁✨</div>
+            <div class="promo-title font-bold">{{ prog.name }}</div>
+            <p class="promo-sub text-xs text-muted">{{ prog.description }}</p>
+          </div>
+        </div>
+      </div>
+    </aside>
+  </div>
+
+  <!-- Middle Row: 3 Cards Grid -->
+  <section class="middle-cards-grid">
+    <!-- Card 1: Earning Rules (Active) -->
+    <div class="widget-card">
+      <div class="widget-header">
+        <div class="widget-title-row">
+          <span class="w-icon text-purple">⚡</span>
+          <h3 class="widget-title">Earning Rules (Active)</h3>
+        </div>
+        <button type="button" class="btn-link" (click)="activeTab.set('RULES')">View All</button>
+      </div>
+
+      <div class="rules-list">
+        <div class="rule-item" *ngFor="let r of earningRules()">
+          <span class="rule-icon">{{ r.icon }}</span>
+          <div class="rule-text">
+            <div class="rule-name font-bold text-dark">{{ r.title }}</div>
+            <div class="rule-desc text-xs text-muted">{{ r.description }}</div>
+          </div>
+          <span class="badge badge-green">Active</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Card 2: Reward Catalog (12) -->
+    <div class="widget-card">
+      <div class="widget-header">
+        <div class="widget-title-row">
+          <span class="w-icon text-orange">🎁</span>
+          <h3 class="widget-title">Reward Catalog ({{ overview().counts.rewards }})</h3>
+        </div>
+        <button type="button" class="btn-link" (click)="activeTab.set('REWARDS')">View All</button>
+      </div>
+
+      <div class="catalog-cards-row">
+        <div class="voucher-card" *ngFor="let v of rewardCatalog().slice(0, 3)">
+          <div class="v-ticket-icon">{{ v.icon }}</div>
+          <div class="v-amount font-bold text-dark">{{ v.name }}</div>
+          <div class="v-points text-xs font-bold text-orange">🪙 {{ v.points }} Points</div>
+          <button type="button" class="btn-redeem" (click)="openRedeemModal(v)">Redeem</button>
+        </div>
+      </div>
+
+      <div class="catalog-dots">
+        <span class="dot active"></span>
+        <span class="dot"></span>
+        <span class="dot"></span>
+        <span class="dot"></span>
+      </div>
+    </div>
+
+    <!-- Card 3: Customer Tier (VIP Club) -->
+    <div class="widget-card">
+      <div class="widget-header">
+        <div class="widget-title-row">
+          <span class="w-icon text-purple">👑</span>
+          <h3 class="widget-title">Customer Tier (VIP Club)</h3>
+        </div>
+        <button type="button" class="btn-link" (click)="showTierModal.set(true)">Edit Tiers</button>
+      </div>
+
+      <div class="tiers-list">
+        <div
+          class="tier-row"
+          *ngFor="let t of customerTiers()"
+          [class.tier-highlight]="t.highlight"
+        >
+          <div class="tier-left">
+            <span class="tier-icon">{{ t.icon }}</span>
+            <span class="tier-name font-bold text-dark">{{ t.tier }}</span>
+          </div>
+          <div class="tier-range font-mono text-xs text-muted">{{ t.range }}</div>
+          <div class="tier-perk text-xs text-green font-bold">✓ {{ t.perk }}</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Bottom Table: Recent Reward Redemptions -->
+  <section class="table-card">
+    <div class="widget-header p-4">
+      <div class="widget-title-row">
+        <span class="w-icon text-blue">🔄</span>
+        <h3 class="widget-title">Recent Reward Redemptions</h3>
+      </div>
+      <button type="button" class="btn-link" (click)="activeTab.set('REDEMPTION')">View All</button>
+    </div>
+
+    <div class="table-responsive">
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th class="col-index">#</th>
+            <th class="col-customer">Customer</th>
+            <th class="col-order">Order ID</th>
+            <th class="col-reward">Reward Redeemed</th>
+            <th class="col-points">Points Used</th>
+            <th class="col-discount">Discount Value</th>
+            <th class="col-ovalue">Order Value</th>
+            <th class="col-time">Date & Time</th>
+            <th class="col-status">Status</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr *ngFor="let red of redemptions()">
+            <td class="col-index font-mono text-muted">{{ red.index }}</td>
+            <td class="col-customer">
+              <div class="customer-cell">
+                <div class="avatar-circle">{{ red.initials }}</div>
+                <span class="customer-name font-bold">{{ red.customerName }}</span>
+              </div>
+            </td>
+            <td class="col-order font-mono font-bold text-dark">{{ red.orderId }}</td>
+            <td class="col-reward">
+              <span class="badge badge-orange font-bold">🎁 {{ red.rewardRedeemed }}</span>
+            </td>
+            <td class="col-points font-mono font-bold text-dark">{{ red.pointsUsed }}</td>
+            <td class="col-discount font-mono font-bold text-dark">{{ red.discountValue }}</td>
+            <td class="col-ovalue font-mono font-bold text-dark">{{ red.orderValue }}</td>
+            <td class="col-time font-mono text-xs text-muted">{{ red.dateTime }}</td>
+            <td class="col-status">
+              <span class="badge badge-green">✓ {{ red.status }}</span>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- Modals -->
+  <!-- 1. Create Program Modal -->
+  <div class="modal-backdrop" *ngIf="showCreateModal()">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3 class="modal-title">Create Loyalty Program</h3>
+        <button type="button" class="btn-icon" (click)="showCreateModal.set(false)">✕</button>
+      </div>
+      <div class="modal-body">
+        <div class="form-group">
+          <label>Program Name *</label>
+          <input type="text" [(ngModel)]="newProgram.name" placeholder="e.g. Weekend Kirana Multiplier" class="form-control" />
+        </div>
+        <div class="form-group">
+          <label>Subtitle / Tagline</label>
+          <input type="text" [(ngModel)]="newProgram.subtitle" placeholder="e.g. Double points on grocery orders" class="form-control" />
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label>Type</label>
+            <select [(ngModel)]="newProgram.type" class="form-control">
+              <option value="Standard">Standard</option>
+              <option value="Onboarding">Onboarding</option>
+              <option value="Campaign">Campaign</option>
+              <option value="Tiered">Tiered</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label>Earning Rule</label>
+            <input type="text" [(ngModel)]="newProgram.earningRule" class="form-control" />
+          </div>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label>Redemption Rate</label>
+            <input type="text" [(ngModel)]="newProgram.redemption" class="form-control" />
+          </div>
+          <div class="form-group">
+            <label>Min. Redemption</label>
+            <input type="text" [(ngModel)]="newProgram.minRedemption" class="form-control" />
+          </div>
+        </div>
+        <div class="form-group">
+          <label>Description</label>
+          <textarea [(ngModel)]="newProgram.description" rows="2" class="form-control"></textarea>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" (click)="showCreateModal.set(false)">Cancel</button>
+        <button type="button" class="btn btn-primary" (click)="submitCreateProgram()">Create Program</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 2. Points Settings Modal -->
+  <div class="modal-backdrop" *ngIf="showSettingsModal()">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3 class="modal-title">Loyalty Points & Expiration Policy</h3>
+        <button type="button" class="btn-icon" (click)="showSettingsModal.set(false)">✕</button>
+      </div>
+      <div class="modal-body">
+        <div class="form-group">
+          <label>Points Expiry Window (Days)</label>
+          <input type="number" [(ngModel)]="settingsForm.pointsExpiryDays" class="form-control" />
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label>Points per ₹1 Spent (Earn Rate)</label>
+            <input type="number" [(ngModel)]="settingsForm.earnRate" class="form-control" />
+          </div>
+          <div class="form-group">
+            <label>₹ Value per 100 Points (Burn Rate)</label>
+            <input type="number" [(ngModel)]="settingsForm.burnRate" class="form-control" />
+          </div>
+        </div>
+        <div class="form-group">
+          <label>Max Points Allowed to Burn per Order</label>
+          <input type="number" [(ngModel)]="settingsForm.maxPointsPerOrder" class="form-control" />
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" (click)="showSettingsModal.set(false)">Cancel</button>
+        <button type="button" class="btn btn-primary" (click)="submitSettings()">Save Settings</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 3. Redeem Voucher Modal -->
+  <div class="modal-backdrop" *ngIf="showRedeemModal()">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3 class="modal-title">Redeem Voucher for Order</h3>
+        <button type="button" class="btn-icon" (click)="showRedeemModal.set(false)">✕</button>
+      </div>
+      <div class="modal-body">
+        <p class="text-xs text-muted mb-2">
+          Redeeming voucher <strong>{{ redeemForm.rewardName }}</strong> ({{ redeemForm.points }} Points).
+        </p>
+        <div class="form-group">
+          <label>Customer Name</label>
+          <input type="text" [(ngModel)]="redeemForm.customerName" class="form-control" />
+        </div>
+        <div class="form-group">
+          <label>Order Value</label>
+          <input type="text" [(ngModel)]="redeemForm.orderValue" class="form-control" />
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" (click)="showRedeemModal.set(false)">Cancel</button>
+        <button type="button" class="btn btn-primary" (click)="submitRedeem()">Confirm Redemption</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 4. Edit Tiers Modal -->
+  <div class="modal-backdrop" *ngIf="showTierModal()">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3 class="modal-title">VIP Club Customer Tiers</h3>
+        <button type="button" class="btn-icon" (click)="showTierModal.set(false)">✕</button>
+      </div>
+      <div class="modal-body">
+        <div class="tier-editor-list">
+          <div class="form-group" *ngFor="let t of customerTiers()">
+            <label>{{ t.icon }} {{ t.tier }} Tier Perk</label>
+            <input type="text" [(ngModel)]="t.perk" class="form-control" />
+          </div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" (click)="showTierModal.set(false)">Close</button>
+        <button type="button" class="btn btn-primary" (click)="showTierModal.set(false); alert('Tier rules saved.')">Save Tiers</button>
+      </div>
+    </div>
+  </div>
+</div>

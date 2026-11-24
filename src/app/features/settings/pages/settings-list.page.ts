@@ -2,7 +2,6 @@ import { Component, inject, OnInit, ChangeDetectionStrategy, signal } from '@ang
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { SettingsStore } from '../state/settings.store';
-import { PageHeaderComponent, BadgeComponent } from '@nukkadnow/admin-ui';
 import { InrCurrencyPipe } from '../../../shared/pipes/inr-currency.pipe';
 import { AdminSessionService } from '../../../core/auth/session.service';
 
@@ -12,8 +11,6 @@ import { AdminSessionService } from '../../../core/auth/session.service';
   imports: [
     CommonModule,
     FormsModule,
-    PageHeaderComponent,
-    BadgeComponent,
     InrCurrencyPipe,
   ],
   templateUrl: './settings-list.page.html',
@@ -24,17 +21,25 @@ export class SettingsListPageComponent implements OnInit {
   readonly store = inject(SettingsStore);
   readonly sessionService = inject(AdminSessionService);
 
+  readonly activeTab = signal<string>('GENERAL');
+
   // Form State
   maintenanceMode = false;
-  maintenanceBanner = '';
+  maintenanceBanner = 'Platform under scheduled maintenance for database index optimization. Storefront orders will resume shortly.';
   inactivityLockMinutes = 15;
   enforceMfa = true;
   passwordMinLength = 10;
-  supportHotline = '';
-  complianceEmail = '';
+  supportHotline = '+91 8000-685523';
+  complianceEmail = 'compliance@nukkadnow.in';
   maxCancellationWindowMins = 5;
   autoApproveRefundThresholdRupees = 500;
   dualSignRefundThresholdRupees = 5000;
+
+  // Third-party API keys state (masked)
+  razorpayKey = 'rzp_live_982743918234';
+  googleMapsKey = 'AIzaSyD-84920193857201948201';
+  msg91SenderId = 'NUKKAD';
+  fcmProject = 'nukkadnow-prod';
 
   // Save Confirmation Modal
   showSaveModal = signal<boolean>(false);
@@ -44,7 +49,6 @@ export class SettingsListPageComponent implements OnInit {
 
   ngOnInit(): void {
     this.store.loadSettings();
-    // Watch for settings changes and populate form
     const current = this.store.settings();
     if (current) {
       this.populateForm(current);
@@ -52,16 +56,20 @@ export class SettingsListPageComponent implements OnInit {
   }
 
   populateForm(data: any): void {
-    this.maintenanceMode = data.maintenanceMode;
-    this.maintenanceBanner = data.maintenanceBanner;
-    this.inactivityLockMinutes = data.inactivityLockMinutes;
-    this.enforceMfa = data.enforceMfa;
-    this.passwordMinLength = data.passwordMinLength;
-    this.supportHotline = data.supportHotline;
-    this.complianceEmail = data.complianceEmail;
-    this.maxCancellationWindowMins = data.maxCancellationWindowMins;
-    this.autoApproveRefundThresholdRupees = Math.round((data.autoApproveRefundThresholdPaise || 50000) / 100);
-    this.dualSignRefundThresholdRupees = Math.round((data.dualSignRefundThresholdPaise || 500000) / 100);
+    if (data.maintenanceMode !== undefined) this.maintenanceMode = data.maintenanceMode;
+    if (data.maintenanceBanner) this.maintenanceBanner = data.maintenanceBanner;
+    if (data.inactivityLockMinutes) this.inactivityLockMinutes = data.inactivityLockMinutes;
+    if (data.enforceMfa !== undefined) this.enforceMfa = data.enforceMfa;
+    if (data.passwordMinLength) this.passwordMinLength = data.passwordMinLength;
+    if (data.supportHotline) this.supportHotline = data.supportHotline;
+    if (data.complianceEmail) this.complianceEmail = data.complianceEmail;
+    if (data.maxCancellationWindowMins) this.maxCancellationWindowMins = data.maxCancellationWindowMins;
+    if (data.autoApproveRefundThresholdPaise) this.autoApproveRefundThresholdRupees = Math.round(data.autoApproveRefundThresholdPaise / 100);
+    if (data.dualSignRefundThresholdPaise) this.dualSignRefundThresholdRupees = Math.round(data.dualSignRefundThresholdPaise / 100);
+  }
+
+  setTab(tab: string): void {
+    this.activeTab.set(tab);
   }
 
   refresh(): void {

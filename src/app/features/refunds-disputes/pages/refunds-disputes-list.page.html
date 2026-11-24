@@ -1,64 +1,685 @@
-<div class="refunds-page-container">
-  <admin-page-header
-    title="Refunds, Customer Disputes & Dual-Sign Approvals"
-    [subtitle]="'Manage customer reimbursement authorizations with four-eyes separation of duties for > ₹5,000 across ' + activeCityName()"
-    breadcrumb="Console / Financials / Refunds">
-    <div actions>
-      <span class="badge badge-danger">Dual-Sign Enforced (&gt; ₹5,000)</span>
-      <button type="button" class="admin-btn btn-secondary btn-sm" (click)="loadRefunds()">↻ Refresh</button>
-    </div>
-  </admin-page-header>
-
-  <!-- City Scope Filter Bar (for Root & Super Admin) -->
-  @if (sessionService.isRoot() || sessionService.isSuperAdmin()) {
-    <div class="city-selector-bar">
-      <span class="bar-lbl">Territory Filter:</span>
-      <div class="city-pills">
-        <button type="button" class="cpill" [class.active]="selectedCity === 'ALL'" (click)="onCityChange('ALL')">All Cities (Global)</button>
-        <button type="button" class="cpill" [class.active]="selectedCity === 'Nagpur'" (click)="onCityChange('Nagpur')">📍 Nagpur</button>
-        <button type="button" class="cpill" [class.active]="selectedCity === 'Akola'" (click)="onCityChange('Akola')">📍 Akola</button>
-        <button type="button" class="cpill" [class.active]="selectedCity === 'Amravati'" (click)="onCityChange('Amravati')">📍 Amravati</button>
-        <button type="button" class="cpill" [class.active]="selectedCity === 'Pune'" (click)="onCityChange('Pune')">📍 Pune</button>
+<div class="refunds-page-wrapper">
+  <!-- Top Header Row -->
+  <div class="refunds-header-row">
+    <div class="header-left">
+      <div class="header-icon-box purple">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <polyline points="21 8 21 21 3 21 3 8"></polyline>
+          <rect x="1" y="3" width="22" height="5"></rect>
+          <line x1="10" y1="12" x2="14" y2="12"></line>
+        </svg>
+      </div>
+      <div class="header-titles">
+        <h1 class="page-main-title">Returns & Refunds</h1>
+        <p class="page-sub-title">Manage product returns, refund requests, and reverse logistics with complete tracking and approvals.</p>
       </div>
     </div>
-  } @else if (sessionService.geoAssignment()) {
-    <div class="geo-locked-banner">
-      <span>📍 Refund disputes scoped strictly to <strong>{{ sessionService.geoAssignment()?.cityName }} Municipal Territory</strong></span>
+
+    <!-- Header Actions -->
+    <div class="header-actions">
+      <button type="button" class="action-btn-outline">
+        <span>📖</span> Refund Policy
+      </button>
+      <button type="button" class="action-btn-outline">
+        <span>⚙️</span> Return Rules
+      </button>
+      <button type="button" class="action-btn-outline">
+        <span>📥</span> Export
+      </button>
+      <button type="button" class="action-btn-primary" (click)="openApproveModal()">
+        <span>+</span> Create Return
+      </button>
+    </div>
+  </div>
+
+  <!-- Row 1: 7 High-Density KPI Stat Cards strictly matching reference screenshot -->
+  <div class="kpi-cards-grid-7">
+    <!-- 1. Total Requests -->
+    <div class="kpi-mini-card">
+      <div class="kpi-icon-square purple">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <polyline points="21 8 21 21 3 21 3 8"></polyline>
+          <rect x="1" y="3" width="22" height="5"></rect>
+          <line x1="10" y1="12" x2="14" y2="12"></line>
+        </svg>
+      </div>
+      <div class="kpi-stat-info">
+        <span class="kpi-stat-val">{{ metrics().totalRequests | number }}</span>
+        <span class="kpi-stat-lbl">Total Requests</span>
+        <span class="kpi-stat-badge green">{{ metrics().totalRequestsDelta }}</span>
+      </div>
+    </div>
+
+    <!-- 2. Completed -->
+    <div class="kpi-mini-card">
+      <div class="kpi-icon-square green">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+          <polyline points="20 6 9 17 4 12"></polyline>
+        </svg>
+      </div>
+      <div class="kpi-stat-info">
+        <span class="kpi-stat-val">{{ metrics().completed | number }}</span>
+        <span class="kpi-stat-lbl">Completed</span>
+        <span class="kpi-stat-pct green">({{ metrics().completedPct }})</span>
+      </div>
+    </div>
+
+    <!-- 3. In Progress -->
+    <div class="kpi-mini-card">
+      <div class="kpi-icon-square orange">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="12" cy="12" r="10"></circle>
+          <polyline points="12 6 12 12 16 14"></polyline>
+        </svg>
+      </div>
+      <div class="kpi-stat-info">
+        <span class="kpi-stat-val">{{ metrics().inProgress | number }}</span>
+        <span class="kpi-stat-lbl">In Progress</span>
+        <span class="kpi-stat-pct orange">({{ metrics().inProgressPct }})</span>
+      </div>
+    </div>
+
+    <!-- 4. Pickup Scheduled -->
+    <div class="kpi-mini-card">
+      <div class="kpi-icon-square blue">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="1" y="3" width="15" height="13"></rect>
+          <polygon points="16 8 20 8 23 11 23 16 16 16 16 8"></polygon>
+          <circle cx="5.5" cy="18.5" r="2.5"></circle>
+          <circle cx="18.5" cy="18.5" r="2.5"></circle>
+        </svg>
+      </div>
+      <div class="kpi-stat-info">
+        <span class="kpi-stat-val">{{ metrics().pickupScheduled | number }}</span>
+        <span class="kpi-stat-lbl">Pickup Scheduled</span>
+        <span class="kpi-stat-pct blue">({{ metrics().pickupScheduledPct }})</span>
+      </div>
+    </div>
+
+    <!-- 5. Rejected -->
+    <div class="kpi-mini-card">
+      <div class="kpi-icon-square red">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="12" cy="12" r="10"></circle>
+          <line x1="15" y1="9" x2="9" y2="15"></line>
+          <line x1="9" y1="9" x2="15" y2="15"></line>
+        </svg>
+      </div>
+      <div class="kpi-stat-info">
+        <span class="kpi-stat-val">{{ metrics().rejected | number }}</span>
+        <span class="kpi-stat-lbl">Rejected</span>
+        <span class="kpi-stat-pct red">({{ metrics().rejectedPct }})</span>
+      </div>
+    </div>
+
+    <!-- 6. Total Refunds -->
+    <div class="kpi-mini-card">
+      <div class="kpi-icon-square orange">
+        <span class="rupee-icon">₹</span>
+      </div>
+      <div class="kpi-stat-info">
+        <span class="kpi-stat-val">{{ metrics().totalRefunds }}</span>
+        <span class="kpi-stat-lbl">Total Refunds</span>
+        <span class="kpi-stat-badge green">{{ metrics().totalRefundsDelta }}</span>
+      </div>
+    </div>
+
+    <!-- 7. Avg. Resolution Time -->
+    <div class="kpi-mini-card">
+      <div class="kpi-icon-square purple">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="12" cy="12" r="10"></circle>
+          <polyline points="12 6 12 12 14 10"></polyline>
+        </svg>
+      </div>
+      <div class="kpi-stat-info">
+        <span class="kpi-stat-val">{{ metrics().avgResolutionTime }}</span>
+        <span class="kpi-stat-lbl">Avg. Resolution Time</span>
+        <span class="kpi-stat-badge green">{{ metrics().avgResolutionDelta }}</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Category Filter Tabs -->
+  <div class="category-tabs-row">
+    <button
+      type="button"
+      class="cat-tab-pill"
+      [class.active]="activeTab() === 'ALL'"
+      (click)="setTab('ALL')">
+      <span>🛡️</span> All Requests ({{ metrics().totalRequests | number }})
+    </button>
+    <button
+      type="button"
+      class="cat-tab-pill"
+      [class.active]="activeTab() === 'RETURN_REQUESTS'"
+      (click)="setTab('RETURN_REQUESTS')">
+      <span>🔄</span> Return Requests (920)
+    </button>
+    <button
+      type="button"
+      class="cat-tab-pill"
+      [class.active]="activeTab() === 'REFUND_REQUESTS'"
+      (click)="setTab('REFUND_REQUESTS')">
+      <span>₹</span> Refund Requests (180)
+    </button>
+    <button
+      type="button"
+      class="cat-tab-pill"
+      [class.active]="activeTab() === 'PICKUP_PENDING'"
+      (click)="setTab('PICKUP_PENDING')">
+      <span>🚚</span> Pickup Pending (90)
+    </button>
+    <button
+      type="button"
+      class="cat-tab-pill"
+      [class.active]="activeTab() === 'REJECTED'"
+      (click)="setTab('REJECTED')">
+      <span>✖️</span> Rejected (40)
+    </button>
+    <button
+      type="button"
+      class="cat-tab-pill"
+      [class.active]="activeTab() === 'COMPLETED'"
+      (click)="setTab('COMPLETED')">
+      <span>✔️</span> Completed (920)
+    </button>
+  </div>
+
+  <!-- Search & Dropdown Filter Toolbar -->
+  <div class="refunds-toolbar-card">
+    <div class="search-input-box">
+      <span class="search-glass">🔍</span>
+      <input
+        type="text"
+        class="refunds-search-input"
+        placeholder="Search by Return ID, Order ID, customer..."
+        [(ngModel)]="searchQuery">
+    </div>
+
+    <div class="filter-dropdowns-group">
+      <div class="filter-select-pill">
+        <span class="select-label">Type:</span>
+        <select [(ngModel)]="selectedType" class="select-element">
+          <option value="ALL">All Types</option>
+          <option value="Return & Refund">Return & Refund</option>
+          <option value="Refund Only">Refund Only</option>
+        </select>
+        <span class="select-chevron">⌄</span>
+      </div>
+
+      <div class="filter-select-pill">
+        <span class="select-label">Status:</span>
+        <select [(ngModel)]="selectedStatus" class="select-element">
+          <option value="ALL">All Status</option>
+          <option value="In Progress">In Progress</option>
+          <option value="Pickup Scheduled">Pickup Scheduled</option>
+          <option value="Awaiting Pickup">Awaiting Pickup</option>
+          <option value="Resolved">Resolved</option>
+          <option value="Completed">Completed</option>
+          <option value="Rejected">Rejected</option>
+        </select>
+        <span class="select-chevron">⌄</span>
+      </div>
+
+      <div class="filter-select-pill">
+        <span class="select-label">Reason:</span>
+        <select [(ngModel)]="selectedReason" class="select-element">
+          <option value="ALL">All Reasons</option>
+          <option value="Item not as described">Item not as described</option>
+          <option value="Wrong item received">Wrong item received</option>
+          <option value="Damaged item">Damaged item</option>
+          <option value="Missing items">Missing items</option>
+          <option value="Quality issue">Quality issue</option>
+        </select>
+        <span class="select-chevron">⌄</span>
+      </div>
+
+      <div class="filter-select-pill">
+        <span class="select-label">City:</span>
+        <select [(ngModel)]="selectedCity" class="select-element">
+          <option value="ALL">All Cities</option>
+          <option value="Pune">Pune</option>
+          <option value="Nagpur">Nagpur</option>
+          <option value="Nashik">Nashik</option>
+          <option value="Aurangabad">Aurangabad</option>
+        </select>
+        <span class="select-chevron">⌄</span>
+      </div>
+
+      <button type="button" class="more-filters-btn">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"></polygon>
+        </svg>
+        Filters
+      </button>
+    </div>
+  </div>
+
+  <!-- Main 2-Column Split Workspace Grid -->
+  <div class="refunds-workspace-grid" [class.drawer-open]="selectedItem() !== null">
+    <!-- Left: Table Card -->
+    <div class="refunds-table-card">
+      <div class="table-container">
+        <table class="refunds-table">
+          <thead>
+            <tr>
+              <th class="col-chk">
+                <input
+                  type="checkbox"
+                  class="custom-chk"
+                  [checked]="isAllSelected()"
+                  (change)="toggleSelectAll()">
+              </th>
+              <th class="col-index">#</th>
+              <th>Return ID</th>
+              <th>Order ID</th>
+              <th>Customer</th>
+              <th>Reason</th>
+              <th>Request Type</th>
+              <th class="text-right">Refund Amount</th>
+              <th>Status</th>
+              <th>Requested At</th>
+              <th class="text-right">Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (item of filteredItems(); track item.id; let idx = $index) {
+              <tr
+                class="refund-row"
+                [class.selected-row]="selectedItem()?.id === item.id"
+                (click)="selectItem(item)">
+                <!-- Checkbox -->
+                <td class="col-chk" (click)="$event.stopPropagation()">
+                  <input
+                    type="checkbox"
+                    class="custom-chk"
+                    [checked]="isRowSelected(item.id)"
+                    (change)="toggleSelectRow(item.id, $event)">
+                </td>
+
+                <!-- Index -->
+                <td class="col-index text-muted">{{ idx + 1 }}</td>
+
+                <!-- Return ID -->
+                <td class="return-id-cell font-bold">
+                  {{ item.id }}
+                </td>
+
+                <!-- Order ID -->
+                <td class="order-id-cell font-medium">
+                  {{ item.orderId }}
+                </td>
+
+                <!-- Customer with Initials Circle -->
+                <td class="customer-cell">
+                  <div class="customer-avatar-box">
+                    <span class="avatar-circle-sm">{{ item.customerName.slice(0, 2).toUpperCase() }}</span>
+                    <div class="customer-meta">
+                      <span class="customer-name font-bold">{{ item.customerName }}</span>
+                      <span class="customer-phone text-muted text-xs">{{ item.customerPhone }}</span>
+                    </div>
+                  </div>
+                </td>
+
+                <!-- Reason Tag -->
+                <td>
+                  <span class="reason-tag">
+                    <span class="reason-icon">🛡️</span> {{ item.reason }}
+                  </span>
+                </td>
+
+                <!-- Request Type Pill -->
+                <td>
+                  <span
+                    class="req-type-pill"
+                    [ngClass]="item.requestType === 'Return & Refund' ? 'return-refund' : 'refund-only'">
+                    {{ item.requestType }}
+                  </span>
+                </td>
+
+                <!-- Refund Amount -->
+                <td class="text-right font-bold refund-val-cell">
+                  {{ item.refundAmountFormatted }}
+                </td>
+
+                <!-- Status Badge -->
+                <td>
+                  <span
+                    class="status-pill"
+                    [ngClass]="{
+                      'status-in-progress': item.status === 'In Progress',
+                      'status-pickup-sched': item.status === 'Pickup Scheduled',
+                      'status-awaiting': item.status === 'Awaiting Pickup',
+                      'status-resolved': item.status === 'Resolved' || item.status === 'Completed',
+                      'status-rejected': item.status === 'Rejected'
+                    }">
+                    {{ item.status }}
+                  </span>
+                </td>
+
+                <!-- Requested At -->
+                <td class="text-muted text-xs font-medium">{{ item.requestedAt }}</td>
+
+                <!-- Actions -->
+                <td class="text-right" (click)="$event.stopPropagation()">
+                  <button type="button" class="row-menu-btn" (click)="selectItem(item)" title="Inspect Details">
+                    ⋮
+                  </button>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+
+      <!-- Pagination Footer strictly matching screenshot -->
+      <div class="refunds-pagination-bar">
+        <span class="pagination-count-label">
+          Showing 1 - 10 of {{ metrics().totalRequests | number }} requests
+        </span>
+
+        <div class="pagination-controls">
+          <button type="button" class="pager-btn disabled">‹</button>
+          <button type="button" class="pager-btn active">1</button>
+          <button type="button" class="pager-btn">2</button>
+          <button type="button" class="pager-btn">3</button>
+          <button type="button" class="pager-btn">4</button>
+          <button type="button" class="pager-btn">5</button>
+          <span class="pager-dots">...</span>
+          <button type="button" class="pager-btn">126</button>
+          <button type="button" class="pager-btn">›</button>
+        </div>
+
+        <div class="page-size-selector">
+          <select class="size-select">
+            <option>10 per page</option>
+            <option>25 per page</option>
+            <option>50 per page</option>
+          </select>
+        </div>
+      </div>
+    </div>
+
+    <!-- Right: Return & Refund Details Drawer strictly matching reference screenshot -->
+    @if (selectedItem(); as item) {
+      <div class="refund-details-drawer">
+        <!-- Drawer Header -->
+        <div class="drawer-header-row">
+          <div class="drawer-title-group">
+            <h3 class="drawer-title">Return & Refund Details</h3>
+            <div class="return-id-chip">
+              <span class="return-code">{{ item.id }}</span>
+              <button type="button" class="icon-chip-btn" (click)="copyId(item.id)" title="Copy ID">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect>
+                  <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
+                </svg>
+              </button>
+            </div>
+          </div>
+          <button type="button" class="close-drawer-btn" (click)="closeDrawer()" title="Close Drawer">✕</button>
+        </div>
+
+        <div class="drawer-scroll-body">
+          <!-- Hero Product & Order Card -->
+          <div class="refund-product-card">
+            <div class="product-visual-box">
+              <span class="product-emoji">🌾</span>
+            </div>
+            <div class="product-info-meta">
+              <div class="order-link-row">
+                <span class="meta-label">Order ID:</span>
+                <a [routerLink]="['/orders']" class="order-link-val font-bold">{{ item.orderId }} ↗</a>
+                <span class="status-pill status-in-progress">{{ item.status }}</span>
+              </div>
+              <span class="product-name font-bold">{{ item.itemName || 'Aashirvaad Atta (5 kg)' }}</span>
+              <span class="qty-line text-muted text-xs">Qty: {{ item.itemQty || 1 }}</span>
+              <span class="customer-line text-xs">Customer: <strong>{{ item.customerName }}</strong> | {{ item.customerPhone }}</span>
+              <span class="req-date text-muted text-xs">Requested: {{ item.requestedAt }}</span>
+            </div>
+          </div>
+
+          <!-- Drawer Navigation Tabs -->
+          <div class="drawer-nav-tabs">
+            <button
+              type="button"
+              class="drawer-tab-btn"
+              [class.active]="activeDrawerTab() === 'OVERVIEW'"
+              (click)="activeDrawerTab.set('OVERVIEW')">
+              Overview
+            </button>
+            <button
+              type="button"
+              class="drawer-tab-btn"
+              [class.active]="activeDrawerTab() === 'LOGISTICS'"
+              (click)="activeDrawerTab.set('LOGISTICS')">
+              Pickup & Logistics
+            </button>
+            <button
+              type="button"
+              class="drawer-tab-btn"
+              [class.active]="activeDrawerTab() === 'REFUND_DETAILS'"
+              (click)="activeDrawerTab.set('REFUND_DETAILS')">
+              Refund Details
+            </button>
+            <button
+              type="button"
+              class="drawer-tab-btn"
+              [class.active]="activeDrawerTab() === 'CONVERSATION'"
+              (click)="activeDrawerTab.set('CONVERSATION')">
+              Conversation (3)
+            </button>
+            <button
+              type="button"
+              class="drawer-tab-btn"
+              [class.active]="activeDrawerTab() === 'ACTIVITY'"
+              (click)="activeDrawerTab.set('ACTIVITY')">
+              Activity
+            </button>
+          </div>
+
+          <!-- Tab Content: Overview -->
+          @if (activeDrawerTab() === 'OVERVIEW') {
+            <!-- 2-Column Split: Return Summary vs Refund Breakdown -->
+            <div class="summary-split-grid">
+              <!-- Return Summary -->
+              <div class="summary-box">
+                <h5 class="box-heading">Return Summary</h5>
+                <div class="key-val-stack">
+                  <div class="kv-item">
+                    <span class="kv-lbl text-muted">Request Type</span>
+                    <span class="kv-data font-bold">{{ item.requestType }}</span>
+                  </div>
+                  <div class="kv-item">
+                    <span class="kv-lbl text-muted">Reason</span>
+                    <span class="kv-data">{{ item.reason }}</span>
+                  </div>
+                  <div class="kv-item">
+                    <span class="kv-lbl text-muted">Return Condition</span>
+                    <span class="kv-data">{{ item.returnCondition || 'Unused / Sealed' }}</span>
+                  </div>
+                  <div class="kv-item">
+                    <span class="kv-lbl text-muted">Return Method</span>
+                    <span class="kv-data">{{ item.returnMethod || 'Pickup from Customer' }}</span>
+                  </div>
+                  <div class="kv-item">
+                    <span class="kv-lbl text-muted">Refund Method</span>
+                    <span class="kv-data font-medium">{{ item.refundMethod || 'Original Payment (UPI)' }}</span>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Refund Breakdown -->
+              <div class="summary-box">
+                <h5 class="box-heading">Refund Breakdown</h5>
+                <div class="key-val-stack">
+                  <div class="kv-item">
+                    <span class="kv-lbl text-muted">Item Amount</span>
+                    <span class="kv-data font-bold">{{ item.refundAmountFormatted }}</span>
+                  </div>
+                  <div class="kv-item">
+                    <span class="kv-lbl text-muted">Pickup Charge</span>
+                    <span class="kv-data">₹0</span>
+                  </div>
+                  <div class="kv-item">
+                    <span class="kv-lbl text-muted">Platform Adjustment</span>
+                    <span class="kv-data">₹0</span>
+                  </div>
+                  <div class="total-refund-highlight">
+                    <span class="hl-lbl">Total Refund</span>
+                    <span class="hl-val font-bold">{{ item.refundAmountFormatted }}</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Return & Refund Timeline Stepper -->
+            <div class="timeline-box">
+              <h5 class="box-heading">Return & Refund Timeline</h5>
+              <div class="stepper-horizontal">
+                <div class="step-point completed">
+                  <div class="step-dot green">✓</div>
+                  <span class="step-text font-bold">Requested</span>
+                  <span class="step-time text-xs text-muted">15 Nov, 10:35 AM</span>
+                </div>
+                <div class="step-line completed"></div>
+
+                <div class="step-point completed">
+                  <div class="step-dot blue">✓</div>
+                  <span class="step-text font-bold">Approved</span>
+                  <span class="step-time text-xs text-muted">15 Nov, 11:02 AM</span>
+                </div>
+                <div class="step-line"></div>
+
+                <div class="step-point current">
+                  <div class="step-dot orange">●</div>
+                  <span class="step-text font-bold">Pickup</span>
+                  <span class="step-time text-xs text-orange">Pending</span>
+                </div>
+                <div class="step-line"></div>
+
+                <div class="step-point">
+                  <div class="step-dot"></div>
+                  <span class="step-text">Item Received</span>
+                  <span class="step-time text-xs text-muted">-</span>
+                </div>
+                <div class="step-line"></div>
+
+                <div class="step-point">
+                  <div class="step-dot"></div>
+                  <span class="step-text">Refund</span>
+                  <span class="step-time text-xs text-muted">-</span>
+                </div>
+              </div>
+            </div>
+
+            <!-- Order Items (1) Card -->
+            <div class="order-items-box">
+              <h5 class="box-heading">Order Items (1)</h5>
+              <div class="item-simple-row">
+                <span class="item-visual-thumb">🌾</span>
+                <div class="item-meta-simple">
+                  <span class="item-name-simple font-bold">{{ item.itemName || 'Aashirvaad Atta (5 kg)' }}</span>
+                  <span class="item-qty-simple text-muted text-xs">Qty: {{ item.itemQty || 1 }}</span>
+                </div>
+                <span class="item-price-simple font-bold">{{ item.refundAmountFormatted }}</span>
+                <a [routerLink]="['/orders']" class="order-link-btn text-xs font-bold">Order Details ↗</a>
+              </div>
+            </div>
+          }
+        </div>
+
+        <!-- Quick Actions Bottom Bar strictly matching reference screenshot -->
+        <div class="drawer-quick-actions-bar">
+          <button type="button" class="quick-btn green" (click)="openApproveModal()" title="Approve Return">
+            <span>✓</span> Approve Return
+          </button>
+          <button type="button" class="quick-btn purple" (click)="openPickupModal()" title="Schedule Pickup">
+            <span>🚚</span> Schedule Pickup
+          </button>
+          <button type="button" class="quick-btn blue" title="Update Status">
+            <span>🔄</span> Update Status
+          </button>
+          <button type="button" class="quick-btn orange" (click)="openRefundModal()" title="Process Instant Refund">
+            <span>₹</span> Process Refund
+          </button>
+          <button type="button" class="quick-btn red" (click)="openRejectModal()" title="Reject Request">
+            <span>✖️</span> Reject Request
+          </button>
+        </div>
+      </div>
+    }
+  </div>
+
+  <!-- Modal: Approve Return -->
+  @if (isApproveModalOpen()) {
+    <div class="modal-backdrop" (click)="isApproveModalOpen.set(false)">
+      <div class="modal-dialog-box" (click)="$event.stopPropagation()">
+        <div class="modal-header">
+          <h4 class="modal-title">Approve Return {{ selectedItem()?.id }}</h4>
+          <button type="button" class="modal-close-btn" (click)="isApproveModalOpen.set(false)">✕</button>
+        </div>
+        <div class="modal-body">
+          <p class="modal-instruction">Approve return request for <strong>Order #{{ selectedItem()?.orderId }}</strong>?</p>
+          <div class="alert-box-info">
+            Pickup rider will be auto-assigned once scheduled. Refund of <strong>{{ selectedItem()?.refundAmountFormatted }}</strong> will follow reverse pickup verification.
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn-cancel" (click)="isApproveModalOpen.set(false)">Cancel</button>
+          <button type="button" class="btn-green-solid" (click)="confirmApprove()">Approve Return Request</button>
+        </div>
+      </div>
     </div>
   }
 
-  <!-- Dual-Sign Escalation Metrics Row -->
-  <div class="refunds-metrics-row">
-    <div class="rmetric-chip red">
-      <span class="rmetric-val">{{ dualSignRequiredCount() }}</span>
-      <span class="rmetric-lbl">High-Value Dual-Sign Required (&gt; ₹5,000)</span>
+  <!-- Modal: Schedule Pickup -->
+  @if (isPickupModalOpen()) {
+    <div class="modal-backdrop" (click)="isPickupModalOpen.set(false)">
+      <div class="modal-dialog-box" (click)="$event.stopPropagation()">
+        <div class="modal-header">
+          <h4 class="modal-title">Schedule Reverse Pickup</h4>
+          <button type="button" class="modal-close-btn" (click)="isPickupModalOpen.set(false)">✕</button>
+        </div>
+        <div class="modal-body">
+          <label class="form-label font-bold">Select Pickup Time Slot</label>
+          <select class="admin-select" [(ngModel)]="pickupSlot">
+            <option>Today, 2:00 PM - 4:00 PM</option>
+            <option>Today, 4:00 PM - 6:00 PM</option>
+            <option>Tomorrow, 10:00 AM - 12:00 PM</option>
+          </select>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn-cancel" (click)="isPickupModalOpen.set(false)">Cancel</button>
+          <button type="button" class="btn-purple-solid" (click)="confirmPickup()">Confirm Pickup Schedule</button>
+        </div>
+      </div>
     </div>
-    <div class="rmetric-chip amber">
-      <span class="rmetric-val">{{ pendingFirstApprovalCount() }}</span>
-      <span class="rmetric-lbl">Pending Initial Investigation Sign-off</span>
-    </div>
-    <div class="rmetric-chip blue">
-      <span class="rmetric-val">{{ refunds().length }}</span>
-      <span class="rmetric-lbl">Total Dispute Cases</span>
-    </div>
-  </div>
+  }
 
-  <!-- Status Filter Toolbar -->
-  <div class="status-filter-bar">
-    <button type="button" class="stab" [class.active]="selectedStatus === ''" (click)="filterStatus('')">All Disputes ({{ refunds().length }})</button>
-    <button type="button" class="stab" [class.active]="selectedStatus === 'PENDING_FIRST_APPROVAL'" (click)="filterStatus('PENDING_FIRST_APPROVAL')">⏳ 1st Sign Needed</button>
-    <button type="button" class="stab" [class.active]="selectedStatus === 'PENDING_SECOND_APPROVAL'" (click)="filterStatus('PENDING_SECOND_APPROVAL')">🔐 2nd Sign Needed (MFA)</button>
-    <button type="button" class="stab" [class.active]="selectedStatus === 'APPROVED'" (click)="filterStatus('APPROVED')">✓ Processed & Credited</button>
-    <button type="button" class="stab" [class.active]="selectedStatus === 'REJECTED'" (click)="filterStatus('REJECTED')">✕ Denied Claims</button>
-  </div>
-
-  <div class="table-card">
-    <admin-data-table
-      [columns]="tableColumns"
-      [data]="refunds()"
-      [totalCount]="refunds().length"
-      [loading]="loading()"
-      (rowClick)="onRowClick($event)">
-    </admin-data-table>
-  </div>
+  <!-- Modal: Reject Request -->
+  @if (isRejectModalOpen()) {
+    <div class="modal-backdrop" (click)="isRejectModalOpen.set(false)">
+      <div class="modal-dialog-box" (click)="$event.stopPropagation()">
+        <div class="modal-header">
+          <h4 class="modal-title">Reject Return Request {{ selectedItem()?.id }}</h4>
+          <button type="button" class="modal-close-btn" (click)="isRejectModalOpen.set(false)">✕</button>
+        </div>
+        <div class="modal-body">
+          <label class="form-label font-bold">Rejection Justification *</label>
+          <textarea
+            class="admin-textarea"
+            rows="3"
+            placeholder="e.g., Perishable item return requested after 24hr window..."
+            [(ngModel)]="rejectReason">
+          </textarea>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn-cancel" (click)="isRejectModalOpen.set(false)">Cancel</button>
+          <button type="button" class="btn-danger-solid" (click)="confirmReject()">Reject Request</button>
+        </div>
+      </div>
+    </div>
+  }
 </div>

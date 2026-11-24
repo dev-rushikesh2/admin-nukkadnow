@@ -19,6 +19,11 @@
       (click)="setSubTab('LOCALITIES')">
       🗺️ Localities & Zones
     </button>
+    <a
+      routerLink="/localities/serviceable-areas"
+      class="subtab-btn">
+      🎯 Serviceable Areas & Coverage
+    </a>
     <button
       type="button"
       class="subtab-btn"
@@ -69,23 +74,51 @@
       </div>
     }
 
-    <!-- Summary Metric Chips -->
-    <div class="localities-metrics-row">
-      <div class="lmetric-chip blue">
-        <span class="lmetric-val">{{ totalLocalitiesCount() }}</span>
-        <span class="lmetric-lbl">Total Micro-Markets</span>
+    <!-- 5 High-Density Summary Cards -->
+    <div class="metrics-grid">
+      <div class="metric-card slate-card">
+        <div class="metric-card-header">
+          <span class="metric-label">Total Micro-Markets</span>
+          <span class="metric-icon">🗺️</span>
+        </div>
+        <strong class="metric-val font-mono">{{ totalLocalitiesCount() }}</strong>
+        <span class="metric-sub">Active delivery zones</span>
       </div>
-      <div class="lmetric-chip green">
-        <span class="lmetric-val">{{ activeGeofencesCount() }}</span>
-        <span class="lmetric-lbl">Active Polygons</span>
+
+      <div class="metric-card emerald-accent">
+        <div class="metric-card-header">
+          <span class="metric-label">Active Geofences</span>
+          <span class="metric-icon">📐</span>
+        </div>
+        <strong class="metric-val font-mono">{{ activeGeofencesCount() }}</strong>
+        <span class="metric-sub text-success font-semibold">100% Polygon Enforced</span>
       </div>
-      <div class="lmetric-chip purple">
-        <span class="lmetric-val">{{ coveredPincodesCount() }}</span>
-        <span class="lmetric-lbl">Covered Pincodes</span>
+
+      <div class="metric-card blue-accent">
+        <div class="metric-card-header">
+          <span class="metric-label">Municipal Clusters</span>
+          <span class="metric-icon">🏙️</span>
+        </div>
+        <strong class="metric-val font-mono">4 Cities</strong>
+        <span class="metric-sub">Nagpur, Akola, Amravati, Pune</span>
       </div>
-      <div class="lmetric-chip amber">
-        <span class="lmetric-val">{{ avgDeliveryRadius() }} km</span>
-        <span class="lmetric-lbl">Avg Delivery Radius</span>
+
+      <div class="metric-card purple-accent">
+        <div class="metric-card-header">
+          <span class="metric-label">Covered Pincodes</span>
+          <span class="metric-icon">📍</span>
+        </div>
+        <strong class="metric-val font-mono">{{ coveredPincodesCount() }}</strong>
+        <span class="metric-sub">Postal dispatch zones</span>
+      </div>
+
+      <div class="metric-card amber-accent">
+        <div class="metric-card-header">
+          <span class="metric-label">Avg Delivery Radius</span>
+          <span class="metric-icon">🛵</span>
+        </div>
+        <strong class="metric-val font-mono">{{ avgDeliveryRadius() }} km</strong>
+        <span class="metric-sub text-warning font-semibold">10-15m Quick SLA</span>
       </div>
     </div>
 

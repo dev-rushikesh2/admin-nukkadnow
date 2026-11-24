@@ -1,0 +1,799 @@
+<div class="serviceable-areas-viewport">
+  <!-- Page Header -->
+  <admin-page-header
+    title="Serviceable Areas & Coverage"
+    subtitle="Define and manage marketplace coverage, serviceable localities and operational zones."
+    breadcrumb="Home / Geography & Locations / Serviceable Areas">
+    <div actions class="header-actions-group">
+      <button type="button" class="btn-action-outline" (click)="isRulesModalOpen.set(true)">
+        <span class="btn-ico">⚙️</span> Coverage Rules
+      </button>
+      <button type="button" class="btn-action-outline" (click)="isBulkModalOpen.set(true)">
+        <span class="btn-ico">📥</span> Bulk Update
+      </button>
+      <button type="button" class="btn-action-primary" (click)="isAddLocalityModalOpen.set(true)">
+        <span class="btn-ico">+</span> Add Serviceable Area
+      </button>
+    </div>
+  </admin-page-header>
+
+  <!-- Top 5 Stat Cards (Screens #7, #8) -->
+  <div class="kpi-stat-grid">
+    <!-- Card 1: Serviceable Cities -->
+    <div class="kpi-card">
+      <div class="kpi-icon-wrap bg-green-subtle text-green">
+        <span class="kpi-icon">🎯</span>
+      </div>
+      <div class="kpi-content">
+        <div class="kpi-val-row">
+          <span class="kpi-val">{{ metrics().serviceableCities }}</span>
+        </div>
+        <div class="kpi-title">Serviceable Cities</div>
+        <span class="status-badge badge-green">Live on marketplace</span>
+      </div>
+    </div>
+
+    <!-- Card 2: Serviceable Localities -->
+    <div class="kpi-card">
+      <div class="kpi-icon-wrap bg-purple-subtle text-purple">
+        <span class="kpi-icon">🗂️</span>
+      </div>
+      <div class="kpi-content">
+        <div class="kpi-val-row">
+          <span class="kpi-val">{{ metrics().serviceableLocalities }}</span>
+        </div>
+        <div class="kpi-title">Serviceable Localities</div>
+        <span class="kpi-subtext">of {{ metrics().totalLocalities | number }} total</span>
+      </div>
+    </div>
+
+    <!-- Card 3: Merchants Covered -->
+    <div class="kpi-card">
+      <div class="kpi-icon-wrap bg-blue-subtle text-blue">
+        <span class="kpi-icon">🏪</span>
+      </div>
+      <div class="kpi-content">
+        <div class="kpi-val-row">
+          <span class="kpi-val">{{ metrics().merchantsCovered | number }}</span>
+        </div>
+        <div class="kpi-title">Merchants Covered</div>
+        <span class="kpi-trend text-green">↑ {{ metrics().merchantsTrend }}</span>
+      </div>
+    </div>
+
+    <!-- Card 4: Orders (Last 30 days) -->
+    <div class="kpi-card">
+      <div class="kpi-icon-wrap bg-orange-subtle text-orange">
+        <span class="kpi-icon">🛒</span>
+      </div>
+      <div class="kpi-content">
+        <div class="kpi-val-row">
+          <span class="kpi-val">{{ metrics().ordersLast30Days | number }}</span>
+        </div>
+        <div class="kpi-title">Orders (Last 30 days)</div>
+        <span class="kpi-trend text-green">↑ {{ metrics().ordersTrend }}</span>
+      </div>
+    </div>
+
+    <!-- Card 5: Customers in Coverage -->
+    <div class="kpi-card">
+      <div class="kpi-icon-wrap bg-sky-subtle text-sky">
+        <span class="kpi-icon">👥</span>
+      </div>
+      <div class="kpi-content">
+        <div class="kpi-val-row">
+          <span class="kpi-val">{{ metrics().customersInCoverage | number }}</span>
+        </div>
+        <div class="kpi-title">Customers in Coverage</div>
+        <span class="kpi-trend text-green">↑ {{ metrics().customersTrend }}</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Loading & Error Skeletons -->
+  @if (isLoading()) {
+    <div class="loading-state-card">
+      <div class="spinner"></div>
+      <p>Synchronizing municipal coverage grid and GIS boundaries...</p>
+    </div>
+  } @else if (errorMessage()) {
+    <div class="error-banner">
+      <span class="error-ico">⚠️</span>
+      <div class="error-txt">
+        <strong>Coverage Sync Error:</strong> {{ errorMessage() }}
+      </div>
+      <button type="button" class="btn-retry" (click)="fetchServiceableAreasData()">Retry Sync</button>
+    </div>
+  } @else {
+    <!-- 3-Column Master-Detail Workspace -->
+    <div class="coverage-workspace-layout">
+      <!-- COLUMN 1: City Selector Card -->
+      <aside class="city-selector-column">
+        <div class="column-card">
+          <div class="column-header">
+            <h3>Select City & Coverage</h3>
+            <p>Choose a city to manage its serviceable areas.</p>
+          </div>
+
+          <div class="search-input-wrap">
+            <span class="search-ico">🔍</span>
+            <input
+              type="text"
+              class="search-input"
+              placeholder="Search city..."
+              [ngModel]="citySearchQuery()"
+              (ngModelChange)="citySearchQuery.set($event)" />
+          </div>
+
+          <div class="city-nav-list">
+            @for (city of filteredCities(); track city.id) {
+              <div
+                class="city-nav-item"
+                [class.selected]="selectedCity()?.id === city.id"
+                (click)="selectCity(city)">
+                <div class="city-info">
+                  <span class="city-pin">📍</span>
+                  <span class="city-name">{{ city.name }}</span>
+                </div>
+                <span class="city-status-pill" [class.live]="city.isLive">
+                  {{ city.status === 'SERVICEABLE' ? 'Serviceable' : 'Planned' }}
+                </span>
+              </div>
+            } @empty {
+              <div class="city-empty-state">No matching cities found.</div>
+            }
+          </div>
+        </div>
+      </aside>
+
+      <!-- COLUMN 2: Center Main Coverage Management -->
+      <main class="city-main-column">
+        @if (selectedCity(); as city) {
+          <!-- City Header Card -->
+          <div class="city-headline-card">
+            <div class="city-title-group">
+              <div class="city-icon-badge">
+                <span>🏛️</span>
+              </div>
+              <div class="city-meta">
+                <h2>{{ city.name }} – Coverage Management</h2>
+                <div class="city-breadcrumb-path">{{ city.state }} &gt; {{ city.district }} &gt; {{ city.name }}</div>
+              </div>
+            </div>
+
+            <div class="city-controls-group">
+              <span class="status-pill-lg" [class.live]="city.isLive">
+                {{ city.isLive ? 'Serviceable (Live)' : 'Planned (Paused)' }}
+              </span>
+              <label class="toggle-switch-wrap" title="Toggle City Serviceability">
+                <input
+                  type="checkbox"
+                  [checked]="city.isLive"
+                  (change)="toggleCityLiveStatus(city, $event)" />
+                <span class="toggle-slider"></span>
+              </label>
+            </div>
+          </div>
+
+          <!-- Secondary Subtabs -->
+          <div class="coverage-subtabs-bar">
+            <button
+              type="button"
+              class="tab-btn"
+              [class.active]="activeSubTab() === 'LOCALITY'"
+              (click)="activeSubTab.set('LOCALITY')">
+              📍 Locality Coverage ({{ city.localitiesCount }})
+            </button>
+            <button
+              type="button"
+              class="tab-btn"
+              [class.active]="activeSubTab() === 'MAP'"
+              (click)="activeSubTab.set('MAP')">
+              🗺️ Coverage Map
+            </button>
+            <button
+              type="button"
+              class="tab-btn"
+              [class.active]="activeSubTab() === 'RULES'"
+              (click)="activeSubTab.set('RULES')">
+              ⚙️ Coverage Rules
+            </button>
+            <button
+              type="button"
+              class="tab-btn"
+              [class.active]="activeSubTab() === 'MERCHANTS'"
+              (click)="activeSubTab.set('MERCHANTS')">
+              🏪 Merchants ({{ city.merchantsCount }})
+            </button>
+            <button
+              type="button"
+              class="tab-btn"
+              [class.active]="activeSubTab() === 'PERFORMANCE'"
+              (click)="activeSubTab.set('PERFORMANCE')">
+              📊 Performance
+            </button>
+          </div>
+
+          <!-- Tab Content: Localities & Serviceability Table -->
+          @if (activeSubTab() === 'LOCALITY') {
+            <div class="localities-table-card">
+              <div class="table-card-topbar">
+                <div class="topbar-headings">
+                  <h3>Localities & Serviceability</h3>
+                  <p>Manage serviceable localities, delivery/pickup availability and coverage settings.</p>
+                </div>
+                <button type="button" class="btn-primary-sm" (click)="isAddLocalityModalOpen.set(true)">
+                  + Add Locality
+                </button>
+              </div>
+
+              <!-- Filter Controls Bar -->
+              <div class="table-filter-bar">
+                <div class="search-input-wrap flex-1">
+                  <span class="search-ico">🔍</span>
+                  <input
+                    type="text"
+                    class="search-input"
+                    placeholder="Search locality (e.g. Baner, Wakad)..."
+                    [ngModel]="localitySearchQuery()"
+                    (ngModelChange)="localitySearchQuery.set($event)" />
+                </div>
+
+                <div class="dropdown-filter">
+                  <label>Status:</label>
+                  <select
+                    [ngModel]="statusFilter()"
+                    (ngModelChange)="statusFilter.set($event)">
+                    <option value="ALL">All Statuses</option>
+                    <option value="ACTIVE">Active</option>
+                    <option value="INACTIVE">Inactive</option>
+                  </select>
+                </div>
+
+                <div class="dropdown-filter">
+                  <label>Service Type:</label>
+                  <select
+                    [ngModel]="serviceTypeFilter()"
+                    (ngModelChange)="serviceTypeFilter.set($event)">
+                    <option value="ALL">All Types</option>
+                    <option value="PICKUP">Pickup Only</option>
+                    <option value="DELIVERY">Delivery Only</option>
+                  </select>
+                </div>
+
+                <button type="button" class="filter-settings-btn" title="Toggle Filters">
+                  🎛️
+                </button>
+              </div>
+
+              <!-- Data Table -->
+              <div class="table-responsive">
+                <table class="admin-data-table">
+                  <thead>
+                    <tr>
+                      <th class="th-cb">
+                        <input
+                          type="checkbox"
+                          [checked]="isAllSelected()"
+                          (change)="toggleSelectAll()" />
+                      </th>
+                      <th class="th-num">#</th>
+                      <th>Locality / Area ⇅</th>
+                      <th>Coverage Status</th>
+                      <th>Service Types</th>
+                      <th class="text-right">Merchants</th>
+                      <th class="text-right">Orders (30d)</th>
+                      <th class="text-right">Customers</th>
+                      <th class="text-center">Actions</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    @for (loc of paginatedLocalities(); track loc.id; let idx = $index) {
+                      <tr [class.selected-row]="isLocalitySelected(loc.id)">
+                        <td class="td-cb">
+                          <input
+                            type="checkbox"
+                            [checked]="isLocalitySelected(loc.id)"
+                            (change)="toggleSelectLocality(loc.id)" />
+                        </td>
+                        <td class="td-num">{{ (currentPage() - 1) * pageSize() + idx + 1 }}</td>
+                        <td class="td-locality">
+                          <span class="loc-pin">📍</span>
+                          <span class="loc-name">{{ loc.name }}</span>
+                          <span class="loc-pincode">({{ loc.pincode }})</span>
+                        </td>
+                        <td>
+                          <span
+                            class="status-chip"
+                            [class.chip-active]="loc.status === 'ACTIVE'"
+                            [class.chip-inactive]="loc.status !== 'ACTIVE'"
+                            (click)="toggleLocalityStatus(loc)"
+                            title="Click to toggle status">
+                            {{ loc.status === 'ACTIVE' ? 'Active' : 'Inactive' }}
+                          </span>
+                        </td>
+                        <td>
+                          <div class="service-types-chips">
+                            @if (loc.serviceTypes.includes('PICKUP')) {
+                              <span
+                                class="service-chip chip-pickup"
+                                (click)="toggleLocalityServiceType(loc, 'PICKUP', $event)"
+                                title="Click to disable Pickup">
+                                🛍️ Pickup
+                              </span>
+                            }
+                            @if (loc.serviceTypes.includes('DELIVERY')) {
+                              <span
+                                class="service-chip chip-delivery"
+                                (click)="toggleLocalityServiceType(loc, 'DELIVERY', $event)"
+                                title="Click to disable Delivery">
+                                🚚 Delivery
+                              </span>
+                            }
+                            @if (loc.serviceTypes.length === 0) {
+                              <span class="service-chip chip-none">None (Paused)</span>
+                            }
+                          </div>
+                        </td>
+                        <td class="text-right font-semibold">{{ loc.merchantsCount }}</td>
+                        <td class="text-right font-semibold">{{ loc.orders30d | number }}</td>
+                        <td class="text-right font-semibold">{{ loc.customersCount | number }}</td>
+                        <td class="text-center">
+                          <div class="actions-cell">
+                            <button
+                              type="button"
+                              class="btn-row-action"
+                              title="Locality Options"
+                              (click)="toggleLocalityStatus(loc)">
+                              ⋮
+                            </button>
+                          </div>
+                        </td>
+                      </tr>
+                    } @empty {
+                      <tr>
+                        <td colspan="9" class="td-empty">
+                          <div class="empty-locality-state">
+                            <span class="empty-ico">🔍</span>
+                            <p>No localities found matching the active filters.</p>
+                          </div>
+                        </td>
+                      </tr>
+                    }
+                  </tbody>
+                </table>
+              </div>
+
+              <!-- Table Pagination -->
+              <div class="table-pagination-footer">
+                <div class="pagination-info">
+                  Showing {{ paginatedLocalities().length > 0 ? (currentPage() - 1) * pageSize() + 1 : 0 }} –
+                  {{ (currentPage() - 1) * pageSize() + paginatedLocalities().length }} of
+                  {{ filteredLocalities().length }} localities
+                </div>
+
+                <div class="pagination-controls">
+                  <button
+                    type="button"
+                    class="page-nav-btn"
+                    [disabled]="currentPage() === 1"
+                    (click)="goToPage(currentPage() - 1)">
+                    ←
+                  </button>
+
+                  @for (p of [1, 2, 3, 4, 5]; track p) {
+                    @if (p <= totalPages()) {
+                      <button
+                        type="button"
+                        class="page-num-btn"
+                        [class.active]="currentPage() === p"
+                        (click)="goToPage(p)">
+                        {{ p }}
+                      </button>
+                    }
+                  }
+
+                  @if (totalPages() > 5) {
+                    <span class="page-ellipsis">...</span>
+                    <button
+                      type="button"
+                      class="page-num-btn"
+                      [class.active]="currentPage() === totalPages()"
+                      (click)="goToPage(totalPages())">
+                      {{ totalPages() }}
+                    </button>
+                  }
+
+                  <button
+                    type="button"
+                    class="page-nav-btn"
+                    [disabled]="currentPage() === totalPages()"
+                    (click)="goToPage(currentPage() + 1)">
+                    →
+                  </button>
+
+                  <select
+                    class="page-size-select"
+                    [ngModel]="pageSize()"
+                    (ngModelChange)="pageSize.set($event); currentPage.set(1)">
+                    <option [value]="5">5 per page</option>
+                    <option [value]="10">10 per page</option>
+                    <option [value]="25">25 per page</option>
+                  </select>
+                </div>
+              </div>
+            </div>
+          } @else if (activeSubTab() === 'MAP') {
+            <!-- Embedded Full Map View -->
+            <div class="tab-card-body map-embed-view">
+              <div class="map-view-header">
+                <h3>GIS Polygon Coverage Explorer — {{ city.name }}</h3>
+                <span class="badge-tag">Leaflet / OpenStreetMap Vector Polygons</span>
+              </div>
+              <div class="map-render-container">
+                <svg viewBox="0 0 800 450" class="gis-vector-svg">
+                  <!-- City Boundary Polygon -->
+                  <polygon
+                    points="120,80 250,50 480,70 650,110 720,240 680,380 510,420 320,400 180,360 90,260 100,150"
+                    class="svg-boundary-fill" />
+                  <polygon
+                    points="120,80 250,50 480,70 650,110 720,240 680,380 510,420 320,400 180,360 90,260 100,150"
+                    class="svg-boundary-stroke" />
+
+                  <!-- Serviceable Zones Polygons -->
+                  <polygon points="180,120 280,110 320,180 220,210" class="svg-zone-active" />
+                  <polygon points="320,130 460,120 480,210 350,220" class="svg-zone-active" />
+                  <polygon points="460,150 620,170 590,280 470,260" class="svg-zone-active" />
+                  <polygon points="210,230 360,240 340,350 200,330" class="svg-zone-active" />
+                  <polygon points="380,250 510,260 490,370 370,360" class="svg-zone-active" />
+
+                  <!-- Non-Serviceable Zones (Red/Pink) -->
+                  <polygon points="520,270 660,290 640,370 510,360" class="svg-zone-inactive" />
+
+                  <!-- Pins -->
+                  <g class="map-pin" transform="translate(240, 150)">
+                    <circle r="8" fill="#10B981" />
+                    <circle r="4" fill="#FFFFFF" />
+                    <text x="12" y="4" class="svg-pin-lbl">Baner (48)</text>
+                  </g>
+                  <g class="map-pin" transform="translate(390, 160)">
+                    <circle r="8" fill="#10B981" />
+                    <circle r="4" fill="#FFFFFF" />
+                    <text x="12" y="4" class="svg-pin-lbl">Wakad (42)</text>
+                  </g>
+                  <g class="map-pin" transform="translate(540, 200)">
+                    <circle r="8" fill="#10B981" />
+                    <circle r="4" fill="#FFFFFF" />
+                    <text x="12" y="4" class="svg-pin-lbl">Kharadi (52)</text>
+                  </g>
+                  <g class="map-pin" transform="translate(260, 280)">
+                    <circle r="8" fill="#10B981" />
+                    <circle r="4" fill="#FFFFFF" />
+                    <text x="12" y="4" class="svg-pin-lbl">Kothrud (34)</text>
+                  </g>
+                  <g class="map-pin" transform="translate(430, 290)">
+                    <circle r="8" fill="#10B981" />
+                    <circle r="4" fill="#FFFFFF" />
+                    <text x="12" y="4" class="svg-pin-lbl">Hadapsar (41)</text>
+                  </g>
+                  <g class="map-pin" transform="translate(580, 320)">
+                    <circle r="8" fill="#EF4444" />
+                    <circle r="4" fill="#FFFFFF" />
+                    <text x="12" y="4" class="svg-pin-lbl">Katraj (Inactive)</text>
+                  </g>
+                </svg>
+              </div>
+            </div>
+          } @else if (activeSubTab() === 'RULES') {
+            <!-- Coverage Rules Tab -->
+            <div class="tab-card-body">
+              <div class="rules-card-content">
+                <h3>Municipal Operational Rules — {{ city.name }}</h3>
+                <p>Configure delivery SLAs, dispatch radius caps, and surge multipliers.</p>
+                <div class="rules-grid">
+                  <div class="rule-item">
+                    <span class="rule-label">Default Delivery Radius Cap:</span>
+                    <span class="rule-val">7.0 km</span>
+                  </div>
+                  <div class="rule-item">
+                    <span class="rule-label">Max Order Dispatch SLA:</span>
+                    <span class="rule-val">30 minutes</span>
+                  </div>
+                  <div class="rule-item">
+                    <span class="rule-label">Rain / Weather Surge Threshold:</span>
+                    <span class="rule-val">1.25x</span>
+                  </div>
+                  <div class="rule-item">
+                    <span class="rule-label">Min. Online Merchant Threshold:</span>
+                    <span class="rule-val">15 per micro-market</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+          } @else if (activeSubTab() === 'MERCHANTS') {
+            <!-- Merchants Tab -->
+            <div class="tab-card-body">
+              <h3>Active Merchants in {{ city.name }} ({{ city.merchantsCount }})</h3>
+              <p>Total active merchants servicing this municipal coverage grid.</p>
+              <div class="merchants-summary-box">
+                <span class="pill-info">Grocery: 142</span>
+                <span class="pill-info">Fresh Produce: 98</span>
+                <span class="pill-info">Dairy & Bakery: 64</span>
+                <span class="pill-info">Pharmacy: 38</span>
+              </div>
+            </div>
+          } @else if (activeSubTab() === 'PERFORMANCE') {
+            <!-- Performance Tab -->
+            <div class="tab-card-body">
+              <h3>Municipal Performance Analytics — {{ city.name }}</h3>
+              <div class="perf-stats-row">
+                <div class="perf-stat">
+                  <div class="perf-label">Avg. Delivery SLA</div>
+                  <div class="perf-num text-green">24 mins</div>
+                </div>
+                <div class="perf-stat">
+                  <div class="perf-label">Fulfillment Rate</div>
+                  <div class="perf-num text-green">98.4%</div>
+                </div>
+                <div class="perf-stat">
+                  <div class="perf-label">On-Time Pickups</div>
+                  <div class="perf-num text-green">96.8%</div>
+                </div>
+              </div>
+            </div>
+          }
+        }
+      </main>
+
+      <!-- COLUMN 3: Right Sidebar Summary & Quick Actions -->
+      <aside class="city-summary-column">
+        @if (selectedCity(); as city) {
+          <!-- Card 1: City Coverage (Map View) -->
+          <div class="sidebar-card">
+            <div class="sidebar-card-header">
+              <h4>City Coverage (Map View)</h4>
+              <button
+                type="button"
+                class="btn-icon-expand"
+                (click)="isMapExpanded.set(true)"
+                title="Expand Map">
+                ⤢
+              </button>
+            </div>
+
+            <div class="mini-map-preview">
+              <svg viewBox="0 0 300 200" class="mini-svg-map">
+                <polygon
+                  points="30,40 100,20 220,30 270,90 250,170 160,190 70,160 20,110"
+                  class="mini-boundary" />
+                <polygon points="60,60 140,50 180,100 90,120" class="mini-zone-green" />
+                <polygon points="150,70 230,80 220,140 160,130" class="mini-zone-green" />
+                <polygon points="100,120 180,130 160,170 90,160" class="mini-zone-pink" />
+
+                <!-- City Center Pin -->
+                <circle cx="150" cy="100" r="6" fill="#4F46E5" />
+                <text x="150" y="118" text-anchor="middle" class="mini-city-name">{{ city.name }}</text>
+
+                <!-- Serviceable Pins -->
+                <circle cx="100" cy="80" r="4" fill="#10B981" />
+                <circle cx="190" cy="90" r="4" fill="#10B981" />
+                <circle cx="130" cy="140" r="4" fill="#10B981" />
+              </svg>
+            </div>
+
+            <div class="map-legend">
+              <span class="legend-item"><span class="legend-box boundary"></span> City Boundary</span>
+              <span class="legend-item"><span class="legend-box green"></span> Serviceable Area</span>
+              <span class="legend-item"><span class="legend-box pink"></span> Non-Serviceable</span>
+            </div>
+          </div>
+
+          <!-- Card 2: Coverage Summary – Selected City -->
+          <div class="sidebar-card">
+            <div class="sidebar-card-header">
+              <h4>Coverage Summary – {{ city.name }}</h4>
+            </div>
+
+            <div class="coverage-bar-group">
+              <div class="coverage-bar-label">
+                <span class="coverage-pct-big">Coverage {{ city.coveragePercent }}%</span>
+                <span class="coverage-counts">{{ city.localitiesCount }} serviceable of {{ city.totalLocalities }} localities</span>
+              </div>
+              <div class="progress-track">
+                <div class="progress-bar-fill" [style.width.%]="city.coveragePercent"></div>
+              </div>
+            </div>
+
+            <div class="checklist-items">
+              <div class="check-item">
+                <span class="check-ico text-green">✓</span>
+                <span class="check-lbl">Pickup Enabled</span>
+                <span class="check-count">{{ city.pickupEnabled }} localities</span>
+              </div>
+              <div class="check-item">
+                <span class="check-ico text-blue">🚚</span>
+                <span class="check-lbl">Delivery Enabled</span>
+                <span class="check-count">{{ city.deliveryEnabled }} localities</span>
+              </div>
+              <div class="check-item">
+                <span class="check-ico text-red">⊘</span>
+                <span class="check-lbl">Not Serviceable</span>
+                <span class="check-count text-muted">{{ city.notServiceable }} localities</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Card 3: Quick Actions -->
+          <div class="sidebar-card">
+            <div class="sidebar-card-header">
+              <h4>Quick Actions</h4>
+            </div>
+
+            <div class="quick-actions-menu">
+              <button type="button" class="qa-item" (click)="isAddLocalityModalOpen.set(true)">
+                <span class="qa-ico text-orange">📍</span>
+                <span class="qa-txt">Add Locality / Area</span>
+                <span class="qa-arrow">&gt;</span>
+              </button>
+              <button type="button" class="qa-item" (click)="isBulkModalOpen.set(true)">
+                <span class="qa-ico text-blue">⚙️</span>
+                <span class="qa-txt">Set Service Type (Pickup/Delivery)</span>
+                <span class="qa-arrow">&gt;</span>
+              </button>
+              <button type="button" class="qa-item" (click)="isBulkModalOpen.set(true)">
+                <span class="qa-ico text-purple">📦</span>
+                <span class="qa-txt">Bulk Update Coverage</span>
+                <span class="qa-arrow">&gt;</span>
+              </button>
+              <button type="button" class="qa-item" (click)="isRulesModalOpen.set(true)">
+                <span class="qa-ico text-green">📊</span>
+                <span class="qa-txt">Manage City Coverage Rules</span>
+                <span class="qa-arrow">&gt;</span>
+              </button>
+            </div>
+          </div>
+        }
+      </aside>
+    </div>
+  }
+</div>
+
+<!-- MODAL 1: Add Serviceable Area Modal -->
+@if (isAddLocalityModalOpen()) {
+  <div class="modal-backdrop" (click)="isAddLocalityModalOpen.set(false)">
+    <div class="modal-dialog-box" (click)="$event.stopPropagation()">
+      <div class="modal-header">
+        <h3>+ Add Serviceable Locality</h3>
+        <button type="button" class="modal-close-btn" (click)="isAddLocalityModalOpen.set(false)">✕</button>
+      </div>
+      <div class="modal-body">
+        <div class="form-group">
+          <label>Locality Name *</label>
+          <input
+            type="text"
+            class="form-control"
+            placeholder="e.g. Pashan, Viman Nagar"
+            [(ngModel)]="newLocalityName" />
+        </div>
+        <div class="form-group">
+          <label>Postal Pincode *</label>
+          <input
+            type="text"
+            class="form-control"
+            placeholder="e.g. 411021"
+            [(ngModel)]="newLocalityPincode" />
+        </div>
+        <div class="form-group">
+          <label>Target Municipal Territory</label>
+          <input
+            type="text"
+            class="form-control"
+            [disabled]="true"
+            [value]="selectedCity()?.name + ' (' + selectedCity()?.state + ')'" />
+        </div>
+        <div class="form-group">
+          <label>Serviceable Dispatch Radius (km)</label>
+          <input
+            type="number"
+            class="form-control"
+            min="1"
+            max="25"
+            [(ngModel)]="newLocalityRadius" />
+        </div>
+        <div class="form-group">
+          <label>Supported Service Types</label>
+          <div class="checkbox-row">
+            <label class="cb-label">
+              <input type="checkbox" [(ngModel)]="newLocalityPickup" />
+              <span>🛍️ Store Pickup Enabled</span>
+            </label>
+            <label class="cb-label">
+              <input type="checkbox" [(ngModel)]="newLocalityDelivery" />
+              <span>🚚 Doorstep Delivery Enabled</span>
+            </label>
+          </div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn-cancel" (click)="isAddLocalityModalOpen.set(false)">Cancel</button>
+        <button type="button" class="btn-submit" (click)="submitNewLocality()">Add Locality</button>
+      </div>
+    </div>
+  </div>
+}
+
+<!-- MODAL 2: Bulk Update Dialog -->
+@if (isBulkModalOpen()) {
+  <div class="modal-backdrop" (click)="isBulkModalOpen.set(false)">
+    <div class="modal-dialog-box" (click)="$event.stopPropagation()">
+      <div class="modal-header">
+        <h3>📦 Bulk Coverage Update</h3>
+        <button type="button" class="modal-close-btn" (click)="isBulkModalOpen.set(false)">✕</button>
+      </div>
+      <div class="modal-body">
+        <p class="modal-desc">
+          Apply coverage parameters to <strong>{{ selectedLocalityIds().size }} selected localities</strong> in {{ selectedCity()?.name }}:
+        </p>
+        <div class="bulk-options-list">
+          <button type="button" class="btn-bulk-opt" (click)="applyBulkUpdate('ENABLE_BOTH')">
+            <span class="opt-ico">✅</span>
+            <div class="opt-txt">
+              <strong>Enable Both Pickup & Delivery</strong>
+              <small>Full commerce fulfillment for selected areas</small>
+            </div>
+          </button>
+          <button type="button" class="btn-bulk-opt" (click)="applyBulkUpdate('DISABLE_ALL')">
+            <span class="opt-ico">⏸️</span>
+            <div class="opt-txt">
+              <strong>Pause All Service Types</strong>
+              <small>Temporarily disable pickup & delivery</small>
+            </div>
+          </button>
+          <button type="button" class="btn-bulk-opt" (click)="applyBulkUpdate('SET_ACTIVE')">
+            <span class="opt-ico">🟢</span>
+            <div class="opt-txt">
+              <strong>Mark as Active Coverage</strong>
+              <small>Set coverage status to Active</small>
+            </div>
+          </button>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn-cancel" (click)="isBulkModalOpen.set(false)">Close</button>
+      </div>
+    </div>
+  </div>
+}
+
+<!-- MODAL 3: Coverage Rules Modal -->
+@if (isRulesModalOpen()) {
+  <div class="modal-backdrop" (click)="isRulesModalOpen.set(false)">
+    <div class="modal-dialog-box" (click)="$event.stopPropagation()">
+      <div class="modal-header">
+        <h3>⚙️ Municipal Coverage Rules — {{ selectedCity()?.name }}</h3>
+        <button type="button" class="modal-close-btn" (click)="isRulesModalOpen.set(false)">✕</button>
+      </div>
+      <div class="modal-body">
+        <div class="rules-form">
+          <div class="form-group">
+            <label>Max Delivery Dispatch Radius (km)</label>
+            <input type="number" class="form-control" value="7.0" />
+            <small class="text-muted">Orders beyond this distance will be blocked at checkout.</small>
+          </div>
+          <div class="form-group">
+            <label>Delivery SLA Guaranteed (Minutes)</label>
+            <input type="number" class="form-control" value="30" />
+          </div>
+          <div class="form-group">
+            <label>Surge Congestion Multiplier Cap</label>
+            <input type="number" step="0.1" class="form-control" value="1.5" />
+          </div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn-cancel" (click)="isRulesModalOpen.set(false)">Cancel</button>
+        <button type="button" class="btn-submit" (click)="isRulesModalOpen.set(false)">Save Rules</button>
+      </div>
+    </div>
+  </div>
+}

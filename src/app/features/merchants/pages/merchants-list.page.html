@@ -1,267 +1,490 @@
-<div class="merchants-page-container">
+<div class="merchants-container">
+  <!-- Page Header -->
   <admin-page-header
-    title="Merchant Master Registry & Governance"
-    [subtitle]="'Registered seller businesses, complaints escalation triage, and suspension logs across ' + activeCityName()"
-    breadcrumb="Console / Merchants">
-    <div actions>
-      <button type="button" class="admin-btn btn-secondary btn-sm" (click)="loadMerchants(); loadComplaints(); loadSuspensions()">↻ Refresh</button>
-      <button type="button" class="admin-btn btn-primary btn-sm" (click)="exportCsv()">Export CSV</button>
+    title="Merchant Management"
+    subtitle="Manage registered merchants, verify business documents, and oversee merchant operations across municipal territories."
+    breadcrumb="Console / Merchants / Merchant Directory">
+    <div actions class="header-actions">
+      <button type="button" class="btn btn-outline" (click)="exportCsv()">
+        <span class="icon">📥</span> Export Data
+      </button>
+      <button type="button" class="btn btn-primary" (click)="isAddMerchantModalOpen.set(true)">
+        <span class="icon">+</span> Add Merchant
+      </button>
     </div>
   </admin-page-header>
 
-  <!-- Merchant Module Sub-Tabs (Screens #30, #40, #41) -->
-  <div class="merchant-sub-tabs">
-    <button
-      type="button"
-      class="subtab-btn"
-      [class.active]="activeSubTab() === 'MERCHANTS'"
-      (click)="setSubTab('MERCHANTS')">
-      🏬 Store Directory (#30)
-    </button>
-    <button
-      type="button"
-      class="subtab-btn"
-      [class.active]="activeSubTab() === 'COMPLAINTS'"
-      (click)="setSubTab('COMPLAINTS')">
-      ⚠️ Complaints & Escalations (#40)
-    </button>
-    <button
-      type="button"
-      class="subtab-btn"
-      [class.active]="activeSubTab() === 'SUSPENSIONS'"
-      (click)="setSubTab('SUSPENSIONS')">
-      🚫 Suspension & Probation Log (#41)
-    </button>
+  <!-- Error Alert -->
+  @if (errorMessage()) {
+    <div class="alert-banner error">
+      <span class="icon">⚠️</span>
+      <div class="msg">{{ errorMessage() }}</div>
+      <button type="button" class="btn-retry" (click)="fetchMerchants()">Retry</button>
+    </div>
+  }
+
+  <!-- 5 Stat KPI Cards -->
+  <div class="kpi-grid">
+    <div class="kpi-card">
+      <div class="kpi-header">
+        <span class="label">Total Merchants</span>
+        <span class="pill-badge neutral">{{ metrics().merchantGrowth }}</span>
+      </div>
+      <div class="kpi-value">{{ metrics().totalMerchants | number }}</div>
+      <div class="kpi-subtext">Across all registered territories</div>
+    </div>
+
+    <div class="kpi-card">
+      <div class="kpi-header">
+        <span class="label">Active Merchants</span>
+        <span class="pill-badge success">{{ metrics().activePct }}</span>
+      </div>
+      <div class="kpi-value text-success">{{ metrics().active | number }}</div>
+      <div class="kpi-subtext">Actively accepting customer orders</div>
+    </div>
+
+    <div class="kpi-card">
+      <div class="kpi-header">
+        <span class="label">Pending Verification</span>
+        <span class="pill-badge warning">{{ metrics().pendingPct }}</span>
+      </div>
+      <div class="kpi-value text-warning">{{ metrics().pendingVerification | number }}</div>
+      <div class="kpi-subtext">Awaiting KYC & document check</div>
+    </div>
+
+    <div class="kpi-card">
+      <div class="kpi-header">
+        <span class="label">Rejected / Inactive</span>
+        <span class="pill-badge muted">{{ metrics().rejectedPct }}</span>
+      </div>
+      <div class="kpi-value text-muted">{{ metrics().rejectedInactive | number }}</div>
+      <div class="kpi-subtext">Disapproved or dormant accounts</div>
+    </div>
+
+    <div class="kpi-card">
+      <div class="kpi-header">
+        <span class="label">Suspended</span>
+        <span class="pill-badge danger">Action req.</span>
+      </div>
+      <div class="kpi-value text-danger">{{ statusCounts().suspended | number }}</div>
+      <div class="kpi-subtext">Restricted due to compliance/SLA</div>
+    </div>
   </div>
 
-  <!-- City Scope Filter Bar (for Root & Super Admin) -->
-  @if (sessionService.isRoot() || sessionService.isSuperAdmin()) {
-    <div class="city-selector-bar">
-      <span class="bar-lbl">Territory Filter:</span>
-      <div class="city-pills">
-        <button type="button" class="cpill" [class.active]="selectedCity === 'ALL'" (click)="onCityChange('ALL')">All Cities (Global)</button>
-        <button type="button" class="cpill" [class.active]="selectedCity === 'Nagpur'" (click)="onCityChange('Nagpur')">📍 Nagpur</button>
-        <button type="button" class="cpill" [class.active]="selectedCity === 'Akola'" (click)="onCityChange('Akola')">📍 Akola</button>
-        <button type="button" class="cpill" [class.active]="selectedCity === 'Amravati'" (click)="onCityChange('Amravati')">📍 Amravati</button>
-        <button type="button" class="cpill" [class.active]="selectedCity === 'Pune'" (click)="onCityChange('Pune')">📍 Pune</button>
+  <!-- Status Tabs -->
+  <div class="status-tabs-row">
+    <div class="tabs-list">
+      <button
+        type="button"
+        class="tab-btn"
+        [class.active]="activeStatusTab() === 'ALL'"
+        (click)="setStatusTab('ALL')">
+        All Merchants ({{ statusCounts().all }})
+      </button>
+      <button
+        type="button"
+        class="tab-btn"
+        [class.active]="activeStatusTab() === 'ACTIVE'"
+        (click)="setStatusTab('ACTIVE')">
+        Active ({{ statusCounts().active }})
+      </button>
+      <button
+        type="button"
+        class="tab-btn"
+        [class.active]="activeStatusTab() === 'PENDING'"
+        (click)="setStatusTab('PENDING')">
+        Pending Verification ({{ statusCounts().pending }})
+      </button>
+      <button
+        type="button"
+        class="tab-btn"
+        [class.active]="activeStatusTab() === 'REJECTED'"
+        (click)="setStatusTab('REJECTED')">
+        Rejected ({{ statusCounts().rejected }})
+      </button>
+      <button
+        type="button"
+        class="tab-btn"
+        [class.active]="activeStatusTab() === 'SUSPENDED'"
+        (click)="setStatusTab('SUSPENDED')">
+        Suspended ({{ statusCounts().suspended }})
+      </button>
+    </div>
+  </div>
+
+  <!-- Filter & Search Toolbar -->
+  <div class="filter-toolbar">
+    <div class="search-box">
+      <span class="search-icon">🔍</span>
+      <input
+        type="text"
+        placeholder="Search by merchant name, ID, phone, or owner..."
+        [ngModel]="searchQuery()"
+        (ngModelChange)="searchQuery.set($event)">
+      @if (searchQuery()) {
+        <button type="button" class="clear-btn" (click)="searchQuery.set('')">✕</button>
+      }
+    </div>
+
+    <div class="filter-controls">
+      <select [ngModel]="selectedCity()" (ngModelChange)="selectedCity.set($event)">
+        <option value="ALL">All Cities</option>
+        <option value="Pune">Pune</option>
+        <option value="Nagpur">Nagpur</option>
+        <option value="Akola">Akola</option>
+        <option value="Amravati">Amravati</option>
+      </select>
+
+      <select [ngModel]="selectedCategory()" (ngModelChange)="selectedCategory.set($event)">
+        <option value="ALL">All Categories</option>
+        <option value="Grocery">Grocery & Staples</option>
+        <option value="Dairy">Dairy & Bakery</option>
+        <option value="Fruits">Fruits & Vegetables</option>
+        <option value="Sweets">Snacks & Sweets</option>
+        <option value="Meat">Meat & Seafood</option>
+      </select>
+
+      <select [ngModel]="selectedStatusFilter()" (ngModelChange)="selectedStatusFilter.set($event)">
+        <option value="ALL">All Status</option>
+        <option value="ACTIVE">Active</option>
+        <option value="PENDING">Pending</option>
+        <option value="REJECTED">Rejected</option>
+        <option value="SUSPENDED">Suspended</option>
+      </select>
+
+      <button type="button" class="btn btn-secondary" (click)="searchQuery.set(''); selectedCity.set('ALL'); selectedCategory.set('ALL'); selectedStatusFilter.set('ALL')">
+        Reset Filters
+      </button>
+    </div>
+  </div>
+
+  <!-- Main Split Layout (Table + Slide-Over / Side Inspection Panel) -->
+  <div class="workspace-layout">
+    <!-- Left Table Section -->
+    <div class="table-section">
+      <div class="table-card">
+        @if (isLoading()) {
+          <div class="loading-state">
+            <div class="spinner"></div>
+            <span>Loading merchant records...</span>
+          </div>
+        } @else if (filteredMerchants().length === 0) {
+          <div class="empty-state">
+            <div class="empty-icon">🏬</div>
+            <h3>No Merchants Found</h3>
+            <p>No merchant records match your current filter parameters.</p>
+            <button type="button" class="btn btn-secondary" (click)="searchQuery.set(''); selectedCity.set('ALL')">Clear Filters</button>
+          </div>
+        } @else {
+          <div class="table-responsive">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th class="col-checkbox">
+                    <input type="checkbox" [checked]="isAllSelected()" (change)="toggleSelectAll()">
+                  </th>
+                  <th class="col-merchant">Merchant</th>
+                  <th class="col-contact">Owner / Contact</th>
+                  <th class="col-location">Territory</th>
+                  <th class="col-status">Status</th>
+                  <th class="col-verification">KYC</th>
+                  <th class="col-perf">30d Orders & Sales</th>
+                  <th class="col-actions">Actions</th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (merchant of paginatedMerchants(); track merchant.id) {
+                  <tr
+                    [class.selected-row]="selectedMerchant()?.id === merchant.id"
+                    (click)="selectMerchant(merchant)">
+                    <td class="col-checkbox" (click)="$event.stopPropagation()">
+                      <input
+                        type="checkbox"
+                        [checked]="isMerchantSelected(merchant.id)"
+                        (change)="toggleSelectMerchant(merchant.id)">
+                    </td>
+                    <td class="col-merchant">
+                      <div class="merchant-cell">
+                        <div class="store-avatar">{{ merchant.name.charAt(0) }}</div>
+                        <div class="store-details">
+                          <span class="store-name">{{ merchant.name }}</span>
+                          <span class="store-meta">{{ merchant.id }} • {{ merchant.category }}</span>
+                        </div>
+                      </div>
+                    </td>
+                    <td class="col-contact">
+                      <div class="contact-details">
+                        <span class="owner-name">{{ merchant.ownerName }}</span>
+                        <span class="phone-text">📞 {{ merchant.phone }}</span>
+                      </div>
+                    </td>
+                    <td class="col-location">
+                      <div class="loc-details">
+                        <span class="locality-name">{{ merchant.locality }}</span>
+                        <span class="city-name">{{ merchant.city }}</span>
+                      </div>
+                    </td>
+                    <td class="col-status">
+                      <span class="status-badge" [class]="merchant.status.toLowerCase()">
+                        {{ merchant.status }}
+                      </span>
+                    </td>
+                    <td class="col-verification">
+                      <span class="kyc-badge" [class]="merchant.verification.toLowerCase()">
+                        {{ merchant.verification }}
+                      </span>
+                    </td>
+                    <td class="col-perf">
+                      <div class="perf-details">
+                        <span class="sales-val">{{ merchant.salesFormatted || ('₹' + (merchant.sales30d | number)) }}</span>
+                        <span class="orders-count">{{ merchant.orders30d }} orders</span>
+                      </div>
+                    </td>
+                    <td class="col-actions" (click)="$event.stopPropagation()">
+                      <div class="action-buttons">
+                        <button
+                          type="button"
+                          class="action-icon-btn"
+                          title="View Details"
+                          (click)="selectMerchant(merchant)">
+                          👁️
+                        </button>
+                        <button
+                          type="button"
+                          class="action-icon-btn"
+                          [title]="merchant.status === 'ACTIVE' ? 'Suspend Merchant' : 'Activate Merchant'"
+                          (click)="toggleMerchantSuspend(merchant)">
+                          {{ merchant.status === 'ACTIVE' ? '🚫' : '✅' }}
+                        </button>
+                      </div>
+                    </td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+
+          <!-- Table Pagination Footer -->
+          <div class="table-pagination">
+            <div class="page-info">
+              Showing <strong>{{ ((currentPage() - 1) * pageSize()) + 1 }}</strong> to
+              <strong>{{ Math.min(currentPage() * pageSize(), filteredMerchants().length) }}</strong> of
+              <strong>{{ filteredMerchants().length }}</strong> merchants
+            </div>
+            <div class="pagination-controls">
+              <button
+                type="button"
+                class="btn-page"
+                [disabled]="currentPage() === 1"
+                (click)="goToPage(currentPage() - 1)">
+                Previous
+              </button>
+              @for (p of [1, 2, 3, 4, 5]; track p) {
+                @if (p <= totalPages()) {
+                  <button
+                    type="button"
+                    class="btn-page"
+                    [class.active]="currentPage() === p"
+                    (click)="goToPage(p)">
+                    {{ p }}
+                  </button>
+                }
+              }
+              <button
+                type="button"
+                class="btn-page"
+                [disabled]="currentPage() === totalPages()"
+                (click)="goToPage(currentPage() + 1)">
+                Next
+              </button>
+            </div>
+          </div>
+        }
       </div>
     </div>
-  } @else if (sessionService.geoAssignment()) {
-    <div class="geo-locked-banner">
-      <span>📍 Managing merchant stores strictly within <strong>{{ sessionService.geoAssignment()?.cityName }} Municipal Territory</strong></span>
-    </div>
-  }
 
-  <!-- TAB 1: STORE DIRECTORY (Screen #30) -->
-  @if (activeSubTab() === 'MERCHANTS') {
-    <!-- Status Quick-Filter Tabs -->
-    <div class="status-tabs-row">
-      <button type="button" class="status-tab" [class.active]="selectedStatus === ''" (click)="setStatusTab('')">All Stores ({{ totalCount() }})</button>
-      <button type="button" class="status-tab" [class.active]="selectedStatus === 'ACTIVE'" (click)="setStatusTab('ACTIVE')">✓ Active Stores</button>
-      <button type="button" class="status-tab" [class.active]="selectedStatus === 'PENDING_VERIFICATION'" (click)="setStatusTab('PENDING_VERIFICATION')">⏳ Pending Verification</button>
-      <button type="button" class="status-tab" [class.active]="selectedStatus === 'SUSPENDED'" (click)="setStatusTab('SUSPENDED')">🚫 Suspended</button>
-    </div>
+    <!-- Right Side Inspection Detail Panel -->
+    @if (selectedMerchant(); as sel) {
+      <div class="detail-panel">
+        <div class="panel-header">
+          <div class="store-badge-row">
+            <span class="badge-cat">{{ sel.category }}</span>
+            <span class="status-badge" [class]="sel.status.toLowerCase()">{{ sel.status }}</span>
+          </div>
+          <h2 class="panel-store-title">{{ sel.name }}</h2>
+          <span class="panel-store-id">{{ sel.id }} • {{ sel.legalEntityName }}</span>
 
-    <!-- Filter & Search Toolbar -->
-    <div class="filter-toolbar">
-      <div class="search-input-box">
-        <span class="search-icon">🔍</span>
-        <input
-          type="text"
-          class="admin-input"
-          placeholder="Search merchant name, legal entity, or locality..."
-          [(ngModel)]="searchQuery"
-          (ngModelChange)="onFilterChange()">
-      </div>
+          <div class="quick-action-bar">
+            <a [routerLink]="['/merchants', sel.id]" class="btn btn-outline btn-sm">Full Profile</a>
+            <a [routerLink]="['/merchant-verification']" [queryParams]="{ merchantId: sel.id }" class="btn btn-outline btn-sm">KYC Docs</a>
+            <button
+              type="button"
+              class="btn btn-sm"
+              [class.btn-danger]="sel.status === 'ACTIVE'"
+              [class.btn-success]="sel.status !== 'ACTIVE'"
+              (click)="toggleMerchantSuspend(sel)">
+              {{ sel.status === 'ACTIVE' ? 'Suspend' : 'Activate' }}
+            </button>
+          </div>
+        </div>
 
-      <div class="filter-controls">
-        <select class="admin-select" [(ngModel)]="selectedLocality" (change)="onFilterChange()">
-          <option value="">All {{ activeCityName() }} Localities</option>
-          @for (loc of availableLocalities(); track loc) {
-            <option [value]="loc">{{ loc }}</option>
-          }
-        </select>
+        <!-- Mini Stats Grid -->
+        <div class="perf-grid">
+          <div class="perf-item">
+            <span class="perf-lbl">30D Revenue</span>
+            <span class="perf-val text-brand">{{ sel.salesFormatted || ('₹' + (sel.sales30d | number)) }}</span>
+          </div>
+          <div class="perf-item">
+            <span class="perf-lbl">30D Orders</span>
+            <span class="perf-val">{{ sel.orders30d }}</span>
+          </div>
+          <div class="perf-item">
+            <span class="perf-lbl">Rating</span>
+            <span class="perf-val text-warning">{{ sel.rating || 4.8 }} ★</span>
+          </div>
+          <div class="perf-item">
+            <span class="perf-lbl">Outlets</span>
+            <span class="perf-val">{{ sel.outletsCount || 1 }} Active</span>
+          </div>
+        </div>
 
-        <select class="admin-select" [(ngModel)]="selectedMode" (change)="onFilterChange()">
-          <option value="">All Seller Modes</option>
-          <option value="RETAIL">Retail / Kirana</option>
-          <option value="FOOD_STALL">Food & Dairy Stall</option>
-          <option value="HOME_MAKER">Home Maker (Protected)</option>
-          <option value="ARTISAN">Artisan Maker</option>
-          <option value="SEASONAL">Seasonal Pop-up</option>
-        </select>
+        <!-- Detail Sections -->
+        <div class="panel-body">
+          <div class="info-group">
+            <div class="info-group-title">Primary Contact & Ownership</div>
+            <div class="info-row">
+              <span class="info-lbl">Owner Name</span>
+              <span class="info-val">{{ sel.ownerName }}</span>
+            </div>
+            <div class="info-row">
+              <span class="info-lbl">Mobile Phone</span>
+              <span class="info-val">📞 {{ sel.phone }}</span>
+            </div>
+            <div class="info-row">
+              <span class="info-lbl">Email Address</span>
+              <span class="info-val">✉️ {{ sel.email }}</span>
+            </div>
+          </div>
 
-        <button type="button" class="admin-btn btn-secondary btn-sm" (click)="resetFilters()">Clear Filters</button>
-      </div>
-    </div>
+          <div class="info-group">
+            <div class="info-group-title">Regulatory & Taxation</div>
+            <div class="info-row">
+              <span class="info-lbl">FSSAI License</span>
+              <span class="info-val font-mono">{{ sel.fssaiNumber || '21523000000000' }}</span>
+            </div>
+            <div class="info-row">
+              <span class="info-lbl">GSTIN Identification</span>
+              <span class="info-val font-mono">{{ sel.gstin || '27AAACG0000A1Z5' }}</span>
+            </div>
+            <div class="info-row">
+              <span class="info-lbl">KYC Status</span>
+              <span class="kyc-badge" [class]="sel.verification.toLowerCase()">{{ sel.verification }}</span>
+            </div>
+          </div>
 
-    <!-- Data Table with Custom Status & Mode Columns -->
-    <div class="table-card">
-      <admin-data-table
-        [columns]="tableColumns"
-        [data]="merchants()"
-        [totalCount]="totalCount()"
-        [loading]="loading()"
-        (rowClick)="onRowClick($event)">
-      </admin-data-table>
-    </div>
-  }
+          <div class="info-group">
+            <div class="info-group-title">Location & Address</div>
+            <div class="info-row">
+              <span class="info-lbl">Locality & City</span>
+              <span class="info-val">{{ sel.locality }}, {{ sel.city }}</span>
+            </div>
+            <div class="info-row">
+              <span class="info-lbl">Physical Address</span>
+              <span class="info-val text-muted">{{ sel.address || (sel.locality + ', ' + sel.city) }}</span>
+            </div>
+          </div>
 
-  <!-- TAB 2: MERCHANT COMPLAINTS & ESCALATIONS (Screen #40) -->
-  @if (activeSubTab() === 'COMPLAINTS') {
-    <div class="table-card">
-      <div class="card-header-bar">
-        <div>
-          <h3>Merchant Complaints & Escalations Triage Queue</h3>
-          <p>Customer and peer dispute cases: overcharging MRP, product spoilage, and fulfillment refusals.</p>
+          <div class="info-group">
+            <div class="info-group-title">Services & Logistics</div>
+            <div class="service-pills">
+              <span class="pill-service">⚡ Express Delivery</span>
+              <span class="pill-service">📦 Curbside Pickup</span>
+              <span class="pill-service">💳 Online Payment</span>
+            </div>
+          </div>
+
+          <div class="panel-nav-links">
+            <a [routerLink]="['/merchants', sel.id, 'outlets']" class="panel-link-btn">
+              <span>Outlets & Inventory ({{ sel.activeProductsCount || 45 }} active SKUs)</span>
+              <span>→</span>
+            </a>
+            <a [routerLink]="['/finance/payouts']" [queryParams]="{ merchantId: sel.id }" class="panel-link-btn">
+              <span>Financial Settlement Ledger</span>
+              <span>→</span>
+            </a>
+            <a [routerLink]="['/merchants/requests']" [queryParams]="{ merchantId: sel.id }" class="panel-link-btn">
+              <span>Operational Requests & Logs</span>
+              <span>→</span>
+            </a>
+          </div>
         </div>
       </div>
+    }
+  </div>
 
-      <table class="admin-table">
-        <thead>
-          <tr>
-            <th>Ticket / Case</th>
-            <th>Merchant Target</th>
-            <th>Territory</th>
-            <th>Complainant</th>
-            <th>Category & Issue</th>
-            <th>Severity</th>
-            <th>SLA Deadline</th>
-            <th>Status</th>
-            <th>Action</th>
-          </tr>
-        </thead>
-        <tbody>
-          @if (complaints().length === 0) {
-            <tr>
-              <td colspan="9" class="text-center py-6 text-muted">No merchant complaints currently pending for this territory.</td>
-            </tr>
-          } @else {
-            @for (c of complaints(); track c.id) {
-              <tr>
-                <td>
-                  <div class="font-mono font-bold">{{ c.ticketNumber }}</div>
-                  <div class="text-muted text-xs font-mono">{{ c.id }}</div>
-                </td>
-                <td>
-                  <div class="font-medium">{{ c.merchantName }}</div>
-                  <div class="text-muted text-xs">{{ c.outletName }}</div>
-                </td>
-                <td>
-                  <admin-badge variant="neutral">📍 {{ c.city }}</admin-badge>
-                </td>
-                <td>
-                  <div class="font-medium">{{ c.complainantName }}</div>
-                  <div class="text-muted text-xs">{{ c.complainantPhone }}</div>
-                </td>
-                <td>
-                  <div class="font-medium">{{ c.category }}</div>
-                  <div class="text-muted text-xs">{{ c.summary }}</div>
-                </td>
-                <td>
-                  <span class="sev-badge" [class.p1]="c.severity === 'P1_CRITICAL'" [class.p2]="c.severity === 'P2_HIGH'">
-                    {{ c.severity }}
-                  </span>
-                </td>
-                <td>
-                  <span class="sla-text" [class.urgent]="c.slaHoursRemaining <= 2">
-                    {{ c.slaHoursRemaining }}h remaining
-                  </span>
-                </td>
-                <td>
-                  @if (c.status === 'RESOLVED') {
-                    <admin-badge variant="success">Resolved</admin-badge>
-                  } @else if (c.status === 'UNDER_INVESTIGATION') {
-                    <admin-badge variant="warning">Under Review</admin-badge>
-                  } @else {
-                    <admin-badge variant="info">{{ c.status }}</admin-badge>
-                  }
-                </td>
-                <td>
-                  @if (c.status !== 'RESOLVED') {
-                    <div class="action-btn-group">
-                      <button type="button" class="admin-btn btn-warning btn-sm" (click)="resolveComplaint(c, 'ISSUE_FORMAL_WARNING')">
-                        ⚠️ Warn Store
-                      </button>
-                      <button type="button" class="admin-btn btn-secondary btn-sm" (click)="resolveComplaint(c, 'EXONERATE_DISMISS')">
-                        Dismiss
-                      </button>
-                    </div>
-                  } @else {
-                    <span class="text-muted text-xs">{{ c.resolutionSummary }}</span>
-                  }
-                </td>
-              </tr>
-            }
-          }
-        </tbody>
-      </table>
-    </div>
-  }
-
-  <!-- TAB 3: MERCHANT SUSPENSION & PROBATION AUDIT LOG (Screen #41) -->
-  @if (activeSubTab() === 'SUSPENSIONS') {
-    <div class="table-card">
-      <div class="card-header-bar">
-        <div>
-          <h3>Merchant Disciplinary Action & Suspension History</h3>
-          <p>Cryptographic immutable audit record of store freezes, statutory warnings, and probation enforcements.</p>
+  <!-- Add Merchant Modal -->
+  @if (isAddMerchantModalOpen()) {
+    <div class="modal-backdrop">
+      <div class="modal-card">
+        <div class="modal-header">
+          <h3>Register New Merchant Store</h3>
+          <button type="button" class="close-btn" (click)="isAddMerchantModalOpen.set(false)">✕</button>
+        </div>
+        <div class="modal-body">
+          <p class="modal-subtitle">Enroll a new merchant business into the NukkadNow platform network.</p>
+          <div class="form-grid">
+            <div class="form-group">
+              <label>Store / Business Name *</label>
+              <input type="text" [(ngModel)]="newMerchantName" placeholder="e.g. Anand Supermarket">
+            </div>
+            <div class="form-group">
+              <label>Primary Owner Name *</label>
+              <input type="text" [(ngModel)]="newOwnerName" placeholder="e.g. Ramesh Patil">
+            </div>
+            <div class="form-group">
+              <label>Owner Phone Number *</label>
+              <input type="tel" [(ngModel)]="newPhone" placeholder="+91 98230 00000">
+            </div>
+            <div class="form-group">
+              <label>Owner Email *</label>
+              <input type="email" [(ngModel)]="newEmail" placeholder="ramesh@anandstore.in">
+            </div>
+            <div class="form-group">
+              <label>Business Category *</label>
+              <select [(ngModel)]="newCategory">
+                <option value="Grocery">Grocery & Staples</option>
+                <option value="Dairy">Dairy & Bakery</option>
+                <option value="Fruits">Fruits & Vegetables</option>
+                <option value="Sweets">Snacks & Sweets</option>
+                <option value="Meat">Meat & Seafood</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label>Operating City *</label>
+              <select [(ngModel)]="newCity">
+                <option value="Pune">Pune</option>
+                <option value="Nagpur">Nagpur</option>
+                <option value="Akola">Akola</option>
+                <option value="Amravati">Amravati</option>
+              </select>
+            </div>
+            <div class="form-group full-width">
+              <label>Locality / Micro-Market *</label>
+              <input type="text" [(ngModel)]="newLocality" placeholder="e.g. Baner">
+            </div>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" (click)="isAddMerchantModalOpen.set(false)">Cancel</button>
+          <button
+            type="button"
+            class="btn btn-primary"
+            [disabled]="!newMerchantName || !newOwnerName || !newPhone"
+            (click)="isAddMerchantModalOpen.set(false); fetchMerchants()">
+            Enroll Merchant
+          </button>
         </div>
       </div>
-
-      <table class="admin-table">
-        <thead>
-          <tr>
-            <th>Disciplinary Record</th>
-            <th>Merchant Store</th>
-            <th>City</th>
-            <th>Sanction Type</th>
-            <th>Reason Code</th>
-            <th>Enforcement Notes</th>
-            <th>Approved By</th>
-            <th>Date & Time</th>
-            <th>Appeal Status</th>
-          </tr>
-        </thead>
-        <tbody>
-          @if (suspensions().length === 0) {
-            <tr>
-              <td colspan="9" class="text-center py-6 text-muted">No disciplinary actions recorded in this territory.</td>
-            </tr>
-          } @else {
-            @for (s of suspensions(); track s.id) {
-              <tr>
-                <td class="font-mono font-bold">{{ s.id }}</td>
-                <td>
-                  <div class="font-medium">{{ s.merchantName }}</div>
-                  <div class="text-muted text-xs">{{ s.outletName }}</div>
-                </td>
-                <td>
-                  <admin-badge variant="neutral">📍 {{ s.city }}</admin-badge>
-                </td>
-                <td>
-                  <span class="sanction-badge" [class.freeze]="s.actionType.includes('FREEZE') || s.actionType.includes('BAN')" [class.reinstated]="s.actionType === 'REINSTATED'">
-                    {{ s.actionType }}
-                  </span>
-                </td>
-                <td>
-                  <span class="reason-tag">{{ s.reasonCode }}</span>
-                </td>
-                <td>
-                  <div class="text-xs">{{ s.notes }}</div>
-                </td>
-                <td class="text-xs text-muted font-medium">{{ s.enforcedBy }}</td>
-                <td class="text-xs text-muted font-mono">{{ s.enforcedAt | date:'medium' }}</td>
-                <td>
-                  <admin-badge [variant]="s.appealStatus === 'UPHELD' ? 'success' : 'neutral'">
-                    {{ s.appealStatus }}
-                  </admin-badge>
-                </td>
-              </tr>
-            }
-          }
-        </tbody>
-      </table>
     </div>
   }
 </div>

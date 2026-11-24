@@ -1,67 +1,725 @@
-<div class="kyc-page-container">
+<div class="verification-page-container">
+  <!-- Page Header -->
   <admin-page-header
-    title="Merchant KYC & Regulatory Verification Queue"
-    [subtitle]="'Audit government licenses, FSSAI certificates, and automated IMPS penny-drop bank matches for ' + activeCityName()"
-    breadcrumb="Console / Verification Queue">
-    <div actions>
-      <span class="badge badge-warning">SLA Target: &lt; 4 Hours</span>
-      <button type="button" class="admin-btn btn-secondary btn-sm" (click)="loadQueue()">↻ Refresh</button>
+    title="Onboarding & Verification"
+    subtitle="Review new merchant applications, verify documents, and approve or reject merchant onboarding."
+    breadcrumb="Home / Merchants / Onboarding & Verification">
+    <div actions class="header-actions">
+      <button type="button" class="btn btn-outline" (click)="isRulesModalOpen.set(true)">
+        <span class="icon">⚙️</span> Verification Rules
+      </button>
+      <button type="button" class="btn btn-outline" (click)="exportQueue()">
+        <span class="icon">📥</span> Export
+      </button>
+      <a routerLink="/merchants" class="btn btn-primary">
+        <span class="icon">+</span> New Merchant
+      </a>
     </div>
   </admin-page-header>
 
-  <!-- City Scope Filter Bar (for Root & Super Admin) -->
-  @if (sessionService.isRoot() || sessionService.isSuperAdmin()) {
-    <div class="city-selector-bar">
-      <span class="bar-lbl">Territory Filter:</span>
-      <div class="city-pills">
-        <button type="button" class="cpill" [class.active]="selectedCity === 'ALL'" (click)="onCityChange('ALL')">All Cities (Global Queue)</button>
-        <button type="button" class="cpill" [class.active]="selectedCity === 'Nagpur'" (click)="onCityChange('Nagpur')">📍 Nagpur</button>
-        <button type="button" class="cpill" [class.active]="selectedCity === 'Akola'" (click)="onCityChange('Akola')">📍 Akola</button>
-        <button type="button" class="cpill" [class.active]="selectedCity === 'Amravati'" (click)="onCityChange('Amravati')">📍 Amravati</button>
-        <button type="button" class="cpill" [class.active]="selectedCity === 'Pune'" (click)="onCityChange('Pune')">📍 Pune</button>
-      </div>
-    </div>
-  } @else if (sessionService.geoAssignment()) {
-    <div class="geo-locked-banner">
-      <span>📍 KYC verification applications scoped strictly to <strong>{{ sessionService.geoAssignment()?.cityName }} Municipal Territory</strong></span>
+  <!-- Error Alert -->
+  @if (errorMessage()) {
+    <div class="alert-banner error">
+      <span class="icon">⚠️</span>
+      <div class="msg">{{ errorMessage() }}</div>
+      <button type="button" class="btn-retry" (click)="fetchQueue()">Retry</button>
     </div>
   }
 
-  <!-- Queue Metric Chips -->
-  <div class="kyc-metrics-row">
-    <div class="kmetric-chip amber">
-      <span class="kmetric-val">{{ pendingCount() }}</span>
-      <span class="kmetric-lbl">Pending Compliance Audit</span>
+  <!-- 6 Top KPI Stat Cards -->
+  <div class="kpi-grid">
+    <div class="kpi-card">
+      <div class="kpi-icon-row">
+        <div class="icon-circle orange">🕒</div>
+      </div>
+      <div class="kpi-value text-orange">{{ metrics().pendingVerification | number }}</div>
+      <div class="kpi-label">Pending Verification</div>
     </div>
-    <div class="kmetric-chip emerald">
-      <span class="kmetric-val">{{ bankMatchedCount() }}</span>
-      <span class="kmetric-lbl">IMPS Penny-Drop Verified</span>
+
+    <div class="kpi-card">
+      <div class="kpi-icon-row">
+        <div class="icon-circle purple">📚</div>
+      </div>
+      <div class="kpi-value text-purple">{{ metrics().inProgress | number }}</div>
+      <div class="kpi-label">In Progress</div>
     </div>
-    <div class="kmetric-chip blue">
-      <span class="kmetric-val">{{ queue().length }}</span>
-      <span class="kmetric-lbl">Total Applications</span>
+
+    <div class="kpi-card">
+      <div class="kpi-icon-row">
+        <div class="icon-circle green">✓</div>
+      </div>
+      <div class="kpi-value text-green">{{ metrics().verifiedActive | number }}</div>
+      <div class="kpi-label">Verified & Active <span class="pct">({{ metrics().verifiedActivePct }})</span></div>
+    </div>
+
+    <div class="kpi-card">
+      <div class="kpi-icon-row">
+        <div class="icon-circle red">✕</div>
+      </div>
+      <div class="kpi-value text-red">{{ metrics().rejected | number }}</div>
+      <div class="kpi-label">Rejected <span class="pct">({{ metrics().rejectedPct }})</span></div>
+    </div>
+
+    <div class="kpi-card">
+      <div class="kpi-icon-row">
+        <div class="icon-circle blue">💬</div>
+      </div>
+      <div class="kpi-value text-blue">{{ metrics().infoRequested | number }}</div>
+      <div class="kpi-label">Info Requested</div>
+    </div>
+
+    <div class="kpi-card">
+      <div class="kpi-icon-row">
+        <div class="icon-circle lavender">⏱️</div>
+      </div>
+      <div class="kpi-value text-dark">{{ metrics().avgVerificationTime }}</div>
+      <div class="kpi-label">Avg. Verification Time</div>
     </div>
   </div>
 
-  <!-- Seller Mode Filter Toolbar -->
-  <div class="mode-filter-bar">
-    <span class="filter-lbl">Seller Category:</span>
-    <div class="filter-tabs">
-      <button type="button" class="ftab" [class.active]="selectedMode === ''" (click)="filterMode('')">All Categories</button>
-      <button type="button" class="ftab" [class.active]="selectedMode === 'RETAIL'" (click)="filterMode('RETAIL')">Retail / Kirana</button>
-      <button type="button" class="ftab" [class.active]="selectedMode === 'FOOD_STALL'" (click)="filterMode('FOOD_STALL')">Food & Dairy</button>
-      <button type="button" class="ftab" [class.active]="selectedMode === 'HOME_MAKER'" (click)="filterMode('HOME_MAKER')">Home Maker</button>
-      <button type="button" class="ftab" [class.active]="selectedMode === 'ARTISAN'" (click)="filterMode('ARTISAN')">Artisan Maker</button>
+  <!-- 2-Column Split Workspace -->
+  <div class="workspace-grid">
+    <!-- Left Column: Verification Queue -->
+    <div class="queue-panel">
+      <!-- 4 Queue Status Filter Tabs -->
+      <div class="queue-tabs-row">
+        <button
+          type="button"
+          class="qtab-btn"
+          [class.active]="activeQueueTab() === 'PENDING'"
+          (click)="setQueueTab('PENDING')">
+          <span class="tab-icon">📥</span> Verification Queue ({{ statusCounts().pending }})
+        </button>
+        <button
+          type="button"
+          class="qtab-btn"
+          [class.active]="activeQueueTab() === 'IN_PROGRESS'"
+          (click)="setQueueTab('IN_PROGRESS')">
+          <span class="tab-icon">🔄</span> In Progress ({{ statusCounts().inProgress }})
+        </button>
+        <button
+          type="button"
+          class="qtab-btn"
+          [class.active]="activeQueueTab() === 'INFO_REQUESTED'"
+          (click)="setQueueTab('INFO_REQUESTED')">
+          <span class="tab-icon">💬</span> Info Requested ({{ statusCounts().infoRequested }})
+        </button>
+        <button
+          type="button"
+          class="qtab-btn"
+          [class.active]="activeQueueTab() === 'REJECTED'"
+          (click)="setQueueTab('REJECTED')">
+          <span class="tab-icon">🚫</span> Rejected ({{ statusCounts().rejected }})
+        </button>
+      </div>
+
+      <!-- Search & Filter Bar -->
+      <div class="queue-search-row">
+        <div class="search-input-box">
+          <span class="search-icon">🔍</span>
+          <input
+            type="text"
+            placeholder="Search by store name, mobile, application ID..."
+            [ngModel]="searchQuery()"
+            (ngModelChange)="searchQuery.set($event)">
+          @if (searchQuery()) {
+            <button type="button" class="clear-btn" (click)="searchQuery.set('')">✕</button>
+          }
+        </div>
+        <select class="city-select" [ngModel]="selectedCity()" (ngModelChange)="selectedCity.set($event)">
+          <option value="ALL">All Cities</option>
+          <option value="Pune">Pune</option>
+          <option value="Nagpur">Nagpur</option>
+          <option value="Akola">Akola</option>
+          <option value="Amravati">Amravati</option>
+        </select>
+      </div>
+
+      <!-- Queue List Items -->
+      <div class="queue-list">
+        @if (isLoading()) {
+          <div class="loading-state">
+            <div class="spinner"></div>
+            <span>Loading verification queue...</span>
+          </div>
+        } @else if (filteredQueue().length === 0) {
+          <div class="empty-state">
+            <div class="empty-icon">📂</div>
+            <h4>No Applications in this Queue</h4>
+            <p>No merchant verification records match the selected status.</p>
+          </div>
+        } @else {
+          @for (item of paginatedQueue(); track item.id) {
+            <div
+              class="queue-card"
+              [class.active]="selectedItem()?.id === item.id"
+              (click)="selectItem(item)">
+              <div class="card-thumb">
+                <span class="thumb-letter">{{ item.businessName.charAt(0) }}</span>
+              </div>
+              <div class="card-content">
+                <div class="title-row">
+                  <span class="store-name">{{ item.businessName }}</span>
+                  <span class="status-pill" [class]="item.status.toLowerCase()">
+                    {{ item.status === 'PENDING_REVIEW' ? 'Pending Review' : (item.status === 'IN_PROGRESS' ? 'In Progress' : (item.status === 'INFO_REQUESTED' ? 'Info Requested' : item.status)) }}
+                  </span>
+                </div>
+                <div class="meta-row">
+                  <span class="app-id">{{ item.id }}</span>
+                  <span class="category-chip">{{ item.category }}</span>
+                </div>
+                <div class="footer-row">
+                  <span class="location-text">📍 {{ item.city }}, {{ item.locality }}</span>
+                  <span class="time-text">Submitted: {{ item.submittedAtFormatted }}</span>
+                </div>
+              </div>
+            </div>
+          }
+        }
+      </div>
+
+      <!-- Queue Pagination -->
+      <div class="queue-pagination">
+        <span class="page-count-text">
+          Showing {{ ((currentPage() - 1) * pageSize()) + 1 }} -
+          {{ Math.min(currentPage() * pageSize(), filteredQueue().length) }} of
+          {{ filteredQueue().length }} applications
+        </span>
+        <div class="page-nav">
+          <button
+            type="button"
+            class="nav-btn"
+            [disabled]="currentPage() === 1"
+            (click)="goToPage(currentPage() - 1)">
+            ←
+          </button>
+          @for (p of [1, 2, 3, 4, 5]; track p) {
+            @if (p <= totalPages()) {
+              <button
+                type="button"
+                class="nav-btn page-num"
+                [class.active]="currentPage() === p"
+                (click)="goToPage(p)">
+                {{ p }}
+              </button>
+            }
+          }
+          <button
+            type="button"
+            class="nav-btn"
+            [disabled]="currentPage() === totalPages()"
+            (click)="goToPage(currentPage() + 1)">
+            →
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Right Column: Verification Workspace -->
+    <div class="workspace-panel">
+      @if (selectedItem(); as current) {
+        <!-- Applicant Header Card -->
+        <div class="applicant-header-card">
+          <div class="applicant-info-left">
+            <div class="store-avatar-box">
+              <span class="avatar-letter">{{ current.businessName.charAt(0) }}</span>
+            </div>
+            <div class="applicant-title-col">
+              <div class="title-status-line">
+                <h2 class="applicant-name">{{ current.businessName }}</h2>
+                <span class="status-pill" [class]="current.status.toLowerCase()">
+                  {{ current.status === 'PENDING_REVIEW' ? 'Pending Review' : (current.status === 'IN_PROGRESS' ? 'In Progress' : (current.status === 'INFO_REQUESTED' ? 'Info Requested' : current.status)) }}
+                </span>
+              </div>
+              <div class="applicant-meta-line">
+                <span class="meta-tag font-bold">{{ current.id }}</span>
+                <span class="meta-sep">•</span>
+                <span class="meta-tag">{{ current.category }}</span>
+                <span class="meta-sep">•</span>
+                <span class="meta-tag">📍 {{ current.city }}, {{ current.locality }}</span>
+                <span class="meta-sep">•</span>
+                <span class="meta-tag">Submitted: {{ current.submittedAtFormatted }}</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="applicant-nav-actions">
+            <button type="button" class="btn-icon" title="Previous Applicant" (click)="navigateApplicant('PREV')">←</button>
+            <button type="button" class="btn-icon" title="Next Applicant" (click)="navigateApplicant('NEXT')">→</button>
+            <button type="button" class="btn-icon" title="Actions Menu">⋮</button>
+          </div>
+        </div>
+
+        <!-- 5 Workspace Navigation Tabs -->
+        <div class="workspace-tabs-bar">
+          <button
+            type="button"
+            class="wtab-btn"
+            [class.active]="activeWorkspaceTab() === 'VERIFICATION'"
+            (click)="activeWorkspaceTab.set('VERIFICATION')">
+            <span class="tab-icon">✓</span> Verification
+          </button>
+          <button
+            type="button"
+            class="wtab-btn"
+            [class.active]="activeWorkspaceTab() === 'BUSINESS'"
+            (click)="activeWorkspaceTab.set('BUSINESS')">
+            <span class="tab-icon">🏢</span> Business Details
+          </button>
+          <button
+            type="button"
+            class="wtab-btn"
+            [class.active]="activeWorkspaceTab() === 'DOCUMENTS'"
+            (click)="activeWorkspaceTab.set('DOCUMENTS')">
+            <span class="tab-icon">📄</span> Documents ({{ current.documents.length }})
+          </button>
+          <button
+            type="button"
+            class="wtab-btn"
+            [class.active]="activeWorkspaceTab() === 'COVERAGE'"
+            (click)="activeWorkspaceTab.set('COVERAGE')">
+            <span class="tab-icon">📍</span> Location & Coverage
+          </button>
+          <button
+            type="button"
+            class="wtab-btn"
+            [class.active]="activeWorkspaceTab() === 'ACTIVITY'"
+            (click)="activeWorkspaceTab.set('ACTIVITY')">
+            <span class="tab-icon">🕒</span> Activity
+          </button>
+        </div>
+
+        <!-- TAB 1: VERIFICATION (Primary Verification View) -->
+        @if (activeWorkspaceTab() === 'VERIFICATION') {
+          <div class="tab-content-verification">
+            <!-- Row 1: Checklist (Left) & Documents Grid (Right) -->
+            <div class="split-row">
+              <!-- Checklist Card -->
+              <div class="subcard checklist-card">
+                <div class="subcard-header">
+                  <h3>Verification Checklist</h3>
+                  <span class="progress-pill">{{ checklistProgress().completed }}/{{ checklistProgress().total }} Completed</span>
+                </div>
+                <div class="progress-bar-track">
+                  <div class="progress-bar-fill" [style.width.%]="checklistProgress().pct"></div>
+                </div>
+
+                <div class="checklist-items">
+                  @for (chk of current.checklist; track chk.id) {
+                    <div class="check-row" (click)="toggleChecklist(chk)">
+                      <div class="chk-box" [class.checked]="chk.verified">
+                        {{ chk.verified ? '✓' : '' }}
+                      </div>
+                      <span class="chk-label" [class.verified]="chk.verified">{{ chk.title }}</span>
+                      @if (chk.verified) {
+                        <span class="verified-icon">✓</span>
+                      }
+                    </div>
+                  }
+                </div>
+              </div>
+
+              <!-- Documents Grid (6 cards) -->
+              <div class="subcard docs-card">
+                <div class="subcard-header">
+                  <h3>Documents ({{ current.documents.length }})</h3>
+                  <button type="button" class="btn-link" (click)="activeWorkspaceTab.set('DOCUMENTS')">View All</button>
+                </div>
+
+                <div class="docs-grid">
+                  @for (doc of current.documents; track doc.id) {
+                    <div class="doc-item-card" (click)="zoomDocument(doc)">
+                      <div class="doc-preview-box">
+                        <div class="doc-icon-preview">📄</div>
+                        <span class="doc-title-overlay">{{ doc.title }}</span>
+                        <button type="button" class="expand-btn" title="Expand View">⛶</button>
+                      </div>
+                      <div class="doc-footer">
+                        <span class="doc-status-chip" [class]="doc.status.toLowerCase()">
+                          {{ doc.status === 'VERIFIED' ? '✓ ' + doc.title : '⏳ ' + doc.title }}
+                        </span>
+                      </div>
+                    </div>
+                  }
+                </div>
+              </div>
+            </div>
+
+            <!-- Row 2: Business Summary (Left) & Location & Serviceability (Right) -->
+            <div class="split-row">
+              <!-- Business Summary Card -->
+              <div class="subcard summary-card">
+                <div class="subcard-header">
+                  <h3>Business Summary</h3>
+                </div>
+                <div class="summary-grid">
+                  <div class="sum-item">
+                    <span class="sum-icon">👤</span>
+                    <div class="sum-col">
+                      <span class="sum-lbl">Owner Name</span>
+                      <span class="sum-val">{{ current.ownerName }}</span>
+                    </div>
+                  </div>
+                  <div class="sum-item">
+                    <span class="sum-icon">🏬</span>
+                    <div class="sum-col">
+                      <span class="sum-lbl">Store Name</span>
+                      <span class="sum-val">{{ current.businessName }}</span>
+                    </div>
+                  </div>
+                  <div class="sum-item">
+                    <span class="sum-icon">📞</span>
+                    <div class="sum-col">
+                      <span class="sum-lbl">Mobile</span>
+                      <span class="sum-val">{{ current.phone }}</span>
+                    </div>
+                  </div>
+                  <div class="sum-item">
+                    <span class="sum-icon">🏷️</span>
+                    <div class="sum-col">
+                      <span class="sum-lbl">Category</span>
+                      <span class="sum-val">{{ current.category }}</span>
+                    </div>
+                  </div>
+                  <div class="sum-item">
+                    <span class="sum-icon">✉️</span>
+                    <div class="sum-col">
+                      <span class="sum-lbl">Email</span>
+                      <span class="sum-val text-truncate">{{ current.email }}</span>
+                    </div>
+                  </div>
+                  <div class="sum-item">
+                    <span class="sum-icon">📋</span>
+                    <div class="sum-col">
+                      <span class="sum-lbl">GST Number</span>
+                      <span class="sum-val font-mono">{{ current.gstin || '27ABCDE1234F1Z5' }}</span>
+                    </div>
+                  </div>
+                  <div class="sum-item">
+                    <span class="sum-icon">🏢</span>
+                    <div class="sum-col">
+                      <span class="sum-lbl">Business Type</span>
+                      <span class="sum-val">{{ current.businessType }}</span>
+                    </div>
+                  </div>
+                  <div class="sum-item">
+                    <span class="sum-icon">📅</span>
+                    <div class="sum-col">
+                      <span class="sum-lbl">Since</span>
+                      <span class="sum-val">{{ current.since || '12 Jan 2026' }}</span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Location & Serviceability Card -->
+              <div class="subcard location-card">
+                <div class="subcard-header">
+                  <h3>Location & Serviceability</h3>
+                </div>
+                <div class="loc-split">
+                  <div class="loc-details-col">
+                    <div class="loc-row">
+                      <span class="loc-icon">📍</span>
+                      <div class="loc-text">
+                        <span class="loc-lbl">Address</span>
+                        <span class="loc-val">{{ current.address }}</span>
+                      </div>
+                    </div>
+                    <div class="loc-row">
+                      <span class="loc-icon">🏙️</span>
+                      <div class="loc-text">
+                        <span class="loc-lbl">City / Locality</span>
+                        <div class="cov-badge-line">
+                          <span class="loc-val">{{ current.city }} / {{ current.locality }}</span>
+                          <span class="coverage-pill">{{ current.coverageStatus }}</span>
+                        </div>
+                      </div>
+                    </div>
+                    <div class="loc-row">
+                      <span class="loc-icon">🚚</span>
+                      <div class="loc-text">
+                        <span class="loc-lbl">Service Types</span>
+                        <div class="service-pills">
+                          @for (st of current.serviceTypes; track st) {
+                            <span class="pill-st">📦 {{ st }}</span>
+                          }
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+
+                  <!-- Mini Vector Map Preview -->
+                  <div class="mini-map-preview">
+                    <svg viewBox="0 0 200 140" class="map-vector">
+                      <rect width="200" height="140" fill="#f1f5f9" rx="8" />
+                      <!-- River / Road paths -->
+                      <path d="M 0 40 Q 60 70 120 50 T 200 90" fill="none" stroke="#cbd5e1" stroke-width="8" />
+                      <path d="M 50 0 Q 70 80 140 140" fill="none" stroke="#e2e8f0" stroke-width="6" />
+                      <!-- Serviceable Coverage Zone Polygon -->
+                      <polygon points="40,20 160,25 180,110 50,120" fill="rgba(16, 185, 129, 0.15)" stroke="#10b981" stroke-width="2" stroke-dasharray="4,4" />
+                      <!-- Locality Pin -->
+                      <circle cx="110" cy="70" r="10" fill="rgba(234, 88, 12, 0.2)" />
+                      <circle cx="110" cy="70" r="5" fill="#ea580c" />
+                      <text x="110" y="95" text-anchor="middle" font-size="11" font-weight="700" fill="#ea580c">{{ current.locality }}</text>
+                    </svg>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Row 3: Verification Remarks Input -->
+            <div class="subcard remarks-card">
+              <div class="subcard-header">
+                <h3>Verification Remarks</h3>
+              </div>
+              <div class="remarks-input-row">
+                <input
+                  type="text"
+                  class="remarks-input"
+                  placeholder="Add verification notes (internal use)..."
+                  [(ngModel)]="remarksInput">
+                <button type="button" class="btn-attach" title="Attach Document">📎</button>
+                <button type="button" class="btn btn-secondary btn-sm" (click)="saveRemarks()">Save Note</button>
+              </div>
+            </div>
+
+            <!-- Sticky Bottom Action Bar -->
+            <div class="bottom-action-bar">
+              <button
+                type="button"
+                class="btn btn-outline"
+                [disabled]="isActionSubmitting()"
+                (click)="requestMoreInfo()">
+                <span class="icon">💬</span> Request Info
+              </button>
+              <button
+                type="button"
+                class="btn btn-danger-outline"
+                [disabled]="isActionSubmitting()"
+                (click)="openRejectModal()">
+                <span class="icon">❌</span> Reject
+              </button>
+              <button
+                type="button"
+                class="btn btn-success"
+                [disabled]="isActionSubmitting()"
+                (click)="approveAndActivate()">
+                <span class="icon">✓</span> Approve & Activate
+              </button>
+            </div>
+          </div>
+        }
+
+        <!-- TAB 2: BUSINESS DETAILS -->
+        @if (activeWorkspaceTab() === 'BUSINESS') {
+          <div class="tab-content-generic">
+            <div class="subcard">
+              <div class="subcard-header">
+                <h3>Statutory & Regulatory Information</h3>
+              </div>
+              <div class="details-table-rows">
+                <div class="drow"><span class="dlbl">Legal Entity Name:</span><span class="dval">{{ current.legalEntityName }}</span></div>
+                <div class="drow"><span class="dlbl">Proprietor / Managing Partner:</span><span class="dval">{{ current.ownerName }}</span></div>
+                <div class="drow"><span class="dlbl">GSTIN Number:</span><span class="dval font-mono">{{ current.gstin || '27ABCDE1234F1Z5' }}</span></div>
+                <div class="drow"><span class="dlbl">FSSAI Registration / License:</span><span class="dval font-mono">{{ current.fssai || '21523000000000' }}</span></div>
+                <div class="drow"><span class="dlbl">Business Mode:</span><span class="dval">{{ current.mode }}</span></div>
+                <div class="drow"><span class="dlbl">Serviceable Pincode:</span><span class="dval">{{ current.pincode }}</span></div>
+              </div>
+            </div>
+
+            @if (current.bankPennyDrop; as bank) {
+              <div class="subcard">
+                <div class="subcard-header">
+                  <h3>NPCI Bank Penny-Drop Verification</h3>
+                  <span class="pill-st text-success">✓ Verified</span>
+                </div>
+                <div class="details-table-rows">
+                  <div class="drow"><span class="dlbl">Bank Name:</span><span class="dval">{{ bank.bankName }}</span></div>
+                  <div class="drow"><span class="dlbl">Account Number:</span><span class="dval font-mono">{{ bank.accountNumberMasked }}</span></div>
+                  <div class="drow"><span class="dlbl">IFSC Code:</span><span class="dval font-mono">{{ bank.ifscCode }}</span></div>
+                  <div class="drow"><span class="dlbl">Beneficiary Name Matched:</span><span class="dval font-bold text-success">{{ bank.beneficiaryNameMatch }}</span></div>
+                </div>
+              </div>
+            }
+          </div>
+        }
+
+        <!-- TAB 3: DOCUMENTS -->
+        @if (activeWorkspaceTab() === 'DOCUMENTS') {
+          <div class="tab-content-generic">
+            <div class="docs-gallery-grid">
+              @for (doc of current.documents; track doc.id) {
+                <div class="doc-expanded-card">
+                  <div class="doc-head">
+                    <span class="doc-title-text">{{ doc.title }}</span>
+                    <span class="doc-status-chip" [class]="doc.status.toLowerCase()">{{ doc.status }}</span>
+                  </div>
+                  <div class="doc-body" (click)="zoomDocument(doc)">
+                    <div class="preview-placeholder">📄 Preview Document</div>
+                  </div>
+                  <div class="doc-actions-foot">
+                    <button type="button" class="btn btn-outline btn-sm" (click)="zoomDocument(doc)">Inspect Fullscreen</button>
+                  </div>
+                </div>
+              }
+            </div>
+          </div>
+        }
+
+        <!-- TAB 4: LOCATION & COVERAGE -->
+        @if (activeWorkspaceTab() === 'COVERAGE') {
+          <div class="tab-content-generic">
+            <div class="subcard">
+              <div class="subcard-header">
+                <h3>Municipal Territory & Geofence Coverage</h3>
+                <span class="coverage-pill">{{ current.coverageStatus }}</span>
+              </div>
+              <div class="map-large-box">
+                <svg viewBox="0 0 800 300" class="full-map-vector">
+                  <rect width="800" height="300" fill="#f8fafc" />
+                  <path d="M 0 100 Q 200 180 400 120 T 800 200" fill="none" stroke="#e2e8f0" stroke-width="14" />
+                  <polygon points="120,40 680,50 720,240 160,260" fill="rgba(16, 185, 129, 0.12)" stroke="#10b981" stroke-width="3" stroke-dasharray="6,6" />
+                  <circle cx="420" cy="150" r="14" fill="rgba(234, 88, 12, 0.25)" />
+                  <circle cx="420" cy="150" r="7" fill="#ea580c" />
+                  <text x="420" y="185" text-anchor="middle" font-size="14" font-weight="700" fill="#0f172a">{{ current.businessName }} ({{ current.locality }})</text>
+                </svg>
+              </div>
+            </div>
+          </div>
+        }
+
+        <!-- TAB 5: ACTIVITY AUDIT -->
+        @if (activeWorkspaceTab() === 'ACTIVITY') {
+          <div class="tab-content-generic">
+            <div class="subcard">
+              <div class="subcard-header">
+                <h3>Verification Audit Trail</h3>
+              </div>
+              <div class="activity-timeline">
+                <div class="timeline-entry">
+                  <span class="entry-bullet"></span>
+                  <div class="entry-content">
+                    <span class="entry-title">Application Submitted</span>
+                    <span class="entry-time">{{ current.submittedAtFormatted }}</span>
+                  </div>
+                </div>
+                <div class="timeline-entry">
+                  <span class="entry-bullet"></span>
+                  <div class="entry-content">
+                    <span class="entry-title">Automated Penny-Drop Verification Completed</span>
+                    <span class="entry-time">Bank Beneficiary Name Verified</span>
+                  </div>
+                </div>
+                <div class="timeline-entry">
+                  <span class="entry-bullet"></span>
+                  <div class="entry-content">
+                    <span class="entry-title">Status Updated to {{ current.status }}</span>
+                    <span class="entry-time">Queue assignment initialized</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        }
+      }
     </div>
   </div>
 
-  <div class="table-card">
-    <admin-data-table
-      [columns]="tableColumns"
-      [data]="queue()"
-      [totalCount]="queue().length"
-      [loading]="loading()"
-      (rowClick)="onRowClick($event)">
-    </admin-data-table>
-  </div>
+  <!-- Document Zoom Modal -->
+  @if (zoomedDocument(); as zdoc) {
+    <div class="modal-backdrop" (click)="closeZoomModal()">
+      <div class="modal-card doc-zoom-card" (click)="$event.stopPropagation()">
+        <div class="modal-header">
+          <h3>{{ zdoc.title }}</h3>
+          <button type="button" class="close-btn" (click)="closeZoomModal()">✕</button>
+        </div>
+        <div class="modal-body text-center">
+          <div class="doc-fullscreen-box">
+            <div class="doc-mock-render">
+              <div class="doc-badge">{{ zdoc.type }}</div>
+              <h3>{{ zdoc.title }}</h3>
+              <p class="font-mono">Document No: {{ zdoc.docNumber || 'DOC-2026-X8' }}</p>
+              <div class="watermark">NUKKADNOW VERIFIED DOCUMENT</div>
+            </div>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" (click)="closeZoomModal()">Close</button>
+        </div>
+      </div>
+    </div>
+  }
+
+  <!-- Rejection Modal -->
+  @if (isRejectModalOpen()) {
+    <div class="modal-backdrop">
+      <div class="modal-card">
+        <div class="modal-header">
+          <h3>Reject Merchant Application</h3>
+          <button type="button" class="close-btn" (click)="isRejectModalOpen.set(false)">✕</button>
+        </div>
+        <div class="modal-body">
+          <p class="modal-subtitle">Specify statutory deficiency or reason for rejecting this merchant onboarding application.</p>
+          <div class="form-group">
+            <label>Reason Code *</label>
+            <select [(ngModel)]="rejectReasonCode">
+              <option value="DOCUMENT_DEFICIENCY">Statutory Document Deficiency / Blur</option>
+              <option value="OUTSIDE_COVERAGE">Outside Current Municipal Serviceable Area</option>
+              <option value="BANK_MISMATCH">Bank Beneficiary Name Mismatch</option>
+              <option value="FRAUD_SUSPICION">Prohibited Goods / Regulatory Non-Compliance</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label>Detailed Explanation / Notes *</label>
+            <textarea
+              [(ngModel)]="rejectJustification"
+              rows="3"
+              placeholder="Enter explanation visible to audit logs and communicated to applicant..."></textarea>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" (click)="isRejectModalOpen.set(false)">Cancel</button>
+          <button
+            type="button"
+            class="btn btn-danger"
+            [disabled]="isActionSubmitting()"
+            (click)="submitRejection()">
+            Confirm Rejection
+          </button>
+        </div>
+      </div>
+    </div>
+  }
+
+  <!-- Verification Rules Modal -->
+  @if (isRulesModalOpen()) {
+    <div class="modal-backdrop" (click)="isRulesModalOpen.set(false)">
+      <div class="modal-card" (click)="$event.stopPropagation()">
+        <div class="modal-header">
+          <h3>Merchant Onboarding & Verification SLA Rules</h3>
+          <button type="button" class="close-btn" (click)="isRulesModalOpen.set(false)">✕</button>
+        </div>
+        <div class="modal-body">
+          <div class="rules-list">
+            <div class="rule-item">
+              <strong>1. SLA Window:</strong> All submitted merchant applications must be adjudicated within 48 hours.
+            </div>
+            <div class="rule-item">
+              <strong>2. Mandatory KYC:</strong> PAN card and valid Bank Account verification via NPCI Penny-Drop is non-negotiable.
+            </div>
+            <div class="rule-item">
+              <strong>3. FSSAI Compliance:</strong> Food, Grocery, Dairy and Meat sellers must hold a 14-digit active FSSAI registration.
+            </div>
+            <div class="rule-item">
+              <strong>4. Serviceability Geofence:</strong> Storefront coordinates must reside strictly within an authorized Municipal Serviceable Area polygon.
+            </div>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-primary" (click)="isRulesModalOpen.set(false)">Got It</button>
+        </div>
+      </div>
+    </div>
+  }
 </div>

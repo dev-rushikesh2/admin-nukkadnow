@@ -1,359 +1,201 @@
-import { Component, inject, OnInit, signal, computed, ChangeDetectionStrategy } from '@angular/core';
+import { Component, OnInit, inject, signal, computed, ChangeDetectionStrategy } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
-import { Router } from '@angular/router';
-import { PaymentsStore } from '../state/payments.store';
-import { PageHeaderComponent, BadgeComponent } from '@nukkadnow/admin-ui';
-import { DataTableComponent, TableColumn } from '@nukkadnow/admin-data-table';
-import { PaymentTransactionViewModel } from '../models/payments-view.model';
-import { PaymentsStatusChipComponent } from '../components/payments-status-chip.component';
-import { AdminSessionService } from '../../../core/auth/session.service';
-import { AdminApiClient, AdminEndpoints, ApiResponse } from '@nukkadnow/admin-api-client';
+import { RouterModule } from '@angular/router';
+import { AdminApiClient, AdminEndpoints } from '@nukkadnow/admin-api-client';
 
-export interface MerchantInvoiceItem {
-  id: string;
-  invoiceNumber: string;
-  merchantId: string;
-  merchantName: string;
-  outletName: string;
-  city: string;
-  billingPeriod: string;
-  invoiceDate: string;
-  grossGmvPaise: number;
-  grossGmvRupees: number;
-  commissionPaise: number;
-  commissionRupees: number;
-  gstPaise: number;
-  gstRupees: number;
-  tcsPaise: number;
-  tcsRupees: number;
-  netPayablePaise: number;
-  netPayableRupees: number;
-  status: 'ISSUED' | 'PAID' | 'DISPUTED';
-  paidAt?: string | null;
-  pdfUrl: string;
-}
-
-export interface GstReportItem {
-  id: string;
-  period: string;
-  monthName: string;
-  state: string;
-  stateCode: string;
-  city: string;
-  platformGstin: string;
-  taxableSuppliesPaise: number;
-  taxableSuppliesRupees: number;
-  cgstPaise: number;
-  cgstRupees: number;
-  sgstPaise: number;
-  sgstRupees: number;
-  igstPaise: number;
-  igstRupees: number;
-  tcsCollectedPaise: number;
-  tcsCollectedRupees: number;
-  filingStatus: 'FILED' | 'READY_FOR_FILING' | 'PENDING';
-  arnNumber?: string | null;
-  filedAt?: string | null;
-}
-
-export interface GatewayFailureItem {
+export interface PaymentTransactionItem {
   id: string;
   orderId: string;
+  customerName: string;
+  merchantName: string;
   city: string;
+  locality: string;
+  amountPaise: number;
+  amountFormatted: string;
+  commissionPaise: number;
+  commissionFormatted: string;
+  netEscrowPaise: number;
+  netEscrowFormatted: string;
+  paymentMethod: 'UPI' | 'DEBIT_CARD' | 'CREDIT_CARD' | 'NET_BANKING';
   gateway: string;
-  paymentMethod: string;
-  errorCode: string;
-  errorMessage: string;
-  httpStatusCode: number;
-  retryCount: number;
-  lastRetryAt: string;
-  status: 'PENDING_RETRY' | 'RETRY_EXHAUSTED' | 'RESOLVED';
+  gatewayRef: string;
+  utr: string;
+  status: 'CAPTURED' | 'FAILED' | 'REFUNDED' | 'AUTHORIZED';
+  escrowStatus: 'RELEASED' | 'HELD_IN_ESCROW' | 'NONE' | 'REFUNDED';
+  escrowReleaseDate: string | null;
+  webhookDelivered: boolean;
+  createdAt: string;
 }
 
-export interface FinancialAuditLogItem {
-  id: string;
-  timestamp: string;
-  action: string;
-  amountPaise: number;
-  amountRupees: number;
-  city: string;
-  signers: string[];
-  escrowReleaseBatchId: string;
-  status: string;
-  hash: string;
+export interface FinanceMetrics {
+  totalGmv: string;
+  totalGmvDelta: string;
+  commissions: string;
+  commissionsTakeRate: string;
+  completedPayouts: string;
+  merchantsSettled: number;
+  escrowBalance: string;
+  failedDisputed: string;
+  errorRate: string;
+  pendingApprovals: string;
+  pendingBatches: number;
+  gatewaySuccessRate: string;
+  taxRemitted: string;
 }
 
 @Component({
   selector: 'admin-payments-list-page',
   standalone: true,
-  imports: [
-    CommonModule,
-    FormsModule,
-    PageHeaderComponent,
-    BadgeComponent,
-    DataTableComponent,
-    PaymentsStatusChipComponent
-  ],
+  imports: [CommonModule, FormsModule, RouterModule],
   templateUrl: './payments-list.page.html',
   styleUrls: ['./payments-list.page.scss'],
-  changeDetection: ChangeDetectionStrategy.OnPush
+  changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class PaymentsListPageComponent implements OnInit {
-  readonly store = inject(PaymentsStore);
-  private readonly router = inject(Router);
-  readonly sessionService = inject(AdminSessionService);
-  private readonly api = inject(AdminApiClient);
+  private readonly apiClient = inject(AdminApiClient);
 
-  readonly activeSubTab = signal<'LEDGER' | 'INVOICES' | 'GST_REPORTS' | 'GATEWAY_FAILURES' | 'FINANCIAL_AUDIT'>('LEDGER');
-  readonly selectedCity = signal<string>('ALL');
-  readonly selectedStatus = signal<string>('ALL');
-  readonly selectedMethod = signal<string>('ALL');
-  readonly searchQuery = signal<string>('');
-  readonly isReplaying = signal<boolean>(false);
-  readonly replaySuccessMsg = signal<string | null>(null);
+  readonly loading = signal<boolean>(false);
+  readonly payments = signal<PaymentTransactionItem[]>([]);
+  readonly selectedPayment = signal<PaymentTransactionItem | null>(null);
+  readonly selectedRows = signal<Set<string>>(new Set<string>());
 
-  // Sprint 10 Reactive Collections
-  readonly invoices = signal<MerchantInvoiceItem[]>([]);
-  readonly gstReports = signal<GstReportItem[]>([]);
-  readonly gatewayFailures = signal<GatewayFailureItem[]>([]);
-  readonly financialAuditLogs = signal<FinancialAuditLogItem[]>([]);
-  readonly isLoadingExtras = signal<boolean>(false);
+  readonly activeTab = signal<string>('ALL');
+
+  // Filters
+  searchQuery = '';
+  selectedGateway = 'ALL';
+  selectedMethod = 'ALL';
+  selectedStatus = 'ALL';
+  selectedCity = 'ALL';
+
+  readonly metrics = signal<FinanceMetrics>({
+    totalGmv: '₹84,20,400',
+    totalGmvDelta: '▲ +12.8%',
+    commissions: '₹6,73,632',
+    commissionsTakeRate: '8.0%',
+    completedPayouts: '₹72,15,400',
+    merchantsSettled: 342,
+    escrowBalance: '₹4,28,600',
+    failedDisputed: '₹32,450',
+    errorRate: '0.38%',
+    pendingApprovals: '₹1,85,000',
+    pendingBatches: 14,
+    gatewaySuccessRate: '99.2%',
+    taxRemitted: '₹84,200',
+  });
 
   readonly filteredPayments = computed(() => {
-    let list = this.store.items();
-    const city = this.selectedCity();
-    const status = this.selectedStatus();
-    const method = this.selectedMethod();
-    const query = this.searchQuery().toLowerCase().trim();
-
-    const geo = this.sessionService.geoAssignment();
-    if (geo?.cityName) {
-      list = list.filter(p => p.city.toLowerCase() === geo.cityName.toLowerCase());
-    } else if (city !== 'ALL') {
-      list = list.filter(p => p.city.toLowerCase() === city.toLowerCase());
+    let list = this.payments();
+    const tab = this.activeTab();
+    if (tab === 'CAPTURED') {
+      list = list.filter(p => p.status === 'CAPTURED');
+    } else if (tab === 'ESCROW') {
+      list = list.filter(p => p.escrowStatus === 'HELD_IN_ESCROW');
+    } else if (tab === 'FAILED') {
+      list = list.filter(p => p.status === 'FAILED');
+    } else if (tab === 'REFUNDED') {
+      list = list.filter(p => p.status === 'REFUNDED');
     }
 
-    if (status !== 'ALL') {
-      list = list.filter(p => p.status === status);
+    if (this.selectedCity !== 'ALL') {
+      list = list.filter(p => p.city.toLowerCase() === this.selectedCity.toLowerCase());
     }
 
-    if (method !== 'ALL') {
-      list = list.filter(p => p.paymentMethod === method);
+    if (this.selectedGateway !== 'ALL') {
+      list = list.filter(p => p.gateway.toLowerCase() === this.selectedGateway.toLowerCase());
     }
 
-    if (query) {
+    if (this.selectedMethod !== 'ALL') {
+      list = list.filter(p => p.paymentMethod.toLowerCase() === this.selectedMethod.toLowerCase());
+    }
+
+    if (this.selectedStatus !== 'ALL') {
+      list = list.filter(p => p.status.toLowerCase() === this.selectedStatus.toLowerCase());
+    }
+
+    if (this.searchQuery.trim()) {
+      const q = this.searchQuery.toLowerCase().trim();
       list = list.filter(p =>
-        p.id.toLowerCase().includes(query) ||
-        p.orderId.toLowerCase().includes(query) ||
-        p.customerName.toLowerCase().includes(query) ||
-        p.merchantName.toLowerCase().includes(query) ||
-        p.gatewayRef.toLowerCase().includes(query)
+        p.id.toLowerCase().includes(q) ||
+        p.orderId.toLowerCase().includes(q) ||
+        p.customerName.toLowerCase().includes(q) ||
+        p.merchantName.toLowerCase().includes(q) ||
+        p.utr.toLowerCase().includes(q) ||
+        p.gatewayRef.toLowerCase().includes(q)
       );
     }
 
     return list;
   });
 
-  // Summary Metrics
-  readonly totalVolumeFormatted = computed(() => {
-    const list = this.filteredPayments();
-    const totalPaise = list.reduce((acc, curr) => acc + (curr.amountPaise || 0), 0);
-    return `₹${(totalPaise / 100).toLocaleString('en-IN', { minimumFractionDigits: 2 })}`;
-  });
-
-  readonly capturedCount = computed(() =>
-    this.filteredPayments().filter(p => p.status === 'CAPTURED' || p.status === 'SETTLED').length
-  );
-
-  readonly escrowHoldingFormatted = computed(() => {
-    const list = this.filteredPayments().filter(p => p.escrowStatus === 'PENDING_DELIVERY' || p.escrowStatus === 'HELD_DISPUTE');
-    const totalPaise = list.reduce((acc, curr) => acc + (curr.amountPaise || 0), 0);
-    return `₹${(totalPaise / 100).toLocaleString('en-IN', { minimumFractionDigits: 2 })}`;
-  });
-
-  readonly failedWebhooksCount = computed(() =>
-    this.filteredPayments().filter(p => !p.webhookDelivered).length
-  );
-
-  readonly tableColumns: TableColumn<PaymentTransactionViewModel>[] = [
-    { key: 'id', header: 'Transaction Ref', width: '160px', sortable: true },
-    { key: 'orderId', header: 'Order ID', width: '150px', sortable: true },
-    { key: 'merchantName', header: 'Merchant & Store', sortable: true },
-    { key: 'amountFormatted', header: 'Amount', width: '130px', align: 'right', sortable: true },
-    { key: 'paymentMethod', header: 'Gateway Method', width: '150px', align: 'center' },
-    { key: 'escrowStatus', header: 'Escrow State', width: '150px', align: 'center' },
-    { key: 'status', header: 'Payment State', width: '160px', sortable: true }
-  ];
-
   ngOnInit(): void {
-    const geo = this.sessionService.geoAssignment();
-    if (geo?.cityName) {
-      this.selectedCity.set(geo.cityName);
-    }
-    this.store.loadItems();
-    this.loadSprint10Data();
+    this.loadPayments();
   }
 
-  loadSprint10Data(): void {
-    const city = this.selectedCity();
-    const params = city !== 'ALL' ? { city } : undefined;
-    this.isLoadingExtras.set(true);
-
-    this.api.get<any>(AdminEndpoints.FINANCE_INVOICES, params).subscribe({
-      next: res => {
-        const items = res?.data?.items || res?.data || [];
-        this.invoices.set(items);
-        this.isLoadingExtras.set(false);
-      },
-      error: () => this.isLoadingExtras.set(false)
-    });
-
-    this.api.get<any>(AdminEndpoints.FINANCE_GST_REPORTS, params).subscribe({
-      next: res => {
-        const items = res?.data?.items || res?.data || [];
-        this.gstReports.set(items);
-      }
-    });
-
-    this.api.get<any>(AdminEndpoints.FINANCE_GATEWAY_FAILURES, params).subscribe({
-      next: res => {
-        const items = res?.data?.items || res?.data || [];
-        this.gatewayFailures.set(items);
-      }
-    });
-
-    this.api.get<any>(AdminEndpoints.FINANCE_AUDIT_LOG, params).subscribe({
-      next: res => {
-        const items = res?.data?.items || res?.data || [];
-        this.financialAuditLogs.set(items);
-      }
-    });
-  }
-
-  onCityChange(city: string): void {
-    this.selectedCity.set(city);
-    this.loadSprint10Data();
-  }
-
-  onStatusChange(status: string): void {
-    this.selectedStatus.set(status);
-  }
-
-  onMethodChange(method: string): void {
-    this.selectedMethod.set(method);
-  }
-
-  onSearchChange(event: Event): void {
-    const input = event.target as HTMLInputElement;
-    this.searchQuery.set(input.value);
-  }
-
-  switchSubTab(tab: 'LEDGER' | 'INVOICES' | 'GST_REPORTS' | 'GATEWAY_FAILURES' | 'FINANCIAL_AUDIT'): void {
-    this.activeSubTab.set(tab);
-  }
-
-  refresh(): void {
-    this.store.loadItems();
-    this.loadSprint10Data();
-  }
-
-  replayFailedWebhooks(): void {
-    const failed = this.filteredPayments().filter(p => !p.webhookDelivered);
-    if (failed.length === 0) return;
-
-    this.isReplaying.set(true);
-    let completed = 0;
-    failed.forEach(f => {
-      this.store.replayWebhook(f.id).subscribe({
-        next: () => {
-          completed++;
-          if (completed >= failed.length) {
-            this.isReplaying.set(false);
-            this.replaySuccessMsg.set(`Replayed ${completed} webhook event(s) successfully.`);
-            setTimeout(() => this.replaySuccessMsg.set(null), 4000);
+  loadPayments(): void {
+    this.loading.set(true);
+    this.apiClient.get<any>(AdminEndpoints.PAYMENTS).subscribe({
+      next: (res) => {
+        this.loading.set(false);
+        if (res?.data?.items) {
+          this.payments.set(res.data.items);
+          if (res.data.metrics) {
+            this.metrics.set(res.data.metrics);
           }
-        },
-        error: () => {
-          this.isReplaying.set(false);
+          if (res.data.items.length > 0 && !this.selectedPayment()) {
+            this.selectedPayment.set(res.data.items[0]);
+          }
         }
-      });
-    });
-  }
-
-  retryFailure(failure: GatewayFailureItem): void {
-    this.api.post<any>(AdminEndpoints.PAYMENT_WEBHOOK_REPLAY(failure.id), {}).subscribe({
-      next: () => {
-        failure.status = 'RESOLVED';
-        this.gatewayFailures.update((list) => [...list]);
-        this.replaySuccessMsg.set(`Initiated gateway retry for Order ${failure.orderId}. Replay triggered successfully.`);
-        setTimeout(() => this.replaySuccessMsg.set(null), 4000);
       },
-      error: (err) => {
-        this.replaySuccessMsg.set(err?.error?.message || `Failed to replay webhook for Order ${failure.orderId}.`);
-        setTimeout(() => this.replaySuccessMsg.set(null), 4000);
+      error: () => {
+        this.loading.set(false);
       }
     });
   }
 
-  exportCsv(): void {
+  selectPayment(p: PaymentTransactionItem): void {
+    this.selectedPayment.set(p);
+  }
+
+  closeDrawer(): void {
+    this.selectedPayment.set(null);
+  }
+
+  setTab(tab: string): void {
+    this.activeTab.set(tab);
+  }
+
+  toggleSelectAll(): void {
+    const current = this.selectedRows();
     const list = this.filteredPayments();
-    if (list.length === 0) return;
-
-    const headers = ['Txn ID', 'Order ID', 'Customer', 'Merchant', 'City', 'Locality', 'Amount (Paise)', 'Amount', 'Method', 'Gateway Ref', 'Escrow State', 'Status'];
-    const rows = list.map(p => [
-      `"${p.id}"`,
-      `"${p.orderId}"`,
-      `"${p.customerName}"`,
-      `"${p.merchantName}"`,
-      `"${p.city}"`,
-      `"${p.locality}"`,
-      p.amountPaise,
-      `"${p.amountFormatted}"`,
-      `"${p.paymentMethod}"`,
-      `"${p.gatewayRef}"`,
-      `"${p.escrowStatus}"`,
-      `"${p.status}"`
-    ]);
-
-    const csvContent = [headers.join(','), ...rows.map(r => r.join(','))].join('\n');
-    const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
-    const link = document.createElement('a');
-    link.href = URL.createObjectURL(blob);
-    link.download = `nukkadnow-payments-${this.selectedCity().toLowerCase()}-${new Date().toISOString().slice(0, 10)}.csv`;
-    link.click();
-    URL.revokeObjectURL(link.href);
+    if (current.size === list.length) {
+      this.selectedRows.set(new Set());
+    } else {
+      this.selectedRows.set(new Set(list.map(p => p.id)));
+    }
   }
 
-  downloadGstCsv(): void {
-    const list = this.gstReports();
-    if (list.length === 0) return;
-
-    const headers = ['Report ID', 'Period', 'State', 'City', 'GSTIN', 'Taxable Supplies (Paise)', 'CGST (Paise)', 'SGST (Paise)', 'TCS Sec 52 (Paise)', 'Status', 'ARN'];
-    const rows = list.map(r => [
-      `"${r.id}"`,
-      `"${r.period}"`,
-      `"${r.state}"`,
-      `"${r.city}"`,
-      `"${r.platformGstin}"`,
-      r.taxableSuppliesPaise,
-      r.cgstPaise,
-      r.sgstPaise,
-      r.tcsCollectedPaise,
-      `"${r.filingStatus}"`,
-      `"${r.arnNumber || 'PENDING'}"`
-    ]);
-
-    const csvContent = [headers.join(','), ...rows.map(row => row.join(','))].join('\n');
-    const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
-    const link = document.createElement('a');
-    link.href = URL.createObjectURL(blob);
-    link.download = `nukkadnow-gst-filings-mh-${new Date().toISOString().slice(0, 10)}.csv`;
-    link.click();
-    URL.revokeObjectURL(link.href);
+  isAllSelected(): boolean {
+    const list = this.filteredPayments();
+    return list.length > 0 && this.selectedRows().size === list.length;
   }
 
-  onRowClick(row: PaymentTransactionViewModel): void {
-    this.router.navigate(['/payments', row.id]);
+  toggleSelectRow(id: string, event: Event): void {
+    event.stopPropagation();
+    this.selectedRows.update(set => {
+      const next = new Set(set);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
+  }
+
+  isRowSelected(id: string): boolean {
+    return this.selectedRows().has(id);
+  }
+
+  copyText(val: string): void {
+    navigator.clipboard?.writeText(val);
   }
 }

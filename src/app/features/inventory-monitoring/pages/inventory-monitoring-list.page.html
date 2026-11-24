@@ -1,542 +1,490 @@
-<div class="inventory-page-container">
-  <admin-page-header
-    [title]="'Merchant Inventory Monitoring — ' + activeCityName()"
-    subtitle="Live monitoring of merchant stock health, low stock triage, movements ledger, and cycle count discrepancies."
-    breadcrumb="Console / Merchant Inventory Monitoring">
-    <div actions>
-      <button type="button" class="admin-btn btn-secondary btn-sm" (click)="refreshAll()">↻ Refresh</button>
-      <button type="button" class="admin-btn btn-primary btn-sm" (click)="exportCsv()">Export CSV</button>
+<div class="inventory-dashboard-container">
+  <!-- Page Header -->
+  <header class="page-header">
+    <div class="header-left">
+      <div class="breadcrumb">
+        <a routerLink="/overview">Home</a>
+        <span class="sep">/</span>
+        <span class="current">Inventory Insights</span>
+      </div>
+      <h1 class="page-title">Inventory Insights</h1>
+      <p class="page-subtitle">Real-time SKU availability, stock turnover velocity, warehouse depletion rates, and predictive replenishment</p>
     </div>
-  </admin-page-header>
+    <div class="header-actions">
+      <button class="btn btn-secondary">
+        <svg class="btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3"/>
+        </svg>
+        Export Inventory CSV
+      </button>
+      <button class="btn btn-primary" (click)="openRestockModal()">
+        <svg class="btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/>
+        </svg>
+        Restock Trigger
+      </button>
+    </div>
+  </header>
 
-  <!-- City Territory Selector Bar (Root & Super Admin) -->
-  @if (sessionService.isRoot() || sessionService.isSuperAdmin()) {
-    <div class="city-selector-bar">
-      <span class="bar-lbl">Territory Filter:</span>
-      <div class="city-pills">
-        <button type="button" class="cpill" [class.active]="selectedCity() === 'ALL'" (click)="setCity('ALL')">All Cities (Global)</button>
-        <button type="button" class="cpill" [class.active]="selectedCity() === 'Nagpur'" (click)="setCity('Nagpur')">📍 Nagpur</button>
-        <button type="button" class="cpill" [class.active]="selectedCity() === 'Akola'" (click)="setCity('Akola')">📍 Akola</button>
-        <button type="button" class="cpill" [class.active]="selectedCity() === 'Amravati'" (click)="setCity('Amravati')">📍 Amravati</button>
-        <button type="button" class="cpill" [class.active]="selectedCity() === 'Pune'" (click)="setCity('Pune')">📍 Pune</button>
+  <!-- Sub-Navigation Tabs -->
+  <nav class="sub-nav-tabs">
+    <button class="sub-nav-item" [class.active]="activeTab() === 'OVERVIEW'" (click)="setTab('OVERVIEW')">
+      Overview
+    </button>
+    <button class="sub-nav-item" [class.active]="activeTab() === 'LOW_STOCK'" (click)="setTab('LOW_STOCK')">
+      Low Stock Alerts ({{ metrics().lowStockCritical }})
+    </button>
+    <button class="sub-nav-item" [class.active]="activeTab() === 'OUT_OF_STOCK'" (click)="setTab('OUT_OF_STOCK')">
+      Out of Stock ({{ metrics().depletedOutOfStock }})
+    </button>
+    <button class="sub-nav-item" [class.active]="activeTab() === 'REPLENISHMENT'" (click)="setTab('REPLENISHMENT')">
+      Stock Replenishment
+    </button>
+    <button class="sub-nav-item" [class.active]="activeTab() === 'DEPLETION'" (click)="setTab('DEPLETION')">
+      Warehouse Depletion
+    </button>
+    <button class="sub-nav-item" [class.active]="activeTab() === 'LEDGER'" (click)="setTab('LEDGER')">
+      Movement Ledger
+    </button>
+  </nav>
+
+  <!-- 7 KPI Cards Grid -->
+  <section class="kpi-grid">
+    <div class="kpi-card">
+      <div class="kpi-header">
+        <span class="kpi-icon kpi-blue">📦</span>
+        <span class="kpi-badge badge-green">{{ metrics().totalSkusDelta }}</span>
+      </div>
+      <div class="kpi-value">{{ metrics().totalSkus | number }}</div>
+      <div class="kpi-label">Total Stocked SKUs</div>
+    </div>
+
+    <div class="kpi-card">
+      <div class="kpi-header">
+        <span class="kpi-icon kpi-green">💰</span>
+        <span class="kpi-badge badge-green">{{ metrics().inventoryValuationDelta }}</span>
+      </div>
+      <div class="kpi-value">{{ metrics().inventoryValuation }}</div>
+      <div class="kpi-label">Inventory Valuation</div>
+    </div>
+
+    <div class="kpi-card">
+      <div class="kpi-header">
+        <span class="kpi-icon kpi-teal">✅</span>
+        <span class="kpi-badge badge-neutral">Normal</span>
+      </div>
+      <div class="kpi-value">{{ metrics().healthyStockRatio }}</div>
+      <div class="kpi-label">Healthy Stock Ratio</div>
+    </div>
+
+    <div class="kpi-card">
+      <div class="kpi-header">
+        <span class="kpi-icon kpi-amber">⚠️</span>
+        <span class="kpi-badge badge-amber">Reorder</span>
+      </div>
+      <div class="kpi-value text-amber">{{ metrics().lowStockCritical }}</div>
+      <div class="kpi-label">Low Stock Critical</div>
+    </div>
+
+    <div class="kpi-card">
+      <div class="kpi-header">
+        <span class="kpi-icon kpi-red">🚫</span>
+        <span class="kpi-badge badge-red">Stockout</span>
+      </div>
+      <div class="kpi-value text-red">{{ metrics().depletedOutOfStock }}</div>
+      <div class="kpi-label">Depleted Out of Stock</div>
+    </div>
+
+    <div class="kpi-card">
+      <div class="kpi-header">
+        <span class="kpi-icon kpi-purple">⏱️</span>
+        <span class="kpi-badge badge-blue">Velocity</span>
+      </div>
+      <div class="kpi-value">{{ metrics().avgDaysOfSupply }}</div>
+      <div class="kpi-label">Avg Days of Supply</div>
+    </div>
+
+    <div class="kpi-card">
+      <div class="kpi-header">
+        <span class="kpi-icon kpi-gray">📉</span>
+        <span class="kpi-badge badge-green">&lt;0.5% limit</span>
+      </div>
+      <div class="kpi-value">{{ metrics().shrinkagePct }}</div>
+      <div class="kpi-label">Shrinkage / Discrepancy</div>
+    </div>
+  </section>
+
+  <!-- Analytics Charts Section -->
+  <section class="charts-row">
+    <!-- Chart 1: Stock Depletion vs Inflow Trend -->
+    <div class="chart-card">
+      <div class="chart-header">
+        <div>
+          <h3 class="chart-title">30-Day Stock Depletion vs Inflow</h3>
+          <p class="chart-subtitle">Aggregated SKU intake vs outbound customer fulfillments across all hubs</p>
+        </div>
+        <div class="chart-legend">
+          <span class="legend-item"><span class="legend-dot dot-orange"></span> Inflow (+Units)</span>
+          <span class="legend-item"><span class="legend-dot dot-blue"></span> Depleted (-Orders)</span>
+        </div>
+      </div>
+      <div class="chart-body">
+        <svg viewBox="0 0 500 160" class="trend-chart-svg">
+          <defs>
+            <linearGradient id="inflowGrad" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="#ea580c" stop-opacity="0.25"/>
+              <stop offset="100%" stop-color="#ea580c" stop-opacity="0.0"/>
+            </linearGradient>
+            <linearGradient id="depletedGrad" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="#2563eb" stop-opacity="0.2"/>
+              <stop offset="100%" stop-color="#2563eb" stop-opacity="0.0"/>
+            </linearGradient>
+          </defs>
+          <!-- Grid lines -->
+          <line x1="40" y1="20" x2="490" y2="20" stroke="#f1f5f9" stroke-width="1"/>
+          <line x1="40" y1="60" x2="490" y2="60" stroke="#f1f5f9" stroke-width="1"/>
+          <line x1="40" y1="100" x2="490" y2="100" stroke="#f1f5f9" stroke-width="1"/>
+          <line x1="40" y1="140" x2="490" y2="140" stroke="#e2e8f0" stroke-width="1"/>
+
+          <!-- Inflow Area & Line -->
+          <path d="M 40 120 Q 100 80, 160 95 T 280 60 T 400 35 T 490 25 L 490 140 L 40 140 Z" fill="url(#inflowGrad)"/>
+          <path d="M 40 120 Q 100 80, 160 95 T 280 60 T 400 35 T 490 25" fill="none" stroke="#ea580c" stroke-width="2.5"/>
+
+          <!-- Depleted Area & Line -->
+          <path d="M 40 130 Q 100 100, 160 110 T 280 80 T 400 70 T 490 55 L 490 140 L 40 140 Z" fill="url(#depletedGrad)"/>
+          <path d="M 40 130 Q 100 100, 160 110 T 280 80 T 400 70 T 490 55" fill="none" stroke="#2563eb" stroke-width="2.5"/>
+
+          <!-- Ticks -->
+          <text x="40" y="155" fill="#94a3b8" font-size="10">Oct 24</text>
+          <text x="150" y="155" fill="#94a3b8" font-size="10">Nov 01</text>
+          <text x="270" y="155" fill="#94a3b8" font-size="10">Nov 08</text>
+          <text x="390" y="155" fill="#94a3b8" font-size="10">Nov 15</text>
+          <text x="470" y="155" fill="#94a3b8" font-size="10">Today</text>
+        </svg>
       </div>
     </div>
-  } @else if (sessionService.geoAssignment()) {
-    <div class="geo-locked-banner">
-      <span>📍 Managing merchant inventory strictly within <strong>{{ sessionService.geoAssignment()?.cityName }} Municipal Territory</strong></span>
-    </div>
-  }
 
-  <!-- Screen #73: Executive Inventory Metrics Cards -->
-  @if (overview()) {
-    <div class="metrics-grid">
-      <div class="metric-card">
-        <div class="metric-header">
-          <span class="metric-title">Tracked Store SKUs</span>
-          <span class="metric-icon">📦</span>
-        </div>
-        <div class="metric-value">{{ overview()?.totalSkus }}</div>
-        <div class="metric-sub">Active merchant catalog listings</div>
+    <!-- Chart 2: Stock Health Breakdown -->
+    <div class="chart-card health-card">
+      <div class="chart-header">
+        <h3 class="chart-title">Stock Health Distribution</h3>
+        <span class="badge-pill">32,840 Total SKUs</span>
       </div>
-
-      <div class="metric-card" [class.alert]="(overview()?.lowStockCount || 0) > 0">
-        <div class="metric-header">
-          <span class="metric-title">Low Stock Alerts</span>
-          <span class="metric-icon">⚠️</span>
+      <div class="donut-content-flex">
+        <div class="donut-wrapper">
+          <svg viewBox="0 0 100 100" class="donut-svg">
+            <circle cx="50" cy="50" r="40" fill="transparent" stroke="#f1f5f9" stroke-width="12"/>
+            <circle cx="50" cy="50" r="40" fill="transparent" stroke="#10b981" stroke-width="12"
+                    stroke-dasharray="236 251" stroke-dashoffset="0"/>
+            <circle cx="50" cy="50" r="40" fill="transparent" stroke="#f59e0b" stroke-width="12"
+                    stroke-dasharray="11.5 251" stroke-dashoffset="-236"/>
+            <circle cx="50" cy="50" r="40" fill="transparent" stroke="#ef4444" stroke-width="12"
+                    stroke-dasharray="3.5 251" stroke-dashoffset="-247.5"/>
+          </svg>
+          <div class="donut-center-text">
+            <span class="pct">94.2%</span>
+            <span class="sub">Optimal</span>
+          </div>
         </div>
-        <div class="metric-value text-warning">{{ overview()?.lowStockCount }}</div>
-        <div class="metric-sub">Stock &le; safety threshold</div>
-      </div>
-
-      <div class="metric-card" [class.danger]="(overview()?.outOfStockCount || 0) > 0">
-        <div class="metric-header">
-          <span class="metric-title">Out of Stock</span>
-          <span class="metric-icon">🚫</span>
+        <div class="health-breakdown-list">
+          <div class="health-row">
+            <span class="dot dot-green"></span>
+            <span class="label">In Stock & Optimal</span>
+            <strong>30,938 SKUs</strong>
+          </div>
+          <div class="health-row">
+            <span class="dot dot-amber"></span>
+            <span class="label">Low Stock (Reorder Needed)</span>
+            <strong>142 SKUs</strong>
+          </div>
+          <div class="health-row">
+            <span class="dot dot-red"></span>
+            <span class="label">Completely Depleted</span>
+            <strong>38 SKUs</strong>
+          </div>
+          <div class="health-row">
+            <span class="dot dot-gray"></span>
+            <span class="label">Near-Expiry Flagged</span>
+            <strong>1,722 SKUs</strong>
+          </div>
         </div>
-        <div class="metric-value text-danger">{{ overview()?.outOfStockCount }}</div>
-        <div class="metric-sub">Immediate merchant restock needed</div>
-      </div>
-
-      <div class="metric-card">
-        <div class="metric-header">
-          <span class="metric-title">Near-Expiry Perishables</span>
-          <span class="metric-icon">⏳</span>
-        </div>
-        <div class="metric-value text-info">{{ overview()?.nearExpiryCount }}</div>
-        <div class="metric-sub">Within &le; 48 hours shelf-life</div>
-      </div>
-
-      <div class="metric-card">
-        <div class="metric-header">
-          <span class="metric-title">Stock Valuation</span>
-          <span class="metric-icon">💰</span>
-        </div>
-        <div class="metric-value">₹{{ (overview()?.totalInventoryValuationRupees || 0) | number }}</div>
-        <div class="metric-sub">{{ overview()?.totalInventoryValuationPaise | number }} paise</div>
-      </div>
-
-      <div class="metric-card">
-        <div class="metric-header">
-          <span class="metric-title">Pending Discrepancies</span>
-          <span class="metric-icon">⚖️</span>
-        </div>
-        <div class="metric-value">{{ overview()?.pendingDiscrepanciesCount }}</div>
-        <div class="metric-sub">Awaiting cycle count resolution</div>
       </div>
     </div>
-  }
+  </section>
 
-  <!-- Module Sub-Tabs (Screens #73-#78) -->
-  <div class="inventory-sub-tabs">
-    <button
-      type="button"
-      class="subtab-btn"
-      [class.active]="activeTab() === 'INSIGHTS'"
-      (click)="setTab('INSIGHTS')">
-      📊 All Merchant Stocks (#74)
-    </button>
-    <button
-      type="button"
-      class="subtab-btn"
-      [class.active]="activeTab() === 'LOW_STOCK'"
-      (click)="setTab('LOW_STOCK')">
-      ⚠️ Low Stock Triage (#75)
-    </button>
-    <button
-      type="button"
-      class="subtab-btn"
-      [class.active]="activeTab() === 'MOVEMENTS'"
-      (click)="setTab('MOVEMENTS')">
-      📜 Stock Movements Ledger (#76)
-    </button>
-    <button
-      type="button"
-      class="subtab-btn"
-      [class.active]="activeTab() === 'RECONCILIATION'"
-      (click)="setTab('RECONCILIATION')">
-      ⚖️ Discrepancies & Audit (#77)
-    </button>
-    <button
-      type="button"
-      class="subtab-btn"
-      [class.active]="activeTab() === 'DATA_QUALITY'"
-      (click)="setTab('DATA_QUALITY')">
-      🛡️ Data Quality Radar (#78)
-    </button>
+  <!-- Critical Replenishment Alert Banner -->
+  <section class="critical-alerts-section">
+    <div class="alert-banner">
+      <div class="alert-banner-left">
+        <span class="alert-bell">🔔</span>
+        <div>
+          <div class="alert-banner-title">Critical Replenishment Alert: 3 Items Below Safety Stock Threshold</div>
+          <div class="alert-banner-sub">Lead time is &gt; 48 hours for regional delivery hubs. Immediate restock trigger recommended.</div>
+        </div>
+      </div>
+      <button class="btn btn-primary btn-sm" (click)="openRestockModal()">Trigger Reorders</button>
+    </div>
+  </section>
+
+  <!-- Filters Card -->
+  <div class="filters-card">
+    <div class="search-input-wrapper">
+      <svg class="search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <circle cx="11" cy="11" r="8"/>
+        <line x1="21" y1="21" x2="16.65" y2="16.65"/>
+      </svg>
+      <input
+        type="text"
+        placeholder="Search product name, SKU, merchant, variant..."
+        [(ngModel)]="searchQuery"
+        class="search-input"
+      />
+    </div>
+
+    <div class="filter-dropdowns">
+      <select class="filter-select" [(ngModel)]="selectedCategory">
+        <option value="ALL">All Categories</option>
+        <option value="Grocery & Daily Needs">Grocery & Daily Needs</option>
+        <option value="Fruits & Vegetables">Fruits & Vegetables</option>
+        <option value="Dairy & Eggs">Dairy & Eggs</option>
+      </select>
+
+      <select class="filter-select" [(ngModel)]="selectedMerchant">
+        <option value="ALL">All Merchants</option>
+        <option value="City Mart">City Mart</option>
+        <option value="Fashion Hub">Fashion Hub</option>
+      </select>
+
+      <select class="filter-select" [(ngModel)]="selectedStatus">
+        <option value="ALL">All Status</option>
+        <option value="In Stock">In Stock</option>
+        <option value="Low Stock">Low Stock</option>
+        <option value="Out of Stock">Out of Stock</option>
+      </select>
+    </div>
   </div>
 
-  <!-- TAB 1: ALL MERCHANT STOCKS (Screen #74) -->
-  @if (activeTab() === 'INSIGHTS') {
-    <div class="tab-content">
-      <!-- Filter & Search Toolbar -->
-      <div class="filter-toolbar">
-        <div class="search-input-box">
-          <span class="search-icon">🔍</span>
-          <input
-            type="text"
-            class="admin-input"
-            placeholder="Search SKU, product title, merchant, or outlet..."
-            [ngModel]="searchQuery()"
-            (ngModelChange)="searchQuery.set($event); loadStocks()" />
+  <!-- Master Table & Drawer -->
+  <div class="content-split-layout" [class.drawer-open]="selectedItem() !== null">
+    <section class="table-container">
+      @if (loading()) {
+        <div class="state-container">
+          <div class="spinner"></div>
+          <p>Loading inventory telemetry from server...</p>
         </div>
-
-        <div class="filter-controls">
-          <select class="admin-select" [ngModel]="selectedCategory()" (ngModelChange)="selectedCategory.set($event); loadStocks()">
-            <option value="ALL">All Categories</option>
-            <option value="Vegetables & Fruits">Vegetables & Fruits</option>
-            <option value="Grocery & Daily Needs">Grocery & Daily Needs</option>
-            <option value="Dairy & Breakfast">Dairy & Breakfast</option>
-            <option value="Dairy, Sweets & Bakery">Dairy, Sweets & Bakery</option>
-          </select>
-
-          <select class="admin-select" [ngModel]="selectedStatus()" (ngModelChange)="selectedStatus.set($event); loadStocks()">
-            <option value="ALL">All Stock Statuses</option>
-            <option value="HEALTHY">Healthy Stock</option>
-            <option value="LOW_STOCK">Low Stock (&le; Safety)</option>
-            <option value="OUT_OF_STOCK">Out of Stock (0)</option>
-          </select>
+      } @else if (filteredItems().length === 0) {
+        <div class="state-container empty-state">
+          <span class="empty-icon">🔍</span>
+          <h3>No inventory items match criteria</h3>
+          <p>Try modifying your search or status filter.</p>
         </div>
-      </div>
-
-      <!-- Stocks Data Table -->
-      <div class="table-container">
-        <table class="admin-table">
+      } @else {
+        <table class="data-table">
           <thead>
             <tr>
-              <th>SKU / Barcode</th>
-              <th>Product / Offering</th>
-              <th>Merchant & Outlet</th>
-              <th>Territory</th>
-              <th>Available / On-Hand</th>
-              <th>Safety Limit</th>
-              <th>Price (₹)</th>
-              <th>Supply</th>
+              <th class="th-cb">
+                <input
+                  type="checkbox"
+                  [checked]="isAllSelected()"
+                  (change)="toggleSelectAll()"
+                />
+              </th>
+              <th>Product & Variant</th>
+              <th>SKU & Merchant</th>
+              <th>Current vs Min Stock</th>
+              <th>Days of Supply</th>
+              <th>30-Day Trend</th>
               <th>Status</th>
+              <th class="th-actions">Actions</th>
             </tr>
           </thead>
           <tbody>
-            @if (isLoading()) {
-              <tr>
-                <td colspan="9" class="text-center py-8">Loading merchant inventory ledger...</td>
-              </tr>
-            } @else if (stocks().length === 0) {
-              <tr>
-                <td colspan="9" class="text-center py-8 text-muted">No merchant stock records match the selected criteria.</td>
-              </tr>
-            } @else {
-              @for (item of stocks(); track item.id) {
-                <tr>
-                  <td>
-                    <div class="font-mono font-medium">{{ item.sku }}</div>
-                    <div class="text-muted text-xs font-mono">{{ item.barcode }}</div>
-                  </td>
-                  <td>
-                    <div class="font-medium">{{ item.productName }}</div>
-                    <div class="text-muted text-xs">{{ item.category }} · {{ item.unit }}</div>
-                  </td>
-                  <td>
-                    <div class="font-medium">{{ item.outletName }}</div>
-                    <div class="text-muted text-xs">{{ item.merchantName }}</div>
-                  </td>
-                  <td>
-                    <admin-badge variant="neutral">📍 {{ item.city }}</admin-badge>
-                    <div class="text-muted text-xs mt-1">{{ item.locality }}</div>
-                  </td>
-                  <td>
-                    <div class="stock-level-cell">
-                      <span class="stock-num" [class.text-danger]="item.availableStock === 0" [class.text-warning]="item.availableStock > 0 && item.availableStock <= item.safetyStock">
-                        {{ item.availableStock }} {{ item.unit }}
-                      </span>
-                      <span class="text-muted text-xs">({{ item.onHandStock }} total, {{ item.reservedStock }} rsvd)</span>
+            @for (item of filteredItems(); track item.id) {
+              <tr
+                [class.selected-row]="selectedItem()?.id === item.id"
+                [class.checked-row]="isRowSelected(item.id)"
+                (click)="selectItem(item)"
+              >
+                <td class="td-cb" (click)="$event.stopPropagation()">
+                  <input
+                    type="checkbox"
+                    [checked]="isRowSelected(item.id)"
+                    (change)="toggleSelectRow(item.id, $event)"
+                  />
+                </td>
+                <td class="td-product">
+                  <div class="prod-cell">
+                    <span class="prod-emoji">{{ item.image }}</span>
+                    <div>
+                      <div class="prod-name">{{ item.productName }}</div>
+                      <div class="prod-var">{{ item.variant }}</div>
                     </div>
-                  </td>
-                  <td class="text-muted font-medium">{{ item.safetyStock }}</td>
-                  <td>
-                    <div class="font-medium">₹{{ (item.pricePaise / 100) | number:'1.2-2' }}</div>
-                    <div class="text-muted text-xs line-through">₹{{ (item.mrpPaise / 100) | number:'1.2-2' }}</div>
-                  </td>
-                  <td>
-                    <span class="days-supply-pill">{{ item.daysOfSupply }}d</span>
-                  </td>
-                  <td>
-                    @if (item.status === 'OUT_OF_STOCK') {
-                      <admin-badge variant="danger">Out of Stock</admin-badge>
-                    } @else if (item.status === 'LOW_STOCK') {
-                      <admin-badge variant="warning">Low Stock</admin-badge>
-                    } @else {
-                      <admin-badge variant="success">Healthy</admin-badge>
-                    }
-                  </td>
-                </tr>
-              }
-            }
-          </tbody>
-        </table>
-      </div>
-    </div>
-  }
-
-  <!-- TAB 2: LOW STOCK & OUT OF STOCK TRIAGE (Screen #75) -->
-  @if (activeTab() === 'LOW_STOCK') {
-    <div class="tab-content">
-      <div class="triage-callout">
-        <span class="callout-icon">🚨</span>
-        <div>
-          <h4>Urgent Stock Depletion Triage Queue</h4>
-          <p>These SKUs are running below safety buffer stock or completely depleted. Automated replenishment notifications have been dispatched to merchant store owners.</p>
-        </div>
-      </div>
-
-      <div class="table-container">
-        <table class="admin-table">
-          <thead>
-            <tr>
-              <th>Severity</th>
-              <th>SKU / Product</th>
-              <th>Merchant Outlet</th>
-              <th>City</th>
-              <th>Available Stock</th>
-              <th>Safety Threshold</th>
-              <th>Last Restocked</th>
-              <th>Action</th>
-            </tr>
-          </thead>
-          <tbody>
-            @for (item of stocks(); track item.id) {
-              @if (item.status === 'LOW_STOCK' || item.status === 'OUT_OF_STOCK') {
-                <tr>
-                  <td>
-                    @if (item.status === 'OUT_OF_STOCK') {
-                      <span class="severity-pill critical">CRITICAL</span>
-                    } @else {
-                      <span class="severity-pill warning">WARNING</span>
-                    }
-                  </td>
-                  <td>
-                    <div class="font-medium">{{ item.productName }}</div>
-                    <div class="font-mono text-muted text-xs">{{ item.sku }} · {{ item.unit }}</div>
-                  </td>
-                  <td>
-                    <div class="font-medium">{{ item.outletName }}</div>
-                    <div class="text-muted text-xs">{{ item.merchantName }}</div>
-                  </td>
-                  <td>
-                    <admin-badge variant="neutral">📍 {{ item.city }}</admin-badge>
-                  </td>
-                  <td>
-                    <span class="font-bold text-lg" [class.text-danger]="item.availableStock === 0" [class.text-warning]="item.availableStock > 0">
-                      {{ item.availableStock }} {{ item.unit }}
-                    </span>
-                  </td>
-                  <td class="font-medium text-muted">{{ item.safetyStock }}</td>
-                  <td class="text-muted">{{ item.lastRestockedAt | date:'mediumDate' }} ({{ item.lastRestockedDaysAgo }}d ago)</td>
-                  <td>
-                    <button type="button" class="admin-btn btn-secondary btn-sm" (click)="loadStocks()">
-                      🔔 Restock Ping
-                    </button>
-                  </td>
-                </tr>
-              }
-            }
-          </tbody>
-        </table>
-      </div>
-    </div>
-  }
-
-  <!-- TAB 3: STOCK MOVEMENTS AUDIT LEDGER (Screen #76) -->
-  @if (activeTab() === 'MOVEMENTS') {
-    <div class="tab-content">
-      <div class="ledger-header">
-        <div>
-          <h3>Stock Movement & Reservation Event Ledger</h3>
-          <p>Chronological immutable record of every inventory delta: customer order holds, fulfillment deductions, and supplier restocks.</p>
-        </div>
-      </div>
-
-      <div class="table-container">
-        <table class="admin-table">
-          <thead>
-            <tr>
-              <th>Timestamp</th>
-              <th>Event Type</th>
-              <th>Product / SKU</th>
-              <th>Merchant Outlet</th>
-              <th>Delta</th>
-              <th>Stock Balance</th>
-              <th>Reference ID</th>
-              <th>Initiated By</th>
-            </tr>
-          </thead>
-          <tbody>
-            @for (mov of movements(); track mov.id) {
-              <tr>
-                <td class="text-muted font-mono text-xs">{{ mov.timestamp | date:'short' }}</td>
-                <td>
-                  <span class="event-type-badge" [class.order]="mov.type.includes('ORDER')" [class.restock]="mov.type.includes('RESTOCK')" [class.spoil]="mov.type.includes('SPOIL')">
-                    {{ mov.type }}
+                  </div>
+                </td>
+                <td class="td-sku">
+                  <div class="sku-row">
+                    <span class="sku-tag">{{ item.sku }}</span>
+                    <button class="copy-btn" (click)="copySku(item.sku); $event.stopPropagation()" title="Copy SKU">📋</button>
+                  </div>
+                  <div class="merchant-name">{{ item.merchant }}</div>
+                </td>
+                <td class="td-stock">
+                  <div class="stock-num">
+                    <strong>{{ item.stock }}</strong> / min {{ item.minStock }}
+                  </div>
+                  <div class="stock-bar-wrapper">
+                    <div
+                      class="stock-bar"
+                      [style.width.%]="item.stock > item.minStock ? 100 : (item.stock * 100) / item.minStock"
+                      [class.bar-green]="item.stock > item.minStock"
+                      [class.bar-amber]="item.stock <= item.minStock && item.stock > 0"
+                      [class.bar-red]="item.stock === 0"
+                    ></div>
+                  </div>
+                </td>
+                <td class="td-cover">
+                  <span class="cover-pill" [class.cover-low]="item.status === 'Low Stock'">
+                    {{ item.stockCover }}
                   </span>
                 </td>
-                <td>
-                  <div class="font-medium">{{ mov.productName }}</div>
-                  <div class="text-muted text-xs font-mono">{{ mov.productId }}</div>
+                <td class="td-trend">
+                  <svg viewBox="0 0 60 20" class="sparkline-svg">
+                    <polyline
+                      fill="none"
+                      [attr.stroke]="item.status === 'In Stock' ? '#10b981' : '#f59e0b'"
+                      stroke-width="2"
+                      points="0,15 20,12 40,8 60,4"
+                    />
+                  </svg>
                 </td>
-                <td>
-                  <div class="font-medium">{{ mov.outletName }}</div>
-                  <div class="text-muted text-xs">{{ mov.city }}</div>
-                </td>
-                <td>
-                  <span class="font-mono font-bold" [class.text-success]="mov.delta > 0" [class.text-danger]="mov.delta < 0">
-                    {{ mov.delta > 0 ? '+' : '' }}{{ mov.delta }}
+                <td class="td-status">
+                  <span
+                    class="status-badge"
+                    [class.badge-active]="item.status === 'In Stock'"
+                    [class.badge-low-stock]="item.status === 'Low Stock'"
+                    [class.badge-out-of-stock]="item.status === 'Out of Stock'"
+                  >
+                    {{ item.status }}
                   </span>
                 </td>
-                <td class="font-mono text-muted">
-                  {{ mov.balanceBefore }} &rarr; <strong>{{ mov.balanceAfter }}</strong>
-                </td>
-                <td>
-                  <span class="font-mono text-xs reference-token">{{ mov.referenceId }}</span>
-                </td>
-                <td class="text-muted text-xs">{{ mov.recordedBy }}</td>
-              </tr>
-            }
-          </tbody>
-        </table>
-      </div>
-    </div>
-  }
-
-  <!-- TAB 4: RECONCILIATION & DISCREPANCY OVERSIGHT (Screen #77) -->
-  @if (activeTab() === 'RECONCILIATION') {
-    <div class="tab-content">
-      <div class="ledger-header">
-        <div>
-          <h3>Inventory Discrepancy & Cycle Count Oversight</h3>
-          <p>Investigate discrepancies between system inventory records and merchant physical shelf counts.</p>
-        </div>
-      </div>
-
-      <div class="table-container">
-        <table class="admin-table">
-          <thead>
-            <tr>
-              <th>Case ID</th>
-              <th>Product & SKU</th>
-              <th>Store Outlet</th>
-              <th>City</th>
-              <th>System vs Physical</th>
-              <th>Delta</th>
-              <th>Reason Code</th>
-              <th>Status</th>
-              <th>Action</th>
-            </tr>
-          </thead>
-          <tbody>
-            @for (rec of reconciliations(); track rec.id) {
-              <tr>
-                <td class="font-mono font-bold">{{ rec.id }}</td>
-                <td>
-                  <div class="font-medium">{{ rec.productName }}</div>
-                  <div class="font-mono text-muted text-xs">{{ rec.sku }}</div>
-                </td>
-                <td>
-                  <div class="font-medium">{{ rec.outletName }}</div>
-                  <div class="text-muted text-xs">{{ rec.merchantName }}</div>
-                </td>
-                <td><admin-badge variant="neutral">📍 {{ rec.city }}</admin-badge></td>
-                <td class="font-mono">
-                  System: {{ rec.systemStock }} | Shelf: <strong>{{ rec.physicalStock }}</strong>
-                </td>
-                <td>
-                  <span class="font-mono font-bold" [class.text-danger]="rec.discrepancyDelta < 0" [class.text-success]="rec.discrepancyDelta > 0">
-                    {{ rec.discrepancyDelta > 0 ? '+' : '' }}{{ rec.discrepancyDelta }}
-                  </span>
-                </td>
-                <td>
-                  <span class="reason-tag">{{ rec.reasonCode }}</span>
-                </td>
-                <td>
-                  @if (rec.status === 'PENDING_REVIEW') {
-                    <admin-badge variant="warning">Pending Review</admin-badge>
-                  } @else if (rec.status === 'RESOLVED') {
-                    <admin-badge variant="success">Resolved</admin-badge>
-                  } @else {
-                    <admin-badge variant="danger">Rejected</admin-badge>
-                  }
-                </td>
-                <td>
-                  @if (rec.status === 'PENDING_REVIEW') {
-                    <button type="button" class="admin-btn btn-primary btn-sm" (click)="openResolveDialog(rec)">
-                      Resolve Audit
-                    </button>
-                  } @else {
-                    <span class="text-muted text-xs">Resolved by {{ rec.resolvedBy }}</span>
-                  }
+                <td class="td-actions" (click)="$event.stopPropagation()">
+                  <button class="action-btn" (click)="openRestockModal(item)" title="Restock">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                      <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/>
+                    </svg>
+                  </button>
+                  <button class="action-btn" (click)="selectItem(item)" title="View Details">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                      <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/>
+                      <circle cx="12" cy="12" r="3"/>
+                    </svg>
+                  </button>
                 </td>
               </tr>
             }
           </tbody>
         </table>
-      </div>
-    </div>
-  }
 
-  <!-- TAB 5: DATA QUALITY RADAR (Screen #78) -->
-  @if (activeTab() === 'DATA_QUALITY') {
-    <div class="tab-content">
-      @if (dataQuality()) {
-        <div class="quality-score-panel">
-          <div class="score-circle">
-            <span class="score-val">{{ dataQuality()?.overallQualityScorePct }}%</span>
-            <span class="score-lbl">Catalog Quality</span>
+        <!-- Table Pagination Footer -->
+        <div class="table-pagination">
+          <div class="page-info">
+            Showing 1 to {{ filteredItems().length }} of {{ metrics().totalSkus | number }} SKUs
           </div>
-          <div class="score-details">
-            <h3>Inventory Data Integrity & Compliance Radar</h3>
-            <p>Automated telemetry scans catalog listings for missing barcodes, stale untouched inventory, and price anomalies violating platform regulations.</p>
-          </div>
-        </div>
-
-        <div class="quality-cards-grid">
-          <div class="qcard">
-            <h4>Stale SKUs (&gt; 14 Days Inactive)</h4>
-            <div class="qcard-count">{{ dataQuality()?.staleSkusCount }} Items</div>
-            <p>Products with zero sales velocity and no stock adjustments in over 2 weeks.</p>
-          </div>
-
-          <div class="qcard">
-            <h4>Missing Barcodes / HSN</h4>
-            <div class="qcard-count">{{ dataQuality()?.missingBarcodesCount }} Items</div>
-            <p>Items missing statutory EAN-13 barcodes required for fast checkout scanning.</p>
-          </div>
-
-          <div class="qcard">
-            <h4>Price & MRP Violations</h4>
-            <div class="qcard-count text-danger">{{ dataQuality()?.priceAnomaliesCount }} Items</div>
-            <p>Listings where selling price violates Legal Metrology Act (Price &gt;= MRP).</p>
+          <div class="pagination-controls">
+            <button class="page-btn" disabled>Previous</button>
+            <button class="page-btn page-num active">1</button>
+            <button class="page-btn page-num">2</button>
+            <button class="page-btn page-num">3</button>
+            <button class="page-btn">Next</button>
           </div>
         </div>
       }
-    </div>
-  }
+    </section>
 
-  <!-- Resolution Modal for Inventory Reconciliation -->
-  @if (activeReconciliation()) {
-    <div class="modal-backdrop" (click)="closeResolveDialog()">
-      <div class="modal-panel" (click)="$event.stopPropagation()">
-        <div class="modal-header">
-          <div>
-            <h3>Resolve Inventory Discrepancy — {{ activeReconciliation()?.id }}</h3>
-            <p>{{ activeReconciliation()?.productName }} ({{ activeReconciliation()?.outletName }})</p>
+    <!-- Right Drawer -->
+    @if (selectedItem(); as cur) {
+      <aside class="detail-drawer">
+        <div class="drawer-header">
+          <div class="drawer-header-left">
+            <span class="drawer-badge" [class.badge-active]="cur.status === 'In Stock'">{{ cur.status }}</span>
+            <h2 class="drawer-title">{{ cur.productName }}</h2>
+            <div class="drawer-sub">{{ cur.variant }}</div>
           </div>
-          <button type="button" class="close-btn" (click)="closeResolveDialog()">✕</button>
+          <button class="close-drawer-btn" (click)="closeDrawer()" title="Close details">✕</button>
         </div>
 
+        <div class="drawer-body">
+          <div class="info-card">
+            <h4>Stock & Threshold Parameters</h4>
+            <div class="info-grid">
+              <div class="grid-item">
+                <span class="item-label">On Hand Units</span>
+                <span class="item-val">{{ cur.stock }}</span>
+              </div>
+              <div class="grid-item">
+                <span class="item-label">Safety Threshold</span>
+                <span class="item-val">{{ cur.minStock }}</span>
+              </div>
+              <div class="grid-item">
+                <span class="item-label">Days of Supply</span>
+                <span class="item-val text-green">{{ cur.stockCover }}</span>
+              </div>
+              <div class="grid-item">
+                <span class="item-label">Reorder Lead Time</span>
+                <span class="item-val">24 - 48 Hours</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="info-card mt-3">
+            <h4>Merchant Hub</h4>
+            <div class="hub-row">
+              <span class="hub-icon">🏬</span>
+              <div>
+                <div class="hub-name">{{ cur.merchant }}</div>
+                <div class="hub-sub">Pune FC-01 &bull; Direct Hub</div>
+              </div>
+            </div>
+          </div>
+
+          <div class="info-card mt-3">
+            <h4>Predictive Runout Analysis</h4>
+            <p class="runout-text">
+              Based on the 30-day moving average sales rate, this SKU is forecasted to deplete in <strong>{{ cur.stockCover }}</strong> without replenishment.
+            </p>
+          </div>
+        </div>
+
+        <div class="drawer-footer">
+          <button class="btn btn-secondary" (click)="closeDrawer()">Dismiss</button>
+          <button class="btn btn-primary" (click)="openRestockModal(cur)">Trigger Restock</button>
+        </div>
+      </aside>
+    }
+  </div>
+
+  <!-- Restock Modal -->
+  @if (isRestockModalOpen()) {
+    <div class="modal-backdrop" (click)="isRestockModalOpen.set(false)">
+      <div class="modal-card" (click)="$event.stopPropagation()">
+        <div class="modal-header">
+          <h3>Trigger Inventory Restock</h3>
+          <button class="modal-close" (click)="isRestockModalOpen.set(false)">✕</button>
+        </div>
         <div class="modal-body">
-          <div class="summary-box">
-            <div class="sum-row">
-              <span class="sum-lbl">System Ledger Count:</span>
-              <span class="sum-val font-mono">{{ activeReconciliation()?.systemStock }}</span>
-            </div>
-            <div class="sum-row">
-              <span class="sum-lbl">Physical Verified Count:</span>
-              <span class="sum-val font-mono font-bold">{{ activeReconciliation()?.physicalStock }}</span>
-            </div>
-            <div class="sum-row">
-              <span class="sum-lbl">Adjustment Delta:</span>
-              <span class="sum-val font-mono font-bold" [class.text-danger]="(activeReconciliation()?.discrepancyDelta || 0) < 0">
-                {{ (activeReconciliation()?.discrepancyDelta || 0) > 0 ? '+' : '' }}{{ activeReconciliation()?.discrepancyDelta }}
-              </span>
-            </div>
-          </div>
-
-          <div class="form-group mt-4">
-            <label>Adjudication Action</label>
-            <select class="form-control" [ngModel]="reconciliationAction()" (ngModelChange)="reconciliationAction.set($event)">
-              <option value="APPROVE_ADJUSTMENT">Approve Adjustment — Post Delta to Stock Ledger</option>
-              <option value="REJECT_DISCREPANCY">Reject Discrepancy — Retain Current System Stock</option>
-            </select>
-          </div>
-
+          <p>Product: <strong>{{ selectedItem()?.productName }} ({{ selectedItem()?.variant }})</strong></p>
           <div class="form-group mt-3">
-            <label>Audit Justification Notes *</label>
-            <textarea
-              class="form-control"
-              rows="3"
-              placeholder="Provide reason and physical inspection details for cryptographic audit trail..."
-              [ngModel]="reconciliationNotes()"
-              (ngModelChange)="reconciliationNotes.set($event)">
-            </textarea>
+            <label>Replenishment Quantity (Units)</label>
+            <input type="number" [(ngModel)]="restockQuantity" class="form-input" min="1" />
           </div>
-
-          <div class="modal-footer mt-4">
-            <button type="button" class="admin-btn btn-secondary" (click)="closeResolveDialog()">Cancel</button>
-            <button
-              type="button"
-              class="admin-btn btn-primary"
-              [disabled]="isSubmitting() || !reconciliationNotes().trim()"
-              (click)="submitReconciliationResolution()">
-              @if (isSubmitting()) { Processing... } @else { Commit Resolution }
-            </button>
+          <div class="form-group mt-3">
+            <label>Target Merchant / Distribution Center</label>
+            <input type="text" [value]="selectedItem()?.merchant" disabled class="form-input disabled" />
           </div>
+        </div>
+        <div class="modal-footer">
+          <button class="btn btn-secondary" (click)="isRestockModalOpen.set(false)">Cancel</button>
+          <button class="btn btn-primary" (click)="confirmRestock()">Submit Restock Order</button>
         </div>
       </div>
     </div>

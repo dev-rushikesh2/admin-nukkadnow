@@ -1,24 +1,24 @@
-<div class="users-page-container">
+<div class="users-page-container animate-fade-in">
   <!-- Toast Notification -->
   @if (toastMessage()) {
-    <aside class="admin-toast" role="alert">
+    <aside class="admin-toast animate-slide-up" role="alert">
       <span>{{ toastMessage() }}</span>
     </aside>
   }
 
-  <!-- Header -->
+  <!-- Header with Live Actions -->
   <header class="page-header">
     <div class="header-titles">
-      <div class="breadcrumb-row">Console / Access Control / Administrative Staff</div>
+      <div class="breadcrumb-row">Platform / Admin & Staff</div>
       <h1 class="page-title">Admin & Staff Management</h1>
       <p class="page-subtitle">
-        Centralized governance of platform administrators and city staff with strict geographic micro-market scoping and Root Admin protection.
+        Centralized governance of platform administrators, role delegations, and municipal micro-market jurisdictions with Root Admin protection.
       </p>
     </div>
 
     <div class="header-actions">
-      <button type="button" class="admin-btn btn-secondary" (click)="loadUsers()">
-        ↻ Refresh
+      <button type="button" class="admin-btn btn-secondary" (click)="loadUsers()" [disabled]="isLoading()">
+        <span [class.spin]="isLoading()">↻</span> Refresh
       </button>
       @if (canProvisionUsers()) {
         <button type="button" class="admin-btn btn-primary" (click)="openCreateModal()">
@@ -28,41 +28,105 @@
     </div>
   </header>
 
-  <!-- 4 Metrics Cards -->
+  <!-- 6 High-Density Summary Stat Cards -->
   <section class="metrics-grid" aria-label="Staffing Summary Metrics">
-    <div class="metric-card emerald-accent">
-      <span class="metric-label">Active Operators</span>
-      <strong class="metric-val">{{ activeCount() }}</strong>
-      <span class="metric-sub">Operating across India</span>
+    <div class="metric-card slate-card">
+      <div class="metric-card-header">
+        <span class="metric-label">Total Platform Staff</span>
+        <span class="metric-icon">👥</span>
+      </div>
+      <strong class="metric-val font-mono">{{ users().length }}</strong>
+      <span class="metric-sub">Registered platform operators</span>
     </div>
 
     <div class="metric-card blue-accent">
-      <span class="metric-label">Root & Super Admins</span>
-      <strong class="metric-val">{{ superAdminCount() }}</strong>
+      <div class="metric-card-header">
+        <span class="metric-label">Root & Super Admins</span>
+        <span class="metric-icon">👑</span>
+      </div>
+      <strong class="metric-val font-mono">{{ superAdminCount() }}</strong>
       <span class="metric-sub">Central platform command</span>
     </div>
 
     <div class="metric-card amber-accent">
-      <span class="metric-label">City Operations Managers</span>
-      <strong class="metric-val">{{ cityManagerCount() }}</strong>
-      <span class="metric-sub">Assigned city scopes</span>
+      <div class="metric-card-header">
+        <span class="metric-label">City Operations</span>
+        <span class="metric-icon">🏙️</span>
+      </div>
+      <strong class="metric-val font-mono">{{ cityManagerCount() }}</strong>
+      <span class="metric-sub">Assigned territory coordinators</span>
     </div>
 
     <div class="metric-card purple-accent">
-      <span class="metric-label">Operational Staff</span>
-      <strong class="metric-val">{{ staffCount() }}</strong>
-      <span class="metric-sub">Verification & Support queues</span>
+      <div class="metric-card-header">
+        <span class="metric-label">Verification Staff</span>
+        <span class="metric-icon">🛡️</span>
+      </div>
+      <strong class="metric-val font-mono">{{ verificationStaffCount() }}</strong>
+      <span class="metric-sub">KYC compliance desk</span>
+    </div>
+
+    <div class="metric-card rose-accent">
+      <div class="metric-card-header">
+        <span class="metric-label">Support & Helpdesk</span>
+        <span class="metric-icon">🎧</span>
+      </div>
+      <strong class="metric-val font-mono">{{ supportStaffCount() }}</strong>
+      <span class="metric-sub">Consumer & merchant tickets</span>
+    </div>
+
+    <div class="metric-card emerald-accent">
+      <div class="metric-card-header">
+        <span class="metric-label">Active Operators</span>
+        <span class="metric-icon">✅</span>
+      </div>
+      <strong class="metric-val font-mono">{{ activeCount() }}</strong>
+      <span class="metric-sub text-success font-semibold">{{ activePercentage() }} Active Status</span>
     </div>
   </section>
 
-  <!-- Main Content Card with Filters and Users Table -->
+  <!-- Main Content Card with Status Tabs & Table -->
   <section class="section-card">
+    <!-- Status Tabs Bar -->
+    <div class="status-tabs-bar">
+      <button
+        type="button"
+        class="status-tab"
+        [class.active]="selectedStatusTab() === 'ALL'"
+        (click)="setStatusTab('ALL')">
+        All Staff ({{ users().length }})
+      </button>
+      <button
+        type="button"
+        class="status-tab"
+        [class.active]="selectedStatusTab() === 'ACTIVE'"
+        (click)="setStatusTab('ACTIVE')">
+        Active ({{ activeCount() }})
+      </button>
+      <button
+        type="button"
+        class="status-tab"
+        [class.active]="selectedStatusTab() === 'SUSPENDED'"
+        (click)="setStatusTab('SUSPENDED')">
+        Suspended ({{ suspendedCount() }})
+      </button>
+      <button
+        type="button"
+        class="status-tab"
+        [class.active]="selectedStatusTab() === 'MFA_ACTIVE'"
+        (click)="setStatusTab('MFA_ACTIVE')">
+        MFA Active ({{ mfaCount() }})
+      </button>
+    </div>
+
+    <!-- Filter & Search Toolbar -->
     <div class="filters-toolbar">
       <div class="search-wrap">
+        <span class="search-icon">🔍</span>
         <input 
           type="text" 
           class="admin-search-input" 
-          placeholder="Search by operator name, email, or phone..." 
+          placeholder="Search by operator name, email, phone or role..." 
           [ngModel]="searchQuery()" 
           (ngModelChange)="searchQuery.set($event)" />
       </div>
@@ -99,10 +163,20 @@
       </div>
     </div>
 
+    <!-- Data Table & States -->
     @if (isLoading()) {
       <div class="loading-state">
         <div class="spinner"></div>
-        <span>Loading administrative users...</span>
+        <span>Synchronizing platform operator registry...</span>
+      </div>
+    } @else if (filteredUsers().length === 0) {
+      <div class="empty-state-card">
+        <span class="empty-icon">👥</span>
+        <h4>No operators found matching your criteria</h4>
+        <p>Try resetting filters or searching with a different keyword.</p>
+        <button type="button" class="admin-btn btn-secondary btn-sm" (click)="searchQuery.set(''); selectedRoleFilter.set('ALL'); selectedCityFilter.set('ALL'); setStatusTab('ALL')">
+          Reset Filters
+        </button>
       </div>
     } @else {
       <div class="table-container">
@@ -111,24 +185,29 @@
             <tr>
               <th>Operator Details</th>
               <th>Administrative Role</th>
-              <th>Geographic Assignment</th>
-              <th>Security Policy</th>
+              <th>Geographic Jurisdiction</th>
+              <th>Security / MFA</th>
               <th>Account State</th>
-              <th>Actions</th>
+              <th class="text-right">Actions</th>
             </tr>
           </thead>
           <tbody>
             @for (user of filteredUsers(); track user.id) {
               <tr class="user-row">
                 <td>
-                  <div class="user-identity">
-                    <div class="user-name-row">
-                      <strong class="user-name">{{ user.name }}</strong>
-                      @if (user.isRootProtected) {
-                        <span class="root-protected-badge" title="Protected Account: Ultimate Authority">🛡️ Root Protected</span>
-                      }
+                  <div class="user-identity-cell">
+                    <div class="avatar-circle" [ngClass]="getRoleBadgeClass(user.roleCode)">
+                      {{ getInitials(user.name) }}
                     </div>
-                    <span class="user-contact">{{ user.email }} • {{ user.phone }}</span>
+                    <div class="user-info-text">
+                      <div class="user-name-row">
+                        <strong class="user-name">{{ user.name }}</strong>
+                        @if (user.isRootProtected) {
+                          <span class="root-protected-badge" title="Protected Account: Root Admin authority">🛡️ Root Protected</span>
+                        }
+                      </div>
+                      <span class="user-contact">{{ user.email }} • {{ user.phone }}</span>
+                    </div>
                   </div>
                 </td>
                 <td>
@@ -168,11 +247,14 @@
                   </div>
                 </td>
                 <td>
-                  <span class="status-pill" [class.active]="user.status === 'ACTIVE'" [class.suspended]="user.status === 'SUSPENDED'">
+                  <span
+                    class="status-pill"
+                    [class.active]="user.status === 'ACTIVE'"
+                    [class.suspended]="user.status === 'SUSPENDED'">
                     {{ user.status }}
                   </span>
                 </td>
-                <td>
+                <td class="text-right">
                   <div class="user-row-actions">
                     <!-- Suspend / Activate Button (Protected for Root Admin) -->
                     @if (user.isRootProtected) {
@@ -208,133 +290,290 @@
     }
   </section>
 
-  <!-- Modal: Provision New Admin / Staff Member -->
+  <!-- Modal: Provision New Admin / Staff Member Wizard (Screens #4 & Create User) -->
   @if (isCreateModalOpen()) {
     <div class="modal-backdrop" (click)="closeCreateModal()">
-      <div class="modal-container" (click)="$event.stopPropagation()">
+      <div class="modal-container wizard-container" (click)="$event.stopPropagation()">
         <header class="modal-header">
           <div>
-            <h3 class="modal-title">+ Provision Admin / Staff Member</h3>
-            <p class="modal-subtitle">Provision an authorized platform operator with dynamic role and city assignment.</p>
+            <h3 class="modal-title">+ Provision Admin & Staff Member</h3>
+            <p class="modal-subtitle">Authorize platform operator with zero-trust credentials and territorial micro-market scoping.</p>
           </div>
           <button type="button" class="btn-close-modal" (click)="closeCreateModal()">×</button>
         </header>
 
-        <div class="modal-body">
-          <div class="form-grid">
-            <div class="form-group">
-              <label class="form-label">Full Name*</label>
-              <input 
-                type="text" 
-                class="form-input" 
-                placeholder="e.g. Ramesh Deshmukh" 
-                [ngModel]="newName()" 
-                (ngModelChange)="newName.set($event)" />
+        <div class="wizard-split-body">
+          <!-- Left Column: Multi-Step Form (60%) -->
+          <div class="wizard-form-pane">
+            <!-- Step Navigation Tabs -->
+            <div class="wizard-steps-nav">
+              <button
+                type="button"
+                class="step-nav-btn"
+                [class.active]="createStep() === 1"
+                (click)="setCreateStep(1)">
+                <span class="step-num">1</span> Basic Details
+              </button>
+              <button
+                type="button"
+                class="step-nav-btn"
+                [class.active]="createStep() === 2"
+                (click)="setCreateStep(2)">
+                <span class="step-num">2</span> Role Tier
+              </button>
+              <button
+                type="button"
+                class="step-nav-btn"
+                [class.active]="createStep() === 3"
+                (click)="setCreateStep(3)">
+                <span class="step-num">3</span> Geo Scope
+              </button>
+              <button
+                type="button"
+                class="step-nav-btn"
+                [class.active]="createStep() === 4"
+                (click)="setCreateStep(4)">
+                <span class="step-num">4</span> Security
+              </button>
             </div>
 
-            <div class="form-group">
-              <label class="form-label">Work Email*</label>
-              <input 
-                type="email" 
-                class="form-input" 
-                placeholder="ramesh.deshmukh@nukkadnow.in" 
-                [ngModel]="newEmail()" 
-                (ngModelChange)="newEmail.set($event)" />
-            </div>
+            <!-- Step 1: Basic Identity -->
+            @if (createStep() === 1) {
+              <div class="step-content animate-fade-in">
+                <div class="form-group">
+                  <label class="form-label" for="newOperatorName">Full Legal Name*</label>
+                  <input 
+                    id="newOperatorName"
+                    type="text" 
+                    class="form-input" 
+                    placeholder="e.g. Ramesh Deshmukh" 
+                    [ngModel]="newName()" 
+                    (ngModelChange)="newName.set($event)" />
+                  <span class="form-hint">Used for immutable audit logging on all operator actions.</span>
+                </div>
 
-            <div class="form-group">
-              <label class="form-label">Mobile Phone Number*</label>
-              <input 
-                type="tel" 
-                class="form-input" 
-                placeholder="+91 98220 12345" 
-                [ngModel]="newPhone()" 
-                (ngModelChange)="newPhone.set($event)" />
-            </div>
+                <div class="form-group mt-2">
+                  <label class="form-label" for="newOperatorEmail">Work Email Address*</label>
+                  <input 
+                    id="newOperatorEmail"
+                    type="email" 
+                    class="form-input" 
+                    placeholder="ramesh.deshmukh@nukkadnow.in" 
+                    [ngModel]="newEmail()" 
+                    (ngModelChange)="newEmail.set($event)" />
+                  <span class="form-hint">Official organization email required for MFA and session verification.</span>
+                </div>
 
-            <div class="form-group">
-              <label class="form-label">Administrative Role Tier*</label>
-              <select 
-                class="form-input" 
-                [ngModel]="newRoleCode()" 
-                (ngModelChange)="newRoleCode.set($event)">
-                @for (role of allowedRolesForCaller(); track role.id) {
-                  <option [value]="role.code">{{ role.title }} (Level {{ role.hierarchyLevel }})</option>
+                <div class="form-group mt-2">
+                  <label class="form-label" for="newOperatorPhone">Official Mobile Phone Number*</label>
+                  <input 
+                    id="newOperatorPhone"
+                    type="tel" 
+                    class="form-input" 
+                    placeholder="+91 98220 12345" 
+                    [ngModel]="newPhone()" 
+                    (ngModelChange)="newPhone.set($event)" />
+                  <span class="form-hint">Primary number for SMS OTP delivery and step-up authorization.</span>
+                </div>
+
+                <div class="step-actions mt-3">
+                  <button type="button" class="admin-btn btn-primary" (click)="setCreateStep(2)">
+                    Next: Role Tier →
+                  </button>
+                </div>
+              </div>
+            }
+
+            <!-- Step 2: Role Tier -->
+            @if (createStep() === 2) {
+              <div class="step-content animate-fade-in">
+                <label class="form-label">Select Administrative Role Tier*</label>
+                <div class="role-cards-grid">
+                  @for (role of allowedRolesForCaller(); track role.id) {
+                    <div
+                      class="role-select-card"
+                      [class.selected]="newRoleCode() === role.code"
+                      (click)="newRoleCode.set(role.code)">
+                      <div class="role-card-top">
+                        <strong class="role-card-title">{{ role.title }}</strong>
+                        <span class="role-badge" [ngClass]="getRoleBadgeClass(role.code)">Tier {{ role.hierarchyLevel }}</span>
+                      </div>
+                      <p class="role-card-desc">{{ role.description }}</p>
+                    </div>
+                  }
+                </div>
+
+                <div class="step-actions mt-3">
+                  <button type="button" class="admin-btn btn-secondary" (click)="setCreateStep(1)">
+                    ← Back
+                  </button>
+                  <button type="button" class="admin-btn btn-primary" (click)="setCreateStep(3)">
+                    Next: Geo Scope →
+                  </button>
+                </div>
+              </div>
+            }
+
+            <!-- Step 3: Geographic Scope -->
+            @if (createStep() === 3) {
+              <div class="step-content animate-fade-in">
+                @if (newRoleCode() === 'SUPER_ADMIN') {
+                  <div class="global-scope-notice">
+                    <span class="notice-icon">🌐</span>
+                    <div>
+                      <strong>Unrestricted Global Scope</strong>
+                      <p>Super Admins possess non-isolated administrative visibility across all municipal regions in India.</p>
+                    </div>
+                  </div>
+                } @else {
+                  <div class="form-group">
+                    <label class="form-label">Designated Municipal City*</label>
+                    <select 
+                      class="form-input" 
+                      [disabled]="sessionService.isCityManager()"
+                      [ngModel]="selectedCityId()" 
+                      (ngModelChange)="onCitySelectChange($event)">
+                      @for (city of cities(); track city.id) {
+                        <option [value]="city.id">{{ city.name }} ({{ city.district }}, {{ city.state }})</option>
+                      }
+                    </select>
+                    @if (sessionService.isCityManager()) {
+                      <span class="form-hint">Locked to your designated municipal operations jurisdiction.</span>
+                    }
+                  </div>
+
+                  <div class="localities-selector-box mt-2">
+                    <label class="form-label">Assigned Micro-Market Localities:</label>
+                    <div class="localities-pill-grid">
+                      @for (loc of activeSelectedCity()?.localities || []; track loc) {
+                        <button 
+                          type="button" 
+                          class="loc-select-chip" 
+                          [class.selected]="selectedLocalities().includes(loc)"
+                          (click)="toggleLocality(loc)">
+                          <span>{{ selectedLocalities().includes(loc) ? '✓' : '+' }}</span>
+                          <span>{{ loc }}</span>
+                        </button>
+                      }
+                    </div>
+                  </div>
                 }
-              </select>
-              <span class="form-hint">Delegated provisioning constrained to your hierarchical authority.</span>
-            </div>
 
-            <div class="form-group">
-              <label class="form-label">Initial Security Password*</label>
-              <input 
-                type="text" 
-                class="form-input font-mono" 
-                placeholder="Initial security password" 
-                [ngModel]="newPassword()" 
-                (ngModelChange)="newPassword.set($event)" />
-              <span class="form-hint">Unique password used by the operator for authenticated console sign-in.</span>
-            </div>
+                <div class="step-actions mt-3">
+                  <button type="button" class="admin-btn btn-secondary" (click)="setCreateStep(2)">
+                    ← Back
+                  </button>
+                  <button type="button" class="admin-btn btn-primary" (click)="setCreateStep(4)">
+                    Next: Security Credentials →
+                  </button>
+                </div>
+              </div>
+            }
+
+            <!-- Step 4: Security Credentials -->
+            @if (createStep() === 4) {
+              <div class="step-content animate-fade-in">
+                <div class="form-group">
+                  <div class="pwd-label-row">
+                    <label class="form-label">Initial Security Password*</label>
+                    <button type="button" class="btn-text-action" (click)="generateRandomPassword()">
+                      ⚡ Generate Secure Password
+                    </button>
+                  </div>
+                  <input 
+                    type="text" 
+                    class="form-input font-mono" 
+                    [ngModel]="newPassword()" 
+                    (ngModelChange)="newPassword.set($event)" />
+                  <span class="form-hint">Operator must change password upon first authenticated console sign-in.</span>
+                </div>
+
+                <div class="checkbox-row mt-3">
+                  <input 
+                    type="checkbox" 
+                    id="requireMfaCheck" 
+                    [ngModel]="requireMfaOnLogin()" 
+                    (ngModelChange)="requireMfaOnLogin.set($event)" />
+                  <label for="requireMfaCheck">
+                    <strong>Enforce Mandatory 2FA / TOTP Setup</strong>
+                    <span class="check-hint">Requires authenticator app registration before granting console access.</span>
+                  </label>
+                </div>
+
+                <div class="step-actions mt-3">
+                  <button type="button" class="admin-btn btn-secondary" (click)="setCreateStep(3)">
+                    ← Back
+                  </button>
+                  <button 
+                    type="button" 
+                    class="admin-btn btn-primary" 
+                    [disabled]="isSubmitting()" 
+                    (click)="submitProvisionUser()">
+                    {{ isSubmitting() ? 'Provisioning Operator...' : 'Confirm & Provision Operator' }}
+                  </button>
+                </div>
+              </div>
+            }
           </div>
 
-          <!-- Geographic Assignment Section (Shown for City Manager or Staff) -->
-          @if (newRoleCode() === 'CITY_OPERATIONS_MANAGER' || newRoleCode() === 'VERIFICATION_STAFF' || newRoleCode() === 'SUPPORT_STAFF') {
-            <div class="geo-assignment-section">
-              <div class="geo-sec-head">
-                <strong class="geo-sec-title">📍 Geographic Scope & City Assignment</strong>
-                <span class="geo-sec-hint">
-                  The administrator will only access data within their assigned city and localities.
+          <!-- Right Column: Live Operator Credential Preview Card (40%) -->
+          <div class="wizard-preview-pane">
+            <div class="operator-preview-card">
+              <div class="preview-badge-header">
+                <span class="preview-brand-tag">NukkadNow Security</span>
+                <span class="preview-zero-trust">Zero-Trust Verified</span>
+              </div>
+
+              <div class="preview-avatar-section">
+                <div class="preview-avatar-circle" [ngClass]="getRoleBadgeClass(newRoleCode())">
+                  {{ getInitials(newName()) }}
+                </div>
+                <div class="preview-name-group">
+                  <h4 class="preview-name">{{ newName() || 'Operator Full Name' }}</h4>
+                  <span class="preview-email">{{ newEmail() || 'operator@nukkadnow.in' }}</span>
+                </div>
+              </div>
+
+              <div class="preview-meta-list">
+                <div class="preview-meta-row">
+                  <span class="meta-label">Role Tier:</span>
+                  <span class="role-badge" [ngClass]="getRoleBadgeClass(newRoleCode())">
+                    {{ newRoleCode() }}
+                  </span>
+                </div>
+
+                <div class="preview-meta-row">
+                  <span class="meta-label">Municipal Scope:</span>
+                  <span class="meta-val">
+                    {{ newRoleCode() === 'SUPER_ADMIN' ? '🌐 Global (All Cities)' : (activeSelectedCity()?.name || 'Pune') }}
+                  </span>
+                </div>
+
+                <div class="preview-meta-row">
+                  <span class="meta-label">Localities:</span>
+                  <span class="meta-val">
+                    {{ newRoleCode() === 'SUPER_ADMIN' ? 'All Territories' : (selectedLocalities().length + ' Micro-markets') }}
+                  </span>
+                </div>
+
+                <div class="preview-meta-row">
+                  <span class="meta-label">MFA Posture:</span>
+                  <span class="text-success font-semibold">Mandatory 2FA Required</span>
+                </div>
+              </div>
+
+              <div class="preview-card-footer">
+                <span class="preview-disclaimer">
+                  🔒 Operator assignment is recorded in the immutable administrative audit trail.
                 </span>
               </div>
-
-              <div class="form-grid">
-                <div class="form-group">
-                  <label class="form-label">Assigned City*</label>
-                  <select 
-                    class="form-input" 
-                    [disabled]="sessionService.isCityManager()"
-                    [ngModel]="selectedCityId()" 
-                    (ngModelChange)="onCitySelectChange($event)">
-                    @for (city of cities(); track city.id) {
-                      <option [value]="city.id">{{ city.name }} ({{ city.district }}, {{ city.state }})</option>
-                    }
-                  </select>
-                  @if (sessionService.isCityManager()) {
-                    <span class="form-hint">Locked to your designated municipal operations jurisdiction.</span>
-                  }
-                </div>
-              </div>
-
-              <!-- Localities Micro-market Chips -->
-              <div class="localities-selector-box">
-                <label class="form-label">Micro-Market Localities Coverage:</label>
-                <div class="localities-pill-grid">
-                  @for (loc of activeSelectedCity()?.localities || []; track loc) {
-                    <button 
-                      type="button" 
-                      class="loc-select-chip" 
-                      [class.selected]="selectedLocalities().includes(loc)"
-                      (click)="toggleLocality(loc)">
-                      <span>{{ selectedLocalities().includes(loc) ? '✓' : '+' }}</span>
-                      <span>{{ loc }}</span>
-                    </button>
-                  }
-                </div>
-              </div>
             </div>
-          }
+          </div>
         </div>
 
         <footer class="modal-footer">
           <button type="button" class="admin-btn btn-secondary" (click)="closeCreateModal()">
             Cancel
-          </button>
-          <button 
-            type="button" 
-            class="admin-btn btn-primary" 
-            [disabled]="isSubmitting()" 
-            (click)="submitProvisionUser()">
-            {{ isSubmitting() ? 'Provisioning Account...' : 'Provision Administrator' }}
           </button>
         </footer>
       </div>
@@ -355,8 +594,9 @@
 
         <div class="modal-body">
           <div class="form-group">
-            <label class="form-label">Target City</label>
+            <label class="form-label" for="editCitySelect">Target Municipal City</label>
             <select 
+              id="editCitySelect"
               class="form-input" 
               [ngModel]="editCityId()" 
               (ngModelChange)="onEditCityChange($event)">

@@ -1,230 +1,387 @@
-<div class="settings-container">
-  <admin-page-header
-    title="Platform Governance & Security Settings"
-    subtitle="Emergency circuit breaker controls, inactivity session locks, password policies, and financial approval thresholds."
-    breadcrumb="Console / Platform Governance / Platform Settings">
-    <div actions class="header-actions">
+<div class="settings-dashboard-container">
+  <!-- Page Header -->
+  <header class="page-header">
+    <div class="header-left">
+      <div class="breadcrumb">
+        <a routerLink="/overview">Home</a>
+        <span class="sep">/</span>
+        <span class="current">Platform Settings</span>
+      </div>
+      <h1 class="page-title">Platform Settings & Governance</h1>
+      <p class="page-subtitle">Global configuration, multi-tenant parameters, maintenance controls, security thresholds, and API keys</p>
+    </div>
+    <div class="header-actions">
       @if (isSavedToast()) {
-        <span class="saved-indicator">✓ Settings Saved & Logged</span>
+        <span class="saved-indicator">✓ Settings Saved & Cryptographically Logged</span>
       }
-      <button class="admin-btn btn-secondary btn-sm" (click)="refresh()">
-        ↻ Reset to Current
+      <button class="btn btn-secondary" (click)="refresh()">
+        ↻ Reset Defaults
       </button>
-      <button class="admin-btn btn-primary btn-sm" (click)="openSaveDialog()">
-        💾 Save Governance Settings
+      <button class="btn btn-primary" (click)="openSaveDialog()">
+        💾 Save Changes
       </button>
     </div>
-  </admin-page-header>
+  </header>
 
-  <div class="settings-sections-grid">
-    <!-- Section 1: Platform Maintenance Mode Switch -->
-    <div class="settings-card" [class.danger-highlight]="maintenanceMode">
-      <div class="card-header">
-        <div class="title-area">
-          <span class="card-icon">🚨</span>
-          <div>
-            <h3>Emergency Platform Maintenance Mode</h3>
-            <p>Suspends storefront discovery and checkout while leaving active order pickups accessible</p>
+  <!-- Sub-Navigation Tabs -->
+  <nav class="sub-nav-tabs">
+    <button class="sub-nav-item" [class.active]="activeTab() === 'GENERAL'" (click)="setTab('GENERAL')">
+      General & Regional
+    </button>
+    <button class="sub-nav-item" [class.active]="activeTab() === 'SECURITY'" (click)="setTab('SECURITY')">
+      Security & Session
+    </button>
+    <button class="sub-nav-item" [class.active]="activeTab() === 'FINANCIAL'" (click)="setTab('FINANCIAL')">
+      Financial Thresholds
+    </button>
+    <button class="sub-nav-item" [class.active]="activeTab() === 'DISPATCH'" (click)="setTab('DISPATCH')">
+      Order & Dispatch Rules
+    </button>
+    <button class="sub-nav-item" [class.active]="activeTab() === 'INTEGRATIONS'" (click)="setTab('INTEGRATIONS')">
+      Third-Party API Keys
+    </button>
+  </nav>
+
+  <!-- 4 Quick Status KPI Cards -->
+  <section class="kpi-grid">
+    <div class="kpi-card">
+      <div class="kpi-header">
+        <span class="kpi-icon kpi-green">⚡</span>
+        <span class="kpi-badge badge-green">5 Cities Live</span>
+      </div>
+      <div class="kpi-value text-green">100% Operational</div>
+      <div class="kpi-label">Platform Core Health</div>
+    </div>
+
+    <div class="kpi-card" [class.kpi-alert]="maintenanceMode">
+      <div class="kpi-header">
+        <span class="kpi-icon" [class.kpi-red]="maintenanceMode" [class.kpi-teal]="!maintenanceMode">🚨</span>
+        <span class="kpi-badge" [class.badge-red]="maintenanceMode" [class.badge-blue]="!maintenanceMode">
+          {{ maintenanceMode ? 'LOCKED' : 'NORMAL' }}
+        </span>
+      </div>
+      <div class="kpi-value" [class.text-red]="maintenanceMode">
+        {{ maintenanceMode ? 'Circuit Breaker On' : 'Storefront Live' }}
+      </div>
+      <div class="kpi-label">Maintenance Mode</div>
+    </div>
+
+    <div class="kpi-card">
+      <div class="kpi-header">
+        <span class="kpi-icon kpi-purple">🔒</span>
+        <span class="kpi-badge badge-purple">Zero Trust</span>
+      </div>
+      <div class="kpi-value">Strict (Enforced)</div>
+      <div class="kpi-label">Two-Factor Auth (MFA)</div>
+    </div>
+
+    <div class="kpi-card">
+      <div class="kpi-header">
+        <span class="kpi-icon kpi-orange">🔌</span>
+        <span class="kpi-badge badge-orange">4 Connected</span>
+      </div>
+      <div class="kpi-value">Production Live</div>
+      <div class="kpi-label">Integration Gateways</div>
+    </div>
+  </section>
+
+  <!-- Main Settings Form Grid -->
+  <div class="settings-sections-container">
+    <!-- Section 1: Emergency Platform Maintenance Mode -->
+    @if (activeTab() === 'GENERAL' || activeTab() === 'ALL') {
+      <div class="settings-card" [class.circuit-breaker-active]="maintenanceMode">
+        <div class="card-head">
+          <div class="head-title">
+            <span class="sec-icon">🚨</span>
+            <div>
+              <h3>Emergency Platform Maintenance Mode & Circuit Breaker</h3>
+              <p>Suspends storefront consumer discovery and new checkouts while leaving active order pickups accessible</p>
+            </div>
+          </div>
+          <button
+            type="button"
+            class="circuit-toggle-btn"
+            [class.active-danger]="maintenanceMode"
+            (click)="maintenanceMode = !maintenanceMode">
+            {{ maintenanceMode ? 'CIRCUIT TRIPPED (SYSTEM LOCKED)' : 'PLATFORM LIVE (NORMAL)' }}
+          </button>
+        </div>
+
+        <div class="card-body">
+          <div class="form-group">
+            <label class="form-label">User-Facing Maintenance Announcement Banner:</label>
+            <textarea
+              class="form-textarea"
+              rows="2"
+              placeholder="Enter custom maintenance banner text displayed to consumers and merchants..."
+              [(ngModel)]="maintenanceBanner">
+            </textarea>
+            <span class="form-hint">Displayed prominently across consumer mobile apps, merchant POS, and web banners.</span>
           </div>
         </div>
-        <button
-          type="button"
-          class="toggle-switch-btn"
-          [class.on]="maintenanceMode"
-          (click)="maintenanceMode = !maintenanceMode">
-          {{ maintenanceMode ? 'ACTIVE (SYSTEM LOCKED)' : 'NORMAL (PLATFORM LIVE)' }}
-        </button>
       </div>
-
-      <div class="form-group">
-        <label class="form-label">User-Facing Announcement Banner:</label>
-        <textarea
-          class="admin-input banner-textarea"
-          rows="2"
-          placeholder="Enter custom maintenance banner text displayed to consumers and merchants..."
-          [(ngModel)]="maintenanceBanner">
-        </textarea>
-        <span class="field-hint">Displayed prominently across consumer app, merchant POS, and website headers.</span>
-      </div>
-    </div>
+    }
 
     <!-- Section 2: Security & Session Policies -->
-    <div class="settings-card">
-      <div class="card-header">
-        <div class="title-area">
-          <span class="card-icon">🔒</span>
-          <div>
-            <h3>Session Inactivity & Authentication Policies</h3>
-            <p>Mandatory security limits across all administrative hierarchy levels</p>
+    @if (activeTab() === 'SECURITY' || activeTab() === 'GENERAL' || activeTab() === 'ALL') {
+      <div class="settings-card">
+        <div class="card-head">
+          <div class="head-title">
+            <span class="sec-icon">🔒</span>
+            <div>
+              <h3>Session Inactivity & Authentication Security Policies</h3>
+              <p>Mandatory security limits across all administrative and operator hierarchy levels</p>
+            </div>
+          </div>
+        </div>
+
+        <div class="card-body">
+          <div class="form-grid-3">
+            <div class="form-group">
+              <label class="form-label">Idle Inactivity Lock Timeout</label>
+              <div class="input-unit-group">
+                <input
+                  type="number"
+                  class="form-input"
+                  min="5"
+                  max="120"
+                  [(ngModel)]="inactivityLockMinutes"
+                />
+                <span class="unit-tag">minutes</span>
+              </div>
+              <span class="form-hint">Admin UI automatically locks screen after inactivity.</span>
+            </div>
+
+            <div class="form-group">
+              <label class="form-label">Minimum Password Length</label>
+              <div class="input-unit-group">
+                <input
+                  type="number"
+                  class="form-input"
+                  min="8"
+                  max="32"
+                  [(ngModel)]="passwordMinLength"
+                />
+                <span class="unit-tag">chars</span>
+              </div>
+              <span class="form-hint">Enforced on all staff account passwords.</span>
+            </div>
+
+            <div class="form-group">
+              <label class="form-label">Two-Factor Authentication (MFA)</label>
+              <div class="checkbox-toggle-row">
+                <input
+                  type="checkbox"
+                  id="mfaCheckbox"
+                  [(ngModel)]="enforceMfa"
+                  class="toggle-checkbox"
+                />
+                <label for="mfaCheckbox" class="checkbox-label">Mandatory TOTP for Privileged Roles</label>
+              </div>
+              <span class="form-hint">Root Admin and City Managers require authenticator app OTP.</span>
+            </div>
           </div>
         </div>
       </div>
+    }
 
-      <div class="settings-fields-grid">
-        <div class="form-group">
-          <div class="label-with-val">
-            <label class="form-label">Admin Screen Inactivity Lockout:</label>
-            <span class="val-badge font-mono">{{ inactivityLockMinutes }} minutes</span>
-          </div>
-          <input
-            type="range"
-            class="range-slider"
-            min="5"
-            max="60"
-            step="5"
-            [(ngModel)]="inactivityLockMinutes">
-          <span class="field-hint">Auto-locks operator session with PIN/password challenge upon idle threshold.</span>
-        </div>
-
-        <div class="form-group checkbox-row">
-          <label class="toggle-checkbox-label">
-            <input type="checkbox" [(ngModel)]="enforceMfa">
-            <span class="toggle-text">
-              <strong>Enforce Step-Up MFA for High-Privilege Interventions</strong>
-              <small>Requires Time-Based OTP (TOTP) for pricing caps, refunds > ₹5,000, and cache flushes.</small>
-            </span>
-          </label>
-        </div>
-
-        <div class="form-group">
-          <label class="form-label">Minimum Admin Password Length:</label>
-          <input
-            type="number"
-            class="admin-input"
-            min="8"
-            max="32"
-            [(ngModel)]="passwordMinLength">
-          <span class="field-hint">Enforces uppercase, lowercase, numbers, and symbols.</span>
-        </div>
-      </div>
-    </div>
-
-    <!-- Section 3: Financial Risk & Refund Ceilings -->
-    <div class="settings-card">
-      <div class="card-header">
-        <div class="title-area">
-          <span class="card-icon">💳</span>
-          <div>
-            <h3>Financial Risk & Approval Thresholds</h3>
-            <p>SLA windows and dual-sign authorization ceilings</p>
+    <!-- Section 3: Financial & Refund Governance Thresholds -->
+    @if (activeTab() === 'FINANCIAL' || activeTab() === 'GENERAL' || activeTab() === 'ALL') {
+      <div class="settings-card">
+        <div class="card-head">
+          <div class="head-title">
+            <span class="sec-icon">⚖️</span>
+            <div>
+              <h3>Financial Dual-Signing & Refund Governance Thresholds</h3>
+              <p>Dual-approval controls and automated financial limits to prevent fiduciary leakage</p>
+            </div>
           </div>
         </div>
-      </div>
 
-      <div class="settings-fields-grid">
-        <div class="form-group">
-          <label class="form-label">Customer Immediate Cancellation Window (Minutes):</label>
-          <input
-            type="number"
-            class="admin-input"
-            min="1"
-            max="15"
-            [(ngModel)]="maxCancellationWindowMins">
-          <span class="field-hint">Period after payment where customer can cancel with 100% instant auto-refund.</span>
-        </div>
+        <div class="card-body">
+          <div class="form-grid-3">
+            <div class="form-group">
+              <label class="form-label">Single-Click Auto-Approve Refund Cap</label>
+              <div class="input-unit-group">
+                <span class="unit-tag">₹</span>
+                <input
+                  type="number"
+                  class="form-input"
+                  min="0"
+                  step="50"
+                  [(ngModel)]="autoApproveRefundThresholdRupees"
+                />
+              </div>
+              <span class="form-hint">Refunds below this amount require single support agent approval.</span>
+            </div>
 
-        <div class="form-group">
-          <label class="form-label">Single-Sign Auto-Approval Refund Limit (₹):</label>
-          <input
-            type="number"
-            class="admin-input"
-            min="100"
-            max="2000"
-            step="50"
-            [(ngModel)]="autoApproveRefundThresholdRupees">
-          <span class="field-hint">Refunds up to this limit can be approved by a single City Operations Manager.</span>
-        </div>
+            <div class="form-group">
+              <label class="form-label">Dual-Signing Threshold for Payouts</label>
+              <div class="input-unit-group">
+                <span class="unit-tag">₹</span>
+                <input
+                  type="number"
+                  class="form-input"
+                  min="1000"
+                  step="500"
+                  [(ngModel)]="dualSignRefundThresholdRupees"
+                />
+              </div>
+              <span class="form-hint">Disbursements above this cap require Root Admin counter-signature.</span>
+            </div>
 
-        <div class="form-group">
-          <label class="form-label">Dual-Sign Escalation Ceiling Threshold (₹):</label>
-          <input
-            type="number"
-            class="admin-input"
-            min="1000"
-            max="20000"
-            step="500"
-            [(ngModel)]="dualSignRefundThresholdRupees">
-          <span class="field-hint">Disputes exceeding this amount strictly require dual-sign approval by Root Admin.</span>
-        </div>
-      </div>
-    </div>
-
-    <!-- Section 4: Compliance & Support Contacts -->
-    <div class="settings-card">
-      <div class="card-header">
-        <div class="title-area">
-          <span class="card-icon">📞</span>
-          <div>
-            <h3>Statutory Grievance & Compliance Hotlines</h3>
-            <p>Official communication channels under Consumer Protection E-Commerce Rules</p>
+            <div class="form-group">
+              <label class="form-label">Customer Order Cancellation Grace Window</label>
+              <div class="input-unit-group">
+                <input
+                  type="number"
+                  class="form-input"
+                  min="1"
+                  max="30"
+                  [(ngModel)]="maxCancellationWindowMins"
+                />
+                <span class="unit-tag">minutes</span>
+              </div>
+              <span class="form-hint">Window before merchant accepts order where customer can cancel with 100% refund.</span>
+            </div>
           </div>
         </div>
       </div>
+    }
 
-      <div class="settings-fields-grid">
-        <div class="form-group">
-          <label class="form-label">Emergency Operational Hotline:</label>
-          <input
-            type="text"
-            class="admin-input"
-            placeholder="+91 712 298 0000"
-            [(ngModel)]="supportHotline">
+    <!-- Section 4: Operational Hotlines & Support Contacts -->
+    @if (activeTab() === 'DISPATCH' || activeTab() === 'GENERAL' || activeTab() === 'ALL') {
+      <div class="settings-card">
+        <div class="card-head">
+          <div class="head-title">
+            <span class="sec-icon">📞</span>
+            <div>
+              <h3>Operational Hotlines & Compliance Contacts</h3>
+              <p>Public-facing contact metadata published on invoices, storefronts, and regulatory filings</p>
+            </div>
+          </div>
         </div>
 
-        <div class="form-group">
-          <label class="form-label">Chief Compliance Officer Email:</label>
-          <input
-            type="email"
-            class="admin-input"
-            placeholder="compliance@nukkadnow.com"
-            [(ngModel)]="complianceEmail">
+        <div class="card-body">
+          <div class="form-grid-2">
+            <div class="form-group">
+              <label class="form-label">Customer & Merchant Support Helpline</label>
+              <input
+                type="text"
+                class="form-input"
+                [(ngModel)]="supportHotline"
+                placeholder="+91 8000-XXXXXX"
+              />
+              <span class="form-hint">Displayed in order receipts and dispute tickets.</span>
+            </div>
+
+            <div class="form-group">
+              <label class="form-label">Statutory Legal & Compliance Email</label>
+              <input
+                type="email"
+                class="form-input"
+                [(ngModel)]="complianceEmail"
+                placeholder="compliance@nukkadnow.in"
+              />
+              <span class="form-hint">Used for official FSSAI / GST audit inquiries.</span>
+            </div>
+          </div>
         </div>
       </div>
-    </div>
+    }
+
+    <!-- Section 5: Third-Party Integration Credentials & API Keys -->
+    @if (activeTab() === 'INTEGRATIONS' || activeTab() === 'ALL') {
+      <div class="settings-card">
+        <div class="card-head">
+          <div class="head-title">
+            <span class="sec-icon">🔌</span>
+            <div>
+              <h3>Third-Party API Keys & External Services</h3>
+              <p>Masked credentials for production payment gateways, maps geocoding, and SMS OTP dispatch</p>
+            </div>
+          </div>
+        </div>
+
+        <div class="card-body">
+          <div class="form-grid-2">
+            <div class="form-group">
+              <label class="form-label">Razorpay Live Key ID</label>
+              <div class="input-unit-group">
+                <input type="password" class="form-input" [value]="razorpayKey" readonly />
+                <span class="unit-tag">Verified</span>
+              </div>
+            </div>
+
+            <div class="form-group">
+              <label class="form-label">Google Maps Platform Geocoding Key</label>
+              <div class="input-unit-group">
+                <input type="password" class="form-input" [value]="googleMapsKey" readonly />
+                <span class="unit-tag">Active</span>
+              </div>
+            </div>
+
+            <div class="form-group">
+              <label class="form-label">MSG91 Transactional SMS DLT Sender ID</label>
+              <div class="input-unit-group">
+                <input type="text" class="form-input" [value]="msg91SenderId" readonly />
+                <span class="unit-tag">Approved</span>
+              </div>
+            </div>
+
+            <div class="form-group">
+              <label class="form-label">Firebase Cloud Messaging (FCM) Project ID</label>
+              <div class="input-unit-group">
+                <input type="text" class="form-input" [value]="fcmProject" readonly />
+                <span class="unit-tag">Connected</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    }
   </div>
 
-  <!-- Mandatory Audit Reason Modal -->
+  <!-- Save Confirmation Modal -->
   @if (showSaveModal()) {
     <div class="modal-backdrop" (click)="closeSaveDialog()">
-      <div class="modal-dialog" (click)="$event.stopPropagation()">
+      <div class="modal-card" (click)="$event.stopPropagation()">
         <div class="modal-header">
-          <h3>Commit Platform Governance Changes</h3>
-          <button class="close-x" (click)="closeSaveDialog()">✕</button>
+          <h3>Confirm Governance Policy Update</h3>
+          <button class="modal-close" (click)="closeSaveDialog()">✕</button>
         </div>
         <div class="modal-body">
-          <p>
-            You are updating global platform operational policies. This modification will be logged with your
-            administrator credentials in the cryptographic audit trail.
-          </p>
+          <div class="audit-warning-box">
+            <span class="warn-icon">🛡️</span>
+            <div>
+              <strong>Cryptographic Audit Logging Enforced</strong>
+              <p>Modifying platform settings changes system operational thresholds and will be permanently recorded in the immutable audit log.</p>
+            </div>
+          </div>
 
-          <div class="form-group">
-            <label class="form-label">Policy Reason Code:</label>
-            <select class="admin-input" [(ngModel)]="saveAuditReason">
-              <option value="OPERATIONAL_POLICY_UPDATE">Standard Operational Policy Tuning</option>
-              <option value="EMERGENCY_MAINTENANCE">Emergency Incident / Downtime Maintenance</option>
-              <option value="STATUTORY_COMPLIANCE">Statutory Regulatory Mandate Update</option>
-              <option value="SECURITY_HARDENING">Security Baseline & Inactivity Hardening</option>
+          <div class="form-group mt-3">
+            <label class="form-label">Audit Reason Code</label>
+            <select class="form-input" [(ngModel)]="saveAuditReason">
+              <option value="OPERATIONAL_POLICY_UPDATE">Operational Policy Update</option>
+              <option value="EMERGENCY_MAINTENANCE">Emergency Maintenance</option>
+              <option value="SECURITY_HARDENING">Security Hardening Policy</option>
+              <option value="FINANCIAL_GOVERNANCE">Financial Threshold Adjustment</option>
             </select>
           </div>
 
-          <div class="form-group">
-            <label class="form-label">Mandatory Factual Justification:</label>
+          <div class="form-group mt-3">
+            <label class="form-label">Mandatory Change Justification</label>
             <textarea
-              class="admin-input"
+              class="form-textarea"
               rows="3"
-              placeholder="State clear factual justification for updating these settings..."
+              placeholder="State the operational reason for this platform settings update..."
               [(ngModel)]="saveJustification">
             </textarea>
           </div>
         </div>
         <div class="modal-footer">
-          <button class="admin-btn btn-secondary btn-sm" (click)="closeSaveDialog()">Cancel</button>
-          <button
-            class="admin-btn btn-primary btn-sm"
-            [disabled]="!saveJustification.trim()"
-            (click)="confirmSave()">
-            ✓ Commit Changes
-          </button>
+          <button class="btn btn-secondary" (click)="closeSaveDialog()">Cancel</button>
+          <button class="btn btn-primary" (click)="confirmSave()">Commit Changes & Log</button>
         </div>
       </div>
     </div>

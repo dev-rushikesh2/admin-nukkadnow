@@ -1,240 +1,631 @@
-<div class="catalogue-moderation-page-container">
-  <admin-page-header
-    title="Platform Catalog, Policy & Price Governance"
-    subtitle="Admin Price-Cap enforcement, legal MRP verification, restricted items blocklist, and reported listings triage"
-    breadcrumb="Console / Catalog Governance & Price Caps">
-    <div actions>
-      <button class="admin-btn btn-secondary btn-sm" (click)="toggleAddCap()">
-        {{ showAddCapForm() ? '✕ Close Form' : '+ New Price Cap' }}
-      </button>
-      <button class="admin-btn btn-secondary btn-sm" (click)="refresh()">↻ Refresh</button>
+<div class="product-dashboard-container">
+  <!-- Page Header -->
+  <header class="page-header">
+    <div class="header-left">
+      <div class="breadcrumb">
+        <a routerLink="/overview">Home</a>
+        <span class="sep">/</span>
+        <span class="current">Products & Categories</span>
+      </div>
+      <h1 class="page-title">Products Management</h1>
+      <p class="page-subtitle">Browse, manage catalog items, SKU pricing, inventory stock status, and variant mapping</p>
     </div>
-  </admin-page-header>
+    <div class="header-actions">
+      <button class="btn btn-secondary" title="Export Product Catalog">
+        <svg class="btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3"/>
+        </svg>
+        Export Catalog
+      </button>
+      <a routerLink="/catalogue-moderation/import" class="btn btn-secondary">
+        <svg class="btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
+          <polyline points="14 2 14 8 20 8"/>
+          <line x1="16" y1="13" x2="8" y2="13"/>
+          <line x1="16" y1="17" x2="8" y2="17"/>
+          <polyline points="10 9 9 9 8 9"/>
+        </svg>
+        Bulk Import
+      </a>
+      <button class="btn btn-primary" (click)="isEditModalOpen.set(true)">
+        <svg class="btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <line x1="12" y1="5" x2="12" y2="19"/>
+          <line x1="5" y1="12" x2="19" y2="12"/>
+        </svg>
+        Add New Product
+      </button>
+    </div>
+  </header>
 
-  <!-- Module Sub-Tabs (Screens #67, #71, #72) -->
-  <div class="catalog-sub-tabs">
-    <button
-      type="button"
-      class="subtab-btn"
-      [class.active]="activeTab() === 'PRICE_CAPS'"
-      (click)="setTab('PRICE_CAPS')">
-      📦 Price Caps & Sanity Queue (#67)
-    </button>
-    <button
-      type="button"
-      class="subtab-btn"
-      [class.active]="activeTab() === 'RESTRICTED'"
-      (click)="setTab('RESTRICTED')">
-      🚫 Restricted Products Blocklist (#71)
-    </button>
-    <button
-      type="button"
-      class="subtab-btn"
-      [class.active]="activeTab() === 'REPORTED'"
-      (click)="setTab('REPORTED')">
-      🚨 Reported Listings Triage (#72)
-    </button>
+  <!-- Sub-Navigation Bar -->
+  <nav class="sub-nav-tabs">
+    <a routerLink="/catalogue-moderation" routerLinkActive="active" [routerLinkActiveOptions]="{exact: true}" class="sub-nav-item">
+      All Products
+    </a>
+    <a routerLink="/categories" class="sub-nav-item">
+      Categories
+    </a>
+    <a routerLink="/catalogue-moderation/attributes" class="sub-nav-item">
+      Attributes
+    </a>
+    <a routerLink="/catalogue-moderation/variants" class="sub-nav-item">
+      Variants
+    </a>
+    <a routerLink="/inventory-monitoring" class="sub-nav-item">
+      Inventory Insights
+    </a>
+  </nav>
+
+  <!-- 8 KPI Cards Grid -->
+  <section class="kpi-grid">
+    <div class="kpi-card">
+      <div class="kpi-header">
+        <span class="kpi-icon kpi-blue">📦</span>
+        <span class="kpi-badge badge-green">{{ metrics().totalProductsDelta }}</span>
+      </div>
+      <div class="kpi-value">{{ metrics().totalProducts | number }}</div>
+      <div class="kpi-label">Total Products</div>
+    </div>
+
+    <div class="kpi-card">
+      <div class="kpi-header">
+        <span class="kpi-icon kpi-green">✅</span>
+        <span class="kpi-badge badge-neutral">{{ metrics().activeProductsPct }}</span>
+      </div>
+      <div class="kpi-value">{{ metrics().activeProducts | number }}</div>
+      <div class="kpi-label">Active Listed</div>
+    </div>
+
+    <div class="kpi-card">
+      <div class="kpi-header">
+        <span class="kpi-icon kpi-red">⚠️</span>
+        <span class="kpi-badge badge-red">{{ metrics().outOfStockPct }}</span>
+      </div>
+      <div class="kpi-value">{{ metrics().outOfStock | number }}</div>
+      <div class="kpi-label">Out of Stock</div>
+    </div>
+
+    <div class="kpi-card">
+      <div class="kpi-header">
+        <span class="kpi-icon kpi-gray">📝</span>
+        <span class="kpi-badge badge-neutral">{{ metrics().draftInactivePct }}</span>
+      </div>
+      <div class="kpi-value">{{ metrics().draftInactive | number }}</div>
+      <div class="kpi-label">Draft / Inactive</div>
+    </div>
+
+    <div class="kpi-card">
+      <div class="kpi-header">
+        <span class="kpi-icon kpi-purple">🗂️</span>
+        <span class="kpi-badge badge-blue">Catalog</span>
+      </div>
+      <div class="kpi-value">{{ metrics().totalCategories }}</div>
+      <div class="kpi-label">Total Categories</div>
+    </div>
+
+    <div class="kpi-card">
+      <div class="kpi-header">
+        <span class="kpi-icon kpi-orange">🏷️</span>
+        <span class="kpi-badge badge-green">{{ metrics().activeOffersDelta }}</span>
+      </div>
+      <div class="kpi-value">{{ metrics().activeOffers | number }}</div>
+      <div class="kpi-label">Active Offers</div>
+    </div>
+
+    <div class="kpi-card">
+      <div class="kpi-header">
+        <span class="kpi-icon kpi-amber">★</span>
+        <span class="kpi-badge badge-amber">Top Rated</span>
+      </div>
+      <div class="kpi-value">{{ metrics().avgProductRating }}</div>
+      <div class="kpi-label">Avg Customer Rating</div>
+    </div>
+
+    <div class="kpi-card">
+      <div class="kpi-header">
+        <span class="kpi-icon kpi-teal">💰</span>
+        <span class="kpi-badge badge-green">{{ metrics().totalGmvDelta }}</span>
+      </div>
+      <div class="kpi-value">{{ metrics().totalGmv }}</div>
+      <div class="kpi-label">Catalog GMV</div>
+    </div>
+  </section>
+
+  <!-- Filter Status Tabs -->
+  <div class="status-tabs-container">
+    <div class="status-tabs">
+      <button class="status-tab" [class.active]="activeTab() === 'ALL'" (click)="setTab('ALL')">
+        All Products <span class="tab-badge">{{ metrics().totalProducts | number }}</span>
+      </button>
+      <button class="status-tab" [class.active]="activeTab() === 'ACTIVE'" (click)="setTab('ACTIVE')">
+        Active <span class="tab-badge">{{ metrics().activeProducts | number }}</span>
+      </button>
+      <button class="status-tab" [class.active]="activeTab() === 'LOW_STOCK'" (click)="setTab('LOW_STOCK')">
+        Low Stock <span class="tab-badge">1,842</span>
+      </button>
+      <button class="status-tab" [class.active]="activeTab() === 'OUT_OF_STOCK'" (click)="setTab('OUT_OF_STOCK')">
+        Out of Stock <span class="tab-badge">{{ metrics().outOfStock | number }}</span>
+      </button>
+      <button class="status-tab" [class.active]="activeTab() === 'DRAFT'" (click)="setTab('DRAFT')">
+        Drafts <span class="tab-badge">{{ metrics().draftInactive | number }}</span>
+      </button>
+    </div>
   </div>
 
-  <!-- TAB 1: PRICE CAPS & MODERATION (Screen #67) -->
-  @if (activeTab() === 'PRICE_CAPS') {
-    <!-- Platform Admin Price Caps Governance Card -->
-    <section class="price-caps-section mb-6">
-      <div class="section-card">
-        <div class="card-header-flex">
-          <div>
-            <h2 class="card-title">Active Platform Price Caps</h2>
-            <p class="card-subtitle">
-              Mandatory maximum allowable selling prices enforced across all tenant merchants to prevent gouging and protect consumers.
-            </p>
-          </div>
-        </div>
+  <!-- Search & Filter Controls -->
+  <div class="filters-card">
+    <div class="search-input-wrapper">
+      <svg class="search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <circle cx="11" cy="11" r="8"/>
+        <line x1="21" y1="21" x2="16.65" y2="16.65"/>
+      </svg>
+      <input
+        type="text"
+        placeholder="Search product name, SKU, barcode, merchant..."
+        [(ngModel)]="searchQuery"
+        class="search-input"
+      />
+    </div>
 
-        <!-- Add Price Cap Form -->
-        @if (showAddCapForm()) {
-          <div class="add-cap-form-box">
-            <h3 class="form-box-title">Create Platform Price Ceiling</h3>
-            <div class="form-row-grid">
-              <div class="form-group">
-                <label>Scope</label>
-                <select [(ngModel)]="newScope" class="admin-input">
-                  <option value="CATEGORY">Category</option>
-                  <option value="LOCALITY">Locality / City</option>
-                  <option value="GLOBAL">Global Platform</option>
-                </select>
-              </div>
-              <div class="form-group">
-                <label>Target Category / Locality</label>
-                <input type="text" [(ngModel)]="newTargetKey" placeholder="e.g. Dairy & Milk, Fresh Produce" class="admin-input" />
-              </div>
-              <div class="form-group">
-                <label>Max Ceiling Price (₹)</label>
-                <input type="number" [(ngModel)]="newMaxPriceRupees" min="1" class="admin-input" />
-              </div>
-              <div class="form-group">
-                <label>Regulatory Mandate / Reason</label>
-                <input type="text" [(ngModel)]="newReason" placeholder="e.g. Essential goods price stabilization" class="admin-input" />
-              </div>
-            </div>
-            <div class="form-actions-row">
-              <button class="admin-btn btn-primary btn-sm" (click)="submitNewPriceCap()">Enforce Rule</button>
-              <button class="admin-btn btn-secondary btn-sm" (click)="toggleAddCap()">Cancel</button>
-            </div>
-          </div>
+    <div class="filter-dropdowns">
+      <select class="filter-select" [(ngModel)]="selectedCategoryFilter">
+        <option value="ALL">All Categories</option>
+        @for (cat of categories(); track cat.id) {
+          <option [value]="cat.name">{{ cat.name }} ({{ cat.count }})</option>
         }
+      </select>
 
-        <!-- Rules Table -->
-        <div class="table-responsive">
-          <table class="admin-table">
-            <thead>
-              <tr>
-                <th>Scope</th>
-                <th>Target</th>
-                <th>Max Price Cap</th>
-                <th>MRP Cap</th>
-                <th>Regulatory Reason</th>
-                <th>Status</th>
-                <th>Actions</th>
-              </tr>
-            </thead>
-            <tbody>
-              @for (rule of store.priceCaps(); track rule.id) {
-                <tr>
-                  <td><span class="badge badge-scope">{{ rule.scope }}</span></td>
-                  <td><strong>{{ rule.targetKey }}</strong></td>
-                  <td><span class="text-cap-price">{{ rule.maxPriceFormatted }}</span></td>
-                  <td>{{ rule.enforceMrpCap ? 'Mandatory (<= MRP)' : 'Disabled' }}</td>
-                  <td class="text-muted">{{ rule.reason }}</td>
-                  <td>
-                    <span class="status-chip active">ACTIVE</span>
-                  </td>
-                  <td>
-                    <button class="admin-btn btn-danger-ghost btn-xs" (click)="deactivateCap(rule.id)">Deactivate</button>
-                  </td>
-                </tr>
+      <select class="filter-select" [(ngModel)]="selectedMerchant">
+        <option value="ALL">All Merchants</option>
+        <option value="Green Basket Supermarket">Green Basket Supermarket</option>
+        <option value="Shree Ganesh Mart">Shree Ganesh Mart</option>
+        <option value="Kisan Fresh Vegetables">Kisan Fresh Vegetables</option>
+        <option value="Daily Needs Store">Daily Needs Store</option>
+      </select>
+
+      <select class="filter-select" [(ngModel)]="selectedStatus">
+        <option value="ALL">All Status</option>
+        <option value="Active">Active</option>
+        <option value="Low Stock">Low Stock</option>
+        <option value="Out of Stock">Out of Stock</option>
+        <option value="Draft">Draft</option>
+      </select>
+
+      <button class="btn btn-secondary filter-btn" title="More Filters">
+        <svg class="btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"/>
+        </svg>
+        Filters
+      </button>
+    </div>
+  </div>
+
+  <!-- Master-Detail Content Split -->
+  <div class="content-split-layout" [class.drawer-open]="selectedProduct() !== null">
+    
+    <!-- Left Category Tree Pane -->
+    <aside class="category-tree-sidebar">
+      <div class="tree-header">
+        <h3 class="tree-title">Categories</h3>
+        <span class="tree-count">{{ categories().length }}</span>
+      </div>
+      <div class="tree-search">
+        <input
+          type="text"
+          placeholder="Filter categories..."
+          [(ngModel)]="categorySearchQuery"
+          class="tree-search-input"
+        />
+      </div>
+      <div class="tree-list">
+        <button
+          class="tree-item"
+          [class.active]="selectedCategoryFilter() === 'ALL'"
+          (click)="filterByCategory('All Categories')">
+          <span class="cat-icon">📁</span>
+          <span class="cat-name">All Categories</span>
+          <span class="cat-badge">{{ metrics().totalProducts | number }}</span>
+        </button>
+        @for (cat of filteredCategories(); track cat.id) {
+          <button
+            class="tree-item"
+            [class.active]="selectedCategoryFilter() === cat.name"
+            (click)="filterByCategory(cat.name)">
+            <span class="cat-icon">📂</span>
+            <span class="cat-name">{{ cat.name }}</span>
+            <span class="cat-badge">{{ cat.count | number }}</span>
+          </button>
+          @if (cat.subcategories && selectedCategoryFilter() === cat.name) {
+            <div class="sub-tree-list">
+              @for (sub of cat.subcategories; track sub.name) {
+                <button
+                  class="sub-tree-item"
+                  (click)="filterByCategory(sub.name)">
+                  <span class="sub-cat-bullet">•</span>
+                  <span class="sub-cat-name">{{ sub.name }}</span>
+                  <span class="sub-cat-badge">{{ sub.count }}</span>
+                </button>
               }
-            </tbody>
-          </table>
+            </div>
+          }
+        }
+      </div>
+    </aside>
+
+    <!-- Center Master Table -->
+    <section class="table-container">
+      @if (loading()) {
+        <div class="state-container">
+          <div class="spinner"></div>
+          <p>Loading catalog items from server...</p>
         </div>
-      </div>
-    </section>
-
-    <!-- Catalog Moderation Queue -->
-    <section class="moderation-queue-section">
-      <div class="section-card">
-        <h2 class="card-title">Product Moderation & Price Sanity Queue</h2>
-        <p class="card-subtitle">
-          Merchants submit items within their autonomy. Flagged entries show price-cap or MRP breaches requiring admin action.
-        </p>
-
-        <admin-data-table
-          [columns]="tableColumns"
-          [data]="store.items()"
-          [totalCount]="store.totalCount()"
-          [loading]="store.loading()"
-          (rowClick)="onRowClick($event)">
-        </admin-data-table>
-      </div>
-    </section>
-  }
-
-  <!-- TAB 2: RESTRICTED PRODUCTS POLICY BLOCKLIST (Screen #71) -->
-  @if (activeTab() === 'RESTRICTED') {
-    <div class="section-card">
-      <div class="card-header-flex">
-        <div>
-          <h2 class="card-title">Statutory Restricted & Regulated Product Policies</h2>
-          <p class="card-subtitle">
-            Platform-wide statutory blocklist enforced across tenant catalogs under Central & Maharashtra State regulations.
-          </p>
+      } @else if (filteredProducts().length === 0) {
+        <div class="state-container empty-state">
+          <span class="empty-icon">🔍</span>
+          <h3>No products match your criteria</h3>
+          <p>Try clearing your category filter or search keywords.</p>
         </div>
-      </div>
-
-      <div class="table-responsive mt-4">
-        <table class="admin-table">
+      } @else {
+        <table class="data-table">
           <thead>
             <tr>
-              <th>Policy ID</th>
-              <th>Restricted Commodity Category</th>
-              <th>Restriction Classification</th>
-              <th>Statutory Legal Mandate</th>
-              <th>Enforcement Action</th>
-              <th>Platform Status</th>
+              <th class="th-cb">
+                <input
+                  type="checkbox"
+                  [checked]="isAllSelected()"
+                  (change)="toggleSelectAll()"
+                />
+              </th>
+              <th>Product</th>
+              <th>Category & Merchant</th>
+              <th>Price & MRP</th>
+              <th>Stock Level</th>
+              <th>Status</th>
+              <th>Rating</th>
+              <th class="th-actions">Actions</th>
             </tr>
           </thead>
           <tbody>
-            @for (pol of restrictedPolicies(); track pol.id) {
-              <tr>
-                <td class="font-mono font-bold">{{ pol.id }}</td>
-                <td class="font-bold">{{ pol.category }}</td>
-                <td>
-                  <span class="badge badge-scope">{{ pol.restrictionLevel }}</span>
+            @for (prod of filteredProducts(); track prod.id) {
+              <tr
+                [class.selected-row]="selectedProduct()?.id === prod.id"
+                [class.checked-row]="isRowSelected(prod.id)"
+                (click)="selectProduct(prod)"
+              >
+                <td class="td-cb" (click)="$event.stopPropagation()">
+                  <input
+                    type="checkbox"
+                    [checked]="isRowSelected(prod.id)"
+                    (change)="toggleSelectRow(prod.id, $event)"
+                  />
                 </td>
-                <td class="text-muted">{{ pol.statutoryReference }}</td>
-                <td class="font-mono text-xs">{{ pol.actionOnDetection }}</td>
-                <td>
-                  <admin-badge variant="success">{{ pol.status }}</admin-badge>
+                <td class="td-product">
+                  <div class="product-info-cell">
+                    <img [src]="prod.image" [alt]="prod.name" class="product-thumb" />
+                    <div class="product-text">
+                      <div class="product-name" [title]="prod.name">{{ prod.name }}</div>
+                      <div class="product-sku">
+                        <span>SKU: {{ prod.sku }}</span>
+                        <button class="copy-btn" (click)="copySku(prod.sku); $event.stopPropagation()" title="Copy SKU">📋</button>
+                      </div>
+                    </div>
+                  </div>
+                </td>
+                <td class="td-meta">
+                  <div class="category-pill">{{ prod.category }}</div>
+                  <div class="merchant-name">{{ prod.merchant }}</div>
+                </td>
+                <td class="td-pricing">
+                  <div class="price-val">₹{{ prod.priceRupees | number }}</div>
+                  <div class="mrp-row">
+                    <span class="mrp-strike">₹{{ prod.mrpRupees | number }}</span>
+                    <span class="discount-badge">{{ prod.discountPct }}% off</span>
+                  </div>
+                </td>
+                <td class="td-stock">
+                  <div class="stock-num">{{ prod.stock }} units</div>
+                  <div class="stock-bar-wrapper">
+                    <div
+                      class="stock-bar"
+                      [style.width.%]="prod.stock > 100 ? 100 : (prod.stock * 100) / 100"
+                      [class.bar-green]="prod.stock > 50"
+                      [class.bar-amber]="prod.stock > 0 && prod.stock <= 50"
+                      [class.bar-red]="prod.stock === 0"
+                    ></div>
+                  </div>
+                </td>
+                <td class="td-status">
+                  <span
+                    class="status-badge"
+                    [class.badge-active]="prod.status === 'Active'"
+                    [class.badge-low-stock]="prod.status === 'Low Stock'"
+                    [class.badge-out-of-stock]="prod.status === 'Out of Stock'"
+                    [class.badge-draft]="prod.status === 'Draft'"
+                  >
+                    {{ prod.status }}
+                  </span>
+                </td>
+                <td class="td-rating">
+                  <div class="rating-cell">
+                    <span class="star-icon">★</span>
+                    <span class="rating-num">{{ prod.rating }}</span>
+                    <span class="reviews-count">({{ prod.reviewsCount }})</span>
+                  </div>
+                </td>
+                <td class="td-actions" (click)="$event.stopPropagation()">
+                  <button class="action-btn view-btn" (click)="selectProduct(prod)" title="View Details">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                      <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/>
+                      <circle cx="12" cy="12" r="3"/>
+                    </svg>
+                  </button>
+                  <button class="action-btn edit-btn" (click)="openPriceModal()" title="Edit Price & Stock">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                      <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/>
+                      <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/>
+                    </svg>
+                  </button>
                 </td>
               </tr>
             }
           </tbody>
         </table>
+
+        <!-- Table Pagination Footer -->
+        <div class="table-pagination">
+          <div class="page-info">
+            Showing 1 to {{ filteredProducts().length }} of {{ metrics().totalProducts | number }} products
+          </div>
+          <div class="pagination-controls">
+            <button class="page-btn" disabled>Previous</button>
+            <button class="page-btn page-num active">1</button>
+            <button class="page-btn page-num">2</button>
+            <button class="page-btn page-num">3</button>
+            <span class="dots">...</span>
+            <button class="page-btn page-num">483</button>
+            <button class="page-btn">Next</button>
+          </div>
+        </div>
+      }
+    </section>
+
+    <!-- Right Side Product Detail Drawer -->
+    @if (selectedProduct(); as p) {
+      <aside class="detail-drawer">
+        <div class="drawer-header">
+          <div class="drawer-header-left">
+            <span class="drawer-badge" [class.badge-active]="p.status === 'Active'">{{ p.status }}</span>
+            <h2 class="drawer-title">{{ p.name }}</h2>
+            <div class="drawer-sku">
+              <span>SKU: {{ p.sku }}</span>
+              <button class="copy-btn" (click)="copySku(p.sku)">📋</button>
+            </div>
+          </div>
+          <button class="close-drawer-btn" (click)="closeDrawer()" title="Close details">✕</button>
+        </div>
+
+        <!-- Drawer Tabs -->
+        <div class="drawer-tabs">
+          <button
+            class="drawer-tab"
+            [class.active]="activeDrawerTab() === 'OVERVIEW'"
+            (click)="activeDrawerTab.set('OVERVIEW')">
+            Overview
+          </button>
+          <button
+            class="drawer-tab"
+            [class.active]="activeDrawerTab() === 'PRICING_STOCK'"
+            (click)="activeDrawerTab.set('PRICING_STOCK')">
+            Pricing & Stock
+          </button>
+          <button
+            class="drawer-tab"
+            [class.active]="activeDrawerTab() === 'VARIANTS'"
+            (click)="activeDrawerTab.set('VARIANTS')">
+            Variants (3)
+          </button>
+          <button
+            class="drawer-tab"
+            [class.active]="activeDrawerTab() === 'SEO'"
+            (click)="activeDrawerTab.set('SEO')">
+            SEO & Tags
+          </button>
+        </div>
+
+        <div class="drawer-body">
+          @if (activeDrawerTab() === 'OVERVIEW') {
+            <!-- Product Preview Hero -->
+            <div class="preview-hero">
+              <img [src]="p.image" [alt]="p.name" class="preview-image" />
+              <div class="hero-meta">
+                <div class="hero-brand">{{ p.brand }}</div>
+                <div class="hero-cat">{{ p.category }} &gt; {{ p.productType }}</div>
+                <div class="hero-price">
+                  <span class="val">₹{{ p.priceRupees | number }}</span>
+                  <span class="mrp">₹{{ p.mrpRupees | number }}</span>
+                  <span class="save">{{ p.discountPct }}% OFF</span>
+                </div>
+              </div>
+            </div>
+
+            <!-- Key Metrics Grid -->
+            <div class="drawer-grid">
+              <div class="grid-item">
+                <span class="item-label">Brand</span>
+                <span class="item-val">{{ p.brand }}</span>
+              </div>
+              <div class="grid-item">
+                <span class="item-label">Category</span>
+                <span class="item-val">{{ p.category }}</span>
+              </div>
+              <div class="grid-item">
+                <span class="item-label">HSN Code</span>
+                <span class="item-val">{{ p.hsn }}</span>
+              </div>
+              <div class="grid-item">
+                <span class="item-label">Tax Rate</span>
+                <span class="item-val">5% GST</span>
+              </div>
+              <div class="grid-item">
+                <span class="item-label">Total Units Sold</span>
+                <span class="item-val">{{ p.totalSales | number }}</span>
+              </div>
+              <div class="grid-item">
+                <span class="item-label">Total Revenue</span>
+                <span class="item-val">₹{{ p.totalRevenue | number }}</span>
+              </div>
+            </div>
+
+            <!-- Merchant Card -->
+            <div class="info-card">
+              <div class="card-head">
+                <h4>Fulfilling Merchant</h4>
+              </div>
+              <div class="card-content">
+                <div class="merchant-badge-row">
+                  <span class="m-icon">🏪</span>
+                  <div>
+                    <div class="m-name">{{ p.merchant }}</div>
+                    <div class="m-location">Pune Central &bull; ID: MER-84920</div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          }
+
+          @if (activeDrawerTab() === 'PRICING_STOCK') {
+            <div class="pricing-stock-pane">
+              <div class="ps-card">
+                <h4>Selling Price & Margins</h4>
+                <div class="ps-row">
+                  <span>Current Price:</span>
+                  <strong>₹{{ p.priceRupees }}</strong>
+                </div>
+                <div class="ps-row">
+                  <span>Maximum Retail Price (MRP):</span>
+                  <strong>₹{{ p.mrpRupees }}</strong>
+                </div>
+                <div class="ps-row">
+                  <span>Merchant Margin:</span>
+                  <strong class="text-green">14.5%</strong>
+                </div>
+                <button class="btn btn-secondary w-full mt-3" (click)="openPriceModal()">Edit Price Points</button>
+              </div>
+
+              <div class="ps-card mt-4">
+                <h4>Inventory & Warehousing</h4>
+                <div class="ps-row">
+                  <span>Available Stock:</span>
+                  <strong>{{ p.stock }} units</strong>
+                </div>
+                <div class="ps-row">
+                  <span>Low Stock Threshold:</span>
+                  <strong>25 units</strong>
+                </div>
+                <div class="ps-row">
+                  <span>Stock Status:</span>
+                  <span class="status-badge badge-active">{{ p.status }}</span>
+                </div>
+                <button class="btn btn-primary w-full mt-3" (click)="openUpdateStockModal()">Update Inventory Stock</button>
+              </div>
+            </div>
+          }
+
+          @if (activeDrawerTab() === 'VARIANTS') {
+            <div class="variants-pane">
+              <p class="section-hint">Active mapped variants for this master catalog product:</p>
+              <div class="variant-card">
+                <div class="v-name">500g Pouch</div>
+                <div class="v-sku">SKU: {{ p.sku }}-500G</div>
+                <div class="v-price">₹175 &bull; Stock: 85</div>
+              </div>
+              <div class="variant-card active">
+                <div class="v-name">1kg Family Pack (Current)</div>
+                <div class="v-sku">SKU: {{ p.sku }}</div>
+                <div class="v-price">₹{{ p.priceRupees }} &bull; Stock: {{ p.stock }}</div>
+              </div>
+              <div class="variant-card">
+                <div class="v-name">5kg Bucket</div>
+                <div class="v-sku">SKU: {{ p.sku }}-5KG</div>
+                <div class="v-price">₹1,580 &bull; Stock: 18</div>
+              </div>
+              <a routerLink="/catalogue-moderation/variants" class="btn btn-secondary w-full mt-3">Configure All Variants</a>
+            </div>
+          }
+
+          @if (activeDrawerTab() === 'SEO') {
+            <div class="seo-pane">
+              <div class="ps-card">
+                <h4>Search & Discovery Tags</h4>
+                <div class="tag-cloud">
+                  <span class="tag">chakki fresh</span>
+                  <span class="tag">whole wheat</span>
+                  <span class="tag">atta</span>
+                  <span class="tag">organic</span>
+                  <span class="tag">daily grocery</span>
+                </div>
+              </div>
+            </div>
+          }
+        </div>
+
+        <div class="drawer-footer">
+          <button class="btn btn-secondary" (click)="openUpdateStockModal()">Quick Stock</button>
+          <button
+            class="btn"
+            [class.btn-danger]="p.status === 'Active'"
+            [class.btn-success]="p.status !== 'Active'"
+            (click)="toggleDeactivate()">
+            {{ p.status === 'Active' ? 'Deactivate' : 'Activate' }}
+          </button>
+          <button class="btn btn-primary" (click)="isEditModalOpen.set(true)">Full Edit</button>
+        </div>
+      </aside>
+    }
+  </div>
+
+  <!-- Quick Stock Modal -->
+  @if (isUpdateStockModalOpen()) {
+    <div class="modal-backdrop" (click)="isUpdateStockModalOpen.set(false)">
+      <div class="modal-card" (click)="$event.stopPropagation()">
+        <div class="modal-header">
+          <h3>Quick Stock Adjustment</h3>
+          <button class="modal-close" (click)="isUpdateStockModalOpen.set(false)">✕</button>
+        </div>
+        <div class="modal-body">
+          <p>Product: <strong>{{ selectedProduct()?.name }}</strong></p>
+          <div class="form-group mt-3">
+            <label>Available Units in Store</label>
+            <input type="number" [(ngModel)]="editStockValue" class="form-input" min="0" />
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button class="btn btn-secondary" (click)="isUpdateStockModalOpen.set(false)">Cancel</button>
+          <button class="btn btn-primary" (click)="confirmUpdateStock()">Save Stock</button>
+        </div>
       </div>
     </div>
   }
 
-  <!-- TAB 3: REPORTED PRODUCTS INVESTIGATION (Screen #72) -->
-  @if (activeTab() === 'REPORTED') {
-    <div class="section-card">
-      <div class="card-header-flex">
-        <div>
-          <h2 class="card-title">Reported Product Listings Investigation Queue</h2>
-          <p class="card-subtitle">
-            Escalations submitted by consumers, local brands, and automated audit bots for adulteration, trademark infringement, or expired goods.
-          </p>
+  <!-- Quick Price Modal -->
+  @if (isPriceModalOpen()) {
+    <div class="modal-backdrop" (click)="isPriceModalOpen.set(false)">
+      <div class="modal-card" (click)="$event.stopPropagation()">
+        <div class="modal-header">
+          <h3>Adjust Selling Price</h3>
+          <button class="modal-close" (click)="isPriceModalOpen.set(false)">✕</button>
         </div>
-      </div>
-
-      <div class="table-responsive mt-4">
-        <table class="admin-table">
-          <thead>
-            <tr>
-              <th>Report Ref</th>
-              <th>Flagged Product</th>
-              <th>Merchant Vendor</th>
-              <th>City</th>
-              <th>Reported By</th>
-              <th>Infringement Reason</th>
-              <th>Severity</th>
-              <th>Enforcement State</th>
-            </tr>
-          </thead>
-          <tbody>
-            @for (rep of reportedItems(); track rep.id) {
-              <tr>
-                <td class="font-mono font-bold">{{ rep.id }}</td>
-                <td>
-                  <div class="font-bold">{{ rep.productName }}</div>
-                  <div class="text-muted text-xs font-mono">{{ rep.productId }}</div>
-                </td>
-                <td>{{ rep.merchantName }}</td>
-                <td><admin-badge variant="neutral">📍 {{ rep.city }}</admin-badge></td>
-                <td class="text-muted text-xs">{{ rep.reportedBy }}</td>
-                <td>{{ rep.reason }}</td>
-                <td>
-                  <span class="badge" [class.badge-danger]="rep.severity === 'CRITICAL'">
-                    {{ rep.severity }}
-                  </span>
-                </td>
-                <td>
-                  <admin-badge [variant]="rep.status === 'TAKEDOWN_ENFORCED' ? 'danger' : 'warning'">
-                    {{ rep.status }}
-                  </admin-badge>
-                </td>
-              </tr>
-            }
-          </tbody>
-        </table>
+        <div class="modal-body">
+          <p>Product: <strong>{{ selectedProduct()?.name }}</strong></p>
+          <div class="form-group mt-3">
+            <label>New Price (₹)</label>
+            <input type="number" [(ngModel)]="editPriceValue" class="form-input" min="1" />
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button class="btn btn-secondary" (click)="isPriceModalOpen.set(false)">Cancel</button>
+          <button class="btn btn-primary" (click)="confirmPriceUpdate()">Update Price</button>
+        </div>
       </div>
     </div>
   }

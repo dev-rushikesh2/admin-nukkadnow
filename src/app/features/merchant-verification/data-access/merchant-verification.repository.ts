@@ -18,6 +18,7 @@ export class MerchantVerificationRepository {
       mode: filters?.mode,
       status: filters?.status,
       locality: filters?.locality,
+      city: filters?.city,
       page: filters?.page,
       limit: filters?.limit,
     }).pipe(

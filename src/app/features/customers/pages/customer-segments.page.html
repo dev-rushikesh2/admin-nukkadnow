@@ -1,0 +1,604 @@
+<div class="segments-page-container">
+  <!-- Page Header -->
+  <admin-page-header
+    title="Customer Segments"
+    subtitle="Create smart customer groups based on behavior, orders, value, and other filters for better targeting and engagement."
+    breadcrumb="Home / Customers / Customer Segments">
+    <div actions class="header-actions">
+      <button type="button" class="btn btn-outline" (click)="exportCsv()">
+        <span class="icon">📥</span> Export
+      </button>
+      <button type="button" class="btn btn-primary" (click)="isCreateModalOpen.set(true)">
+        <span class="icon">+</span> Create Segment
+      </button>
+    </div>
+  </admin-page-header>
+
+  <!-- Error Alert -->
+  @if (errorMessage()) {
+    <div class="alert-banner error">
+      <span class="icon">⚠️</span>
+      <div class="msg">{{ errorMessage() }}</div>
+      <button type="button" class="btn-retry" (click)="fetchSegments()">Retry</button>
+    </div>
+  }
+
+  <!-- 6 Top KPI Stat Cards -->
+  <div class="kpi-grid">
+    <div class="kpi-card">
+      <div class="kpi-icon-row">
+        <div class="icon-circle purple">👥</div>
+      </div>
+      <div class="kpi-value text-dark">{{ metrics().totalCustomers | number }}</div>
+      <div class="kpi-label">Total Customers</div>
+    </div>
+
+    <div class="kpi-card">
+      <div class="kpi-icon-row">
+        <div class="icon-circle green">📚</div>
+      </div>
+      <div class="kpi-value text-dark">{{ metrics().activeSegments | number }}</div>
+      <div class="kpi-label">Active Segments</div>
+    </div>
+
+    <div class="kpi-card">
+      <div class="kpi-icon-row">
+        <div class="icon-circle blue">👤</div>
+      </div>
+      <div class="kpi-value text-dark">{{ metrics().customersInSegments | number }}</div>
+      <div class="kpi-label">Customers in Segments <span class="sub-label">({{ metrics().customersInSegmentsPct }})</span></div>
+    </div>
+
+    <div class="kpi-card">
+      <div class="kpi-icon-row">
+        <div class="icon-circle orange">⚡</div>
+      </div>
+      <div class="kpi-value text-dark">{{ metrics().engagementReach | number }}</div>
+      <div class="kpi-label">Engagement Reach <span class="sub-label">({{ metrics().engagementReachPeriod }})</span></div>
+    </div>
+
+    <div class="kpi-card">
+      <div class="kpi-icon-row">
+        <div class="icon-circle red-target">🎯</div>
+      </div>
+      <div class="kpi-value text-dark">{{ metrics().revenueFromSegmentsFormatted }}</div>
+      <div class="kpi-label">Revenue from Segments <span class="delta-positive">{{ metrics().revenueFromSegmentsDelta }}</span></div>
+    </div>
+
+    <div class="kpi-card">
+      <div class="kpi-icon-row">
+        <div class="icon-circle lavender">📊</div>
+      </div>
+      <div class="kpi-value text-dark">{{ metrics().avgSegmentRoi }}</div>
+      <div class="kpi-label">Avg. Segment ROI</div>
+    </div>
+  </div>
+
+  <!-- 6 Navigation Tabs -->
+  <div class="nav-tabs-row">
+    <button
+      type="button"
+      class="ntab-btn"
+      [class.active]="activeNavTab() === 'SEGMENTS'"
+      (click)="activeNavTab.set('SEGMENTS')">
+      <span class="tab-icon">📥</span> My Segments ({{ segments().length }})
+    </button>
+    <button
+      type="button"
+      class="ntab-btn"
+      [class.active]="activeNavTab() === 'PERFORMANCE'"
+      (click)="activeNavTab.set('PERFORMANCE')">
+      <span class="tab-icon">📊</span> Segment Performance
+    </button>
+    <button
+      type="button"
+      class="ntab-btn"
+      [class.active]="activeNavTab() === 'BUILDER'"
+      (click)="activeNavTab.set('BUILDER')">
+      <span class="tab-icon">👥</span> Audience Builder
+    </button>
+    <button
+      type="button"
+      class="ntab-btn"
+      [class.active]="activeNavTab() === 'CAMPAIGNS'"
+      (click)="activeNavTab.set('CAMPAIGNS')">
+      <span class="tab-icon">📢</span> Campaigns
+    </button>
+    <button
+      type="button"
+      class="ntab-btn"
+      [class.active]="activeNavTab() === 'AUTOMATION'"
+      (click)="activeNavTab.set('AUTOMATION')">
+      <span class="tab-icon">⚙️</span> Automation Rules
+    </button>
+    <button
+      type="button"
+      class="ntab-btn"
+      [class.active]="activeNavTab() === 'INSIGHTS'"
+      (click)="activeNavTab.set('INSIGHTS')">
+      <span class="tab-icon">📈</span> Insights
+    </button>
+  </div>
+
+  <!-- Filter Toolbar -->
+  <div class="filter-toolbar">
+    <div class="search-box">
+      <span class="search-icon">🔍</span>
+      <input
+        type="text"
+        placeholder="Search segment by name..."
+        [ngModel]="searchQuery()"
+        (ngModelChange)="searchQuery.set($event)">
+      @if (searchQuery()) {
+        <button type="button" class="clear-btn" (click)="searchQuery.set('')">✕</button>
+      }
+    </div>
+
+    <div class="filter-controls">
+      <div class="filter-select-group">
+        <label>Status:</label>
+        <select [ngModel]="selectedStatusFilter()" (ngModelChange)="selectedStatusFilter.set($event)">
+          <option value="ALL">All Status</option>
+          <option value="ACTIVE">Active</option>
+          <option value="INACTIVE">Inactive</option>
+        </select>
+      </div>
+
+      <div class="filter-select-group">
+        <label>Type:</label>
+        <select [ngModel]="selectedTypeFilter()" (ngModelChange)="selectedTypeFilter.set($event)">
+          <option value="ALL">All Types</option>
+          <option value="BEHAVIOR">Behavior</option>
+          <option value="VALUE">Value</option>
+          <option value="LIFECYCLE">Lifecycle</option>
+          <option value="ENGAGEMENT">Engagement</option>
+          <option value="PREFERENCE">Preference</option>
+          <option value="LOCATION">Location</option>
+        </select>
+      </div>
+
+      <button
+        type="button"
+        class="btn btn-secondary btn-sm"
+        (click)="searchQuery.set(''); selectedStatusFilter.set('ALL'); selectedTypeFilter.set('ALL')">
+        More Filters
+      </button>
+    </div>
+  </div>
+
+  <!-- 2-Column Split Workspace -->
+  <div class="workspace-layout">
+    <!-- Left Section: Master Segments Table (~65% width) -->
+    <div class="table-section">
+      <div class="table-card">
+        @if (isLoading()) {
+          <div class="loading-state">
+            <div class="spinner"></div>
+            <span>Loading customer segments...</span>
+          </div>
+        } @else if (filteredSegments().length === 0) {
+          <div class="empty-state">
+            <div class="empty-icon">📂</div>
+            <h3>No Segments Found</h3>
+            <p>No customer segments match the current filters.</p>
+            <button type="button" class="btn btn-secondary" (click)="searchQuery.set(''); selectedStatusFilter.set('ALL')">Reset Filters</button>
+          </div>
+        } @else {
+          <div class="table-responsive">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th class="col-checkbox">
+                    <input type="checkbox" [checked]="isAllSelected()" (change)="toggleSelectAll()">
+                  </th>
+                  <th class="col-idx">#</th>
+                  <th class="col-name">Segment Name ↕</th>
+                  <th class="col-type">Type</th>
+                  <th class="col-count">Customers</th>
+                  <th class="col-pct">% of Total</th>
+                  <th class="col-criteria">Criteria (Summary)</th>
+                  <th class="col-status">Status</th>
+                  <th class="col-date">Last Updated</th>
+                  <th class="col-actions">Actions</th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (seg of paginatedSegments(); track seg.id; let idx = $index) {
+                  <tr
+                    [class.selected-row]="selectedSegment()?.id === seg.id"
+                    (click)="selectSegment(seg)">
+                    <td class="col-checkbox" (click)="$event.stopPropagation()">
+                      <input
+                        type="checkbox"
+                        [checked]="isSegmentSelected(seg.id)"
+                        (change)="toggleSelectSegment(seg.id)">
+                    </td>
+                    <td class="col-idx">{{ ((currentPage() - 1) * pageSize()) + idx + 1 }}</td>
+                    <td class="col-name">
+                      <div class="segment-name-cell">
+                        <span class="seg-icon-circle">{{ seg.icon }}</span>
+                        <div class="seg-info">
+                          <span class="seg-title">{{ seg.name }}</span>
+                          <span class="seg-sub">{{ seg.description }}</span>
+                        </div>
+                      </div>
+                    </td>
+                    <td class="col-type">
+                      <span class="seg-type-chip" [class]="seg.type.toLowerCase()">
+                        {{ seg.typeLabel }}
+                      </span>
+                    </td>
+                    <td class="col-count font-bold">{{ seg.customers | number }}</td>
+                    <td class="col-pct">{{ seg.pctOfTotal }}</td>
+                    <td class="col-criteria">{{ seg.criteriaSummary }}</td>
+                    <td class="col-status">
+                      <span class="status-chip active">✓ {{ seg.status === 'ACTIVE' ? 'Active' : seg.status }}</span>
+                    </td>
+                    <td class="col-date">{{ seg.lastUpdated }}</td>
+                    <td class="col-actions" (click)="$event.stopPropagation()">
+                      <button type="button" class="action-btn" title="Inspect Segment" (click)="selectSegment(seg)">⋮</button>
+                    </td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+
+          <!-- Table Pagination Footer -->
+          <div class="table-pagination">
+            <div class="page-info">
+              Showing <strong>{{ ((currentPage() - 1) * pageSize()) + 1 }}</strong> -
+              <strong>{{ Math.min(currentPage() * pageSize(), filteredSegments().length) }}</strong> of
+              <strong>{{ filteredSegments().length }}</strong> segments
+            </div>
+            <div class="pagination-controls">
+              <button
+                type="button"
+                class="btn-page"
+                [disabled]="currentPage() === 1"
+                (click)="currentPage.set(currentPage() - 1)">
+                ‹
+              </button>
+              <button type="button" class="btn-page active">1</button>
+              <button
+                type="button"
+                class="btn-page"
+                [disabled]="currentPage() === totalPages()"
+                (click)="currentPage.set(currentPage() + 1)">
+                ›
+              </button>
+            </div>
+          </div>
+        }
+      </div>
+    </div>
+
+    <!-- Right Section: Segment Inspection Card (~35% width) -->
+    @if (selectedSegment(); as current) {
+      <div class="detail-panel">
+        <!-- Panel Header -->
+        <div class="panel-header">
+          <div class="seg-head-top">
+            <div class="seg-avatar-large">{{ current.icon }}</div>
+            <div class="seg-title-col">
+              <div class="name-status-row">
+                <h3 class="panel-seg-name">{{ current.name }}</h3>
+                <span class="status-chip active">{{ current.status === 'ACTIVE' ? 'Active' : current.status }}</span>
+                <div class="head-actions">
+                  <button type="button" class="btn-icon-sm">⋮</button>
+                  <button type="button" class="btn-icon-sm" (click)="selectedSegment.set(null)">✕</button>
+                </div>
+              </div>
+              <span class="seg-id-meta font-mono">{{ current.id }} • {{ current.typeLabel }} Segment</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- 5 Inspection Tabs -->
+        <div class="detail-tabs-bar">
+          <button
+            type="button"
+            class="dtab-btn"
+            [class.active]="activeDetailTab() === 'OVERVIEW'"
+            (click)="activeDetailTab.set('OVERVIEW')">
+            Overview
+          </button>
+          <button
+            type="button"
+            class="dtab-btn"
+            [class.active]="activeDetailTab() === 'CRITERIA'"
+            (click)="activeDetailTab.set('CRITERIA')">
+            Criteria
+          </button>
+          <button
+            type="button"
+            class="dtab-btn"
+            [class.active]="activeDetailTab() === 'CUSTOMERS'"
+            (click)="activeDetailTab.set('CUSTOMERS')">
+            Customers
+          </button>
+          <button
+            type="button"
+            class="dtab-btn"
+            [class.active]="activeDetailTab() === 'PERFORMANCE'"
+            (click)="activeDetailTab.set('PERFORMANCE')">
+            Performance
+          </button>
+          <button
+            type="button"
+            class="dtab-btn"
+            [class.active]="activeDetailTab() === 'CAMPAIGNS'"
+            (click)="activeDetailTab.set('CAMPAIGNS')">
+            Campaigns
+          </button>
+        </div>
+
+        <!-- Tab 1: Overview -->
+        @if (activeDetailTab() === 'OVERVIEW') {
+          <div class="panel-body">
+            <!-- 4 Quick Metric Tiles -->
+            <div class="tiles-grid">
+              <div class="stat-tile">
+                <div class="tile-icon blue">👥</div>
+                <div class="tile-text">
+                  <span class="tile-val">{{ current.customers | number }}</span>
+                  <span class="tile-lbl">Customers</span>
+                </div>
+              </div>
+
+              <div class="stat-tile">
+                <div class="tile-icon purple">%</div>
+                <div class="tile-text">
+                  <span class="tile-val">{{ current.pctOfTotal }}</span>
+                  <span class="tile-lbl">of Total</span>
+                </div>
+              </div>
+
+              <div class="stat-tile">
+                <div class="tile-icon orange">🛒</div>
+                <div class="tile-text">
+                  <span class="tile-val">{{ current.avgOrders }}</span>
+                  <span class="tile-lbl">Avg. Orders</span>
+                </div>
+              </div>
+
+              <div class="stat-tile">
+                <div class="tile-icon green">₹</div>
+                <div class="tile-text">
+                  <span class="tile-val">{{ current.avgSpendFormatted }}</span>
+                  <span class="tile-lbl">Avg. Spend</span>
+                </div>
+              </div>
+            </div>
+
+            <!-- Segment Criteria (Summary) Block -->
+            <div class="criteria-block">
+              <div class="crit-head">
+                <h4 class="block-heading">Segment Criteria (Summary)</h4>
+                <button type="button" class="btn-link" (click)="isEditCriteriaModalOpen.set(true)">✎ Edit</button>
+              </div>
+
+              <div class="criteria-list">
+                @for (c of current.criteriaList; track c; let last = $last) {
+                  <div class="crit-row">
+                    <span class="chk-icon">✓</span>
+                    <span class="crit-text">{{ c }}</span>
+                  </div>
+                  @if (!last) {
+                    <div class="and-tag">AND</div>
+                  }
+                }
+              </div>
+            </div>
+
+            <!-- Segment Insights (Last 90 Days) Block -->
+            <div class="insights-block">
+              <h4 class="block-heading">Segment Insights (Last 90 Days)</h4>
+              <div class="insights-chart-split">
+                <div class="insights-details">
+                  <div class="ins-row">
+                    <span class="ins-lbl">🛒 Total Orders</span>
+                    <span class="ins-val font-bold">{{ current.totalOrders | number }}</span>
+                  </div>
+                  <div class="ins-row">
+                    <span class="ins-lbl">₹ Total Spend</span>
+                    <span class="ins-val font-bold">{{ current.totalSpendFormatted }}</span>
+                  </div>
+                  <div class="ins-row">
+                    <span class="ins-lbl">📈 Avg. Order Value</span>
+                    <span class="ins-val">{{ current.avgOrderValueFormatted }}</span>
+                  </div>
+                  <div class="ins-row">
+                    <span class="ins-lbl">🔄 Repeat Purchase Rate</span>
+                    <span class="ins-val font-bold text-green">{{ current.repeatPurchaseRate }}</span>
+                  </div>
+                </div>
+
+                <!-- Mini Bar Chart -->
+                <div class="chart-container">
+                  <div class="chart-header-line">
+                    <span class="chart-title">Order Trend</span>
+                    <span class="chart-delta text-green">{{ current.orderTrendDelta }}</span>
+                  </div>
+                  <div class="chart-bars-wrap">
+                    @for (m of current.orderTrend; track m.month) {
+                      <div class="bar-col">
+                        <div class="bar-fill" [style.height.px]="m.orders * 2.5"></div>
+                        <span class="bar-lbl">{{ m.month }}</span>
+                      </div>
+                    }
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Quick Actions Grid -->
+            <div class="quick-actions-block">
+              <h4 class="block-heading">Quick Actions</h4>
+              <div class="quick-actions-grid">
+                <button type="button" class="qa-btn" (click)="isNotificationModalOpen.set(true)">
+                  <span class="qa-icon text-purple">📢</span> Create Campaign
+                </button>
+                <button type="button" class="qa-btn" (click)="isNotificationModalOpen.set(true)">
+                  <span class="qa-icon text-orange">🔔</span> Send Notification
+                </button>
+                <button type="button" class="qa-btn" (click)="applyOffer()">
+                  <span class="qa-icon text-green">🏷️</span> Apply Offer
+                </button>
+                <button type="button" class="qa-btn" (click)="exportSegmentCustomers()">
+                  <span class="qa-icon text-blue">👥</span> Export Customers
+                </button>
+              </div>
+            </div>
+          </div>
+        }
+
+        <!-- Tab 2: Criteria -->
+        @if (activeDetailTab() === 'CRITERIA') {
+          <div class="panel-body">
+            <div class="sub-card">
+              <h4 class="block-heading">Audience Qualification Rules</h4>
+              <div class="criteria-detail-list">
+                @for (c of current.criteriaList; track c) {
+                  <div class="rule-box">
+                    <span class="rule-icon">✓</span>
+                    <span class="rule-text">{{ c }}</span>
+                  </div>
+                }
+              </div>
+              <button type="button" class="btn btn-outline btn-sm mt-12" (click)="isEditCriteriaModalOpen.set(true)">Modify Rule Conditions</button>
+            </div>
+          </div>
+        }
+
+        <!-- Tab 3: Customers -->
+        @if (activeDetailTab() === 'CUSTOMERS') {
+          <div class="panel-body">
+            <div class="segment-customers-preview">
+              <span class="preview-sub">{{ current.customers | number }} active consumers match this segment rule.</span>
+              <div class="quick-btn-row">
+                <a routerLink="/customers" [queryParams]="{ segment: current.name }" class="btn btn-primary btn-sm">Inspect in Customer Directory →</a>
+              </div>
+            </div>
+          </div>
+        }
+
+        <!-- Tab 4: Performance -->
+        @if (activeDetailTab() === 'PERFORMANCE') {
+          <div class="panel-body">
+            <div class="perf-stats-rows">
+              <div class="prow"><span class="plbl">Total GMV Generated:</span><span class="pval font-bold">{{ current.totalSpendFormatted }}</span></div>
+              <div class="prow"><span class="plbl">Avg. Segment Basket Size:</span><span class="pval">{{ current.avgOrderValueFormatted }}</span></div>
+              <div class="prow"><span class="plbl">Cohort Re-order Velocity:</span><span class="pval font-bold text-green">{{ current.repeatPurchaseRate }}</span></div>
+            </div>
+          </div>
+        }
+
+        <!-- Tab 5: Campaigns -->
+        @if (activeDetailTab() === 'CAMPAIGNS') {
+          <div class="panel-body">
+            <div class="campaigns-mini-list">
+              <div class="camp-card">
+                <span class="camp-title">Weekend Flash Grocery Push</span>
+                <span class="camp-meta">Status: Active • Delivered to 18,240 consumers</span>
+              </div>
+            </div>
+          </div>
+        }
+      </div>
+    }
+  </div>
+
+  <!-- Create Segment Modal -->
+  @if (isCreateModalOpen()) {
+    <div class="modal-backdrop">
+      <div class="modal-card">
+        <div class="modal-header">
+          <h3>Create Customer Segment</h3>
+          <button type="button" class="close-btn" (click)="isCreateModalOpen.set(false)">✕</button>
+        </div>
+        <div class="modal-body">
+          <p class="modal-subtitle">Define smart conditions to cluster platform customers into target audiences.</p>
+          <div class="form-group">
+            <label>Segment Name *</label>
+            <input type="text" [(ngModel)]="newSegmentName" placeholder="e.g. High Value Shoppers">
+          </div>
+          <div class="form-group">
+            <label>Description</label>
+            <input type="text" [(ngModel)]="newSegmentDescription" placeholder="e.g. Customers with > ₹20k spend">
+          </div>
+          <div class="form-group">
+            <label>Segment Type *</label>
+            <select [(ngModel)]="newSegmentType">
+              <option value="BEHAVIOR">Behavior (Order frequency, time)</option>
+              <option value="VALUE">Value (Spend, basket size)</option>
+              <option value="LIFECYCLE">Lifecycle (New, dormant)</option>
+              <option value="ENGAGEMENT">Engagement (App visits, response)</option>
+              <option value="PREFERENCE">Preference (Discount, organic)</option>
+              <option value="LOCATION">Location (City, locality)</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label>Criteria Summary Definition *</label>
+            <input type="text" [(ngModel)]="newCriteriaSummary" placeholder="e.g. ≥ 5 orders in last 90 days">
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" (click)="isCreateModalOpen.set(false)">Cancel</button>
+          <button
+            type="button"
+            class="btn btn-primary"
+            [disabled]="!newSegmentName || !newCriteriaSummary"
+            (click)="createSegment()">
+            Create Segment
+          </button>
+        </div>
+      </div>
+    </div>
+  }
+
+  <!-- Edit Criteria Modal -->
+  @if (isEditCriteriaModalOpen()) {
+    <div class="modal-backdrop">
+      <div class="modal-card">
+        <div class="modal-header">
+          <h3>Edit Segment Criteria</h3>
+          <button type="button" class="close-btn" (click)="isEditCriteriaModalOpen.set(false)">✕</button>
+        </div>
+        <div class="modal-body">
+          <p class="modal-subtitle">Adjust audience qualification parameters.</p>
+          <div class="form-group">
+            <label>Primary Condition</label>
+            <input type="text" [ngModel]="selectedSegment()?.criteriaSummary" readonly>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" (click)="isEditCriteriaModalOpen.set(false)">Close</button>
+        </div>
+      </div>
+    </div>
+  }
+
+  <!-- Send Campaign Notification Modal -->
+  @if (isNotificationModalOpen()) {
+    <div class="modal-backdrop">
+      <div class="modal-card">
+        <div class="modal-header">
+          <h3>Broadcast to Segment</h3>
+          <button type="button" class="close-btn" (click)="isNotificationModalOpen.set(false)">✕</button>
+        </div>
+        <div class="modal-body">
+          <p class="modal-subtitle">Dispatch push notification to all consumers in this segment.</p>
+          <div class="form-group">
+            <label>Campaign Message *</label>
+            <textarea rows="3" [(ngModel)]="notificationMessage" placeholder="Enter notification message..."></textarea>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" (click)="isNotificationModalOpen.set(false)">Cancel</button>
+          <button type="button" class="btn btn-primary" [disabled]="!notificationMessage" (click)="sendCampaignNotification()">Send Broadcast</button>
+        </div>
+      </div>
+    </div>
+  }
+</div>

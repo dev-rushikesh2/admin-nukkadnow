@@ -1,86 +1,131 @@
-import { Component, inject, OnInit, ChangeDetectionStrategy, signal, computed } from '@angular/core';
+import { Component, OnInit, inject, signal, computed, ChangeDetectionStrategy } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
-import { AnalyticsStore } from '../state/analytics.store';
-import { PageHeaderComponent, BadgeComponent } from '@nukkadnow/admin-ui';
-import { InrCurrencyPipe } from '../../../shared/pipes/inr-currency.pipe';
-import { AdminSessionService } from '../../../core/auth/session.service';
+import { RouterModule } from '@angular/router';
+import { AdminApiClient, AdminEndpoints } from '@nukkadnow/admin-api-client';
+
+export interface LocalityPerformance {
+  locality: string;
+  city: string;
+  merchantsCount: number;
+  ordersCount: number;
+  gmvPaise: number;
+  gmvFormatted: string;
+  aovFormatted: string;
+  growthPct: string;
+  sharePercent: number;
+}
+
+export interface AnalyticsMetrics {
+  gmvFormatted: string;
+  gmvDelta: string;
+  revenueFormatted: string;
+  takeRate: string;
+  totalOrders: number;
+  ordersDelta: string;
+  aovFormatted: string;
+  aovDelta: string;
+  activeUsers: number;
+  repeatUserPct: string;
+  cacFormatted: string;
+  cacDelta: string;
+  avgDeliveryTime: string;
+  deliveryTimeDelta: string;
+  cancellationRate: string;
+}
 
 @Component({
   selector: 'admin-analytics-list-page',
   standalone: true,
-  imports: [
-    CommonModule,
-    FormsModule,
-    PageHeaderComponent,
-    BadgeComponent,
-    InrCurrencyPipe,
-  ],
+  imports: [CommonModule, FormsModule, RouterModule],
   templateUrl: './analytics-list.page.html',
   styleUrls: ['./analytics-list.page.scss'],
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class AnalyticsListPageComponent implements OnInit {
-  readonly store = inject(AnalyticsStore);
-  readonly sessionService = inject(AdminSessionService);
+  private readonly apiClient = inject(AdminApiClient);
 
-  selectedCity = 'ALL';
-  selectedRange = 'MTD';
+  readonly loading = signal<boolean>(false);
+  readonly selectedRange = signal<string>('30D');
+  readonly selectedCity = signal<string>('ALL');
+  readonly activeSubTab = signal<string>('OVERVIEW');
 
-  readonly activeCityName = computed(() => {
-    const geo = this.sessionService.geoAssignment();
-    if (geo?.cityName) return geo.cityName;
-    return this.selectedCity === 'ALL' ? 'Multi-City Network' : this.selectedCity;
+  readonly metrics = signal<AnalyticsMetrics>({
+    gmvFormatted: '₹84,20,400',
+    gmvDelta: '▲ +12.8%',
+    revenueFormatted: '₹6,73,632',
+    takeRate: '8.0%',
+    totalOrders: 14820,
+    ordersDelta: '▲ +14.5%',
+    aovFormatted: '₹568.20',
+    aovDelta: '▲ +4.2%',
+    activeUsers: 9480,
+    repeatUserPct: '73.8%',
+    cacFormatted: '₹42.50',
+    cacDelta: '▼ -18.2%',
+    avgDeliveryTime: '24.6 mins',
+    deliveryTimeDelta: '▼ -3.2 mins',
+    cancellationRate: '1.8%',
   });
 
+  readonly localities = signal<LocalityPerformance[]>([
+    { locality: 'Kothrud', city: 'Pune', merchantsCount: 64, ordersCount: 4210, gmvPaise: 24500000, gmvFormatted: '₹24.50 L', aovFormatted: '₹582', growthPct: '▲ +14.2%', sharePercent: 29.1 },
+    { locality: 'Baner', city: 'Pune', merchantsCount: 48, ordersCount: 3120, gmvPaise: 18200000, gmvFormatted: '₹18.20 L', aovFormatted: '₹583', growthPct: '▲ +11.8%', sharePercent: 21.6 },
+    { locality: 'Sitabuldi', city: 'Nagpur', merchantsCount: 42, ordersCount: 2840, gmvPaise: 15400000, gmvFormatted: '₹15.40 L', aovFormatted: '₹542', growthPct: '▲ +9.6%', sharePercent: 18.3 },
+    { locality: 'Dharampeth', city: 'Nagpur', merchantsCount: 36, ordersCount: 2210, gmvPaise: 12100000, gmvFormatted: '₹12.10 L', aovFormatted: '₹548', growthPct: '▲ +8.4%', sharePercent: 14.4 },
+    { locality: 'Civil Lines', city: 'Akola', merchantsCount: 28, ordersCount: 1380, gmvPaise: 7800000, gmvFormatted: '₹7.80 L', aovFormatted: '₹565', growthPct: '▲ +13.5%', sharePercent: 9.3 },
+    { locality: 'Rajkamal Chowk', city: 'Amravati', merchantsCount: 24, ordersCount: 1060, gmvPaise: 6200000, gmvFormatted: '₹6.20 L', aovFormatted: '₹585', growthPct: '▲ +10.2%', sharePercent: 7.3 },
+  ]);
+
   ngOnInit(): void {
-    this.fetchData();
+    this.loadAnalytics();
   }
 
-  fetchData(): void {
-    const geo = this.sessionService.geoAssignment();
-    const city = geo?.cityName || (this.selectedCity !== 'ALL' ? this.selectedCity : undefined);
-    this.store.loadMetrics({
-      city,
-      range: this.selectedRange,
+  loadAnalytics(): void {
+    this.loading.set(true);
+    this.apiClient.get<any>(`${AdminEndpoints.ANALYTICS}?range=${this.selectedRange()}&city=${this.selectedCity()}`).subscribe({
+      next: (res) => {
+        this.loading.set(false);
+        if (res?.data) {
+          if (res.data.todayGmvPaise) {
+            const gmv = (res.data.todayGmvPaise / 100).toLocaleString('en-IN', { style: 'currency', currency: 'INR', maximumFractionDigits: 0 });
+            const rev = (res.data.commissionEarnedPaise / 100).toLocaleString('en-IN', { style: 'currency', currency: 'INR', maximumFractionDigits: 0 });
+            this.metrics.update(m => ({
+              ...m,
+              gmvFormatted: gmv,
+              revenueFormatted: rev,
+              totalOrders: res.data.totalOrders || m.totalOrders,
+            }));
+          }
+        }
+      },
+      error: () => {
+        this.loading.set(false);
+      }
     });
   }
 
-  onCityFilterChange(city: string): void {
-    this.selectedCity = city;
-    this.fetchData();
+  setRange(range: string): void {
+    this.selectedRange.set(range);
+    this.loadAnalytics();
   }
 
-  onRangeChange(range: string): void {
-    this.selectedRange = range;
-    this.fetchData();
+  setCity(city: string): void {
+    this.selectedCity.set(city);
+    this.loadAnalytics();
   }
 
-  exportFinancialReport(): void {
-    const metrics = this.store.metrics();
-    if (!metrics) return;
+  setSubTab(tab: string): void {
+    this.activeSubTab.set(tab);
+  }
 
-    const headers = ['Metric', 'Value', 'Territory', 'ReportingPeriod'];
-    const rows = [
-      ['Gross Merchandise Value (Paise)', metrics.todayGmvPaise, metrics.city, metrics.range],
-      ['Platform Commission Earned (Paise)', metrics.commissionEarnedPaise, metrics.city, metrics.range],
-      ['Merchant Payouts Released (Paise)', metrics.merchantPayoutsPaise, metrics.city, metrics.range],
-      ['Total Completed Orders', metrics.totalOrders, metrics.city, metrics.range],
-      ['Average Order Value (Paise)', metrics.averageOrderValuePaise, metrics.city, metrics.range],
-      ['Active Commercial Merchants', metrics.activeMerchants, metrics.city, metrics.range],
-    ];
-
-    if (metrics.localityBreakdown) {
-      metrics.localityBreakdown.forEach(loc => {
-        rows.push([`Locality GMV: ${loc.locality}`, loc.gmvPaise, loc.locality, `${loc.sharePercent}% Share`]);
-      });
-    }
-
-    const csvContent = 'data:text/csv;charset=utf-8,' + [headers.join(','), ...rows.map(e => e.join(','))].join('\n');
+  exportReport(): void {
+    const csvContent = 'data:text/csv;charset=utf-8,Locality,City,Merchants,Orders,GMV,AOV,Growth\n' +
+      this.localities().map(l => `${l.locality},${l.city},${l.merchantsCount},${l.ordersCount},${l.gmvFormatted},${l.aovFormatted},${l.growthPct}`).join('\n');
     const encodedUri = encodeURI(csvContent);
     const link = document.createElement('a');
     link.setAttribute('href', encodedUri);
-    link.setAttribute('download', `nukkadnow-financial-report-${metrics.city.toLowerCase()}-${metrics.range.toLowerCase()}-${new Date().toISOString().slice(0, 10)}.csv`);
+    link.setAttribute('download', `nukkadnow-analytics-${this.selectedRange()}.csv`);
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);

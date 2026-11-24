@@ -1,0 +1,640 @@
+<div class="cancellations-page-wrapper">
+  <!-- Top Header Row -->
+  <div class="cancellations-header-row">
+    <div class="header-left">
+      <div class="header-icon-box purple">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="12" cy="12" r="10"></circle>
+          <line x1="15" y1="9" x2="9" y2="15"></line>
+          <line x1="9" y1="9" x2="15" y2="15"></line>
+        </svg>
+      </div>
+      <div class="header-titles">
+        <h1 class="page-main-title">Cancellations Management</h1>
+        <p class="page-sub-title">Track and manage order cancellation requests, approval, refund linkage and cancellation analytics.</p>
+      </div>
+    </div>
+
+    <!-- Header Actions -->
+    <div class="header-actions">
+      <button type="button" class="action-btn-outline">
+        <span>📖</span> Cancellation Policy
+      </button>
+      <button type="button" class="action-btn-outline">
+        <span>⚙️</span> Cancellation Rules
+      </button>
+      <button type="button" class="action-btn-outline">
+        <span>📥</span> Export
+      </button>
+      <button type="button" class="action-btn-primary" (click)="openApproveModal()">
+        <span>+</span> Create Cancellation
+      </button>
+    </div>
+  </div>
+
+  <!-- Row 1: 7 High-Density KPI Stat Cards strictly matching reference screenshot -->
+  <div class="kpi-cards-grid-7">
+    <!-- 1. Total Cancellations -->
+    <div class="kpi-mini-card">
+      <div class="kpi-icon-square purple">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="9" cy="21" r="1"></circle>
+          <circle cx="20" cy="21" r="1"></circle>
+          <path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"></path>
+        </svg>
+      </div>
+      <div class="kpi-stat-info">
+        <span class="kpi-stat-val">{{ metrics().totalCancellations | number }}</span>
+        <span class="kpi-stat-lbl">Total Cancellations</span>
+        <span class="kpi-stat-badge green">{{ metrics().totalCancellationsDelta }}</span>
+      </div>
+    </div>
+
+    <!-- 2. Completed -->
+    <div class="kpi-mini-card">
+      <div class="kpi-icon-square green">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+          <polyline points="20 6 9 17 4 12"></polyline>
+        </svg>
+      </div>
+      <div class="kpi-stat-info">
+        <span class="kpi-stat-val">{{ metrics().completed | number }}</span>
+        <span class="kpi-stat-lbl">Completed</span>
+        <span class="kpi-stat-pct green">({{ metrics().completedPct }})</span>
+      </div>
+    </div>
+
+    <!-- 3. In Progress -->
+    <div class="kpi-mini-card">
+      <div class="kpi-icon-square orange">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="12" cy="12" r="10"></circle>
+          <polyline points="12 6 12 12 16 14"></polyline>
+        </svg>
+      </div>
+      <div class="kpi-stat-info">
+        <span class="kpi-stat-val">{{ metrics().inProgress | number }}</span>
+        <span class="kpi-stat-lbl">In Progress</span>
+        <span class="kpi-stat-pct orange">({{ metrics().inProgressPct }})</span>
+      </div>
+    </div>
+
+    <!-- 4. Awaiting Approval -->
+    <div class="kpi-mini-card">
+      <div class="kpi-icon-square blue">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
+          <circle cx="12" cy="7" r="4"></circle>
+        </svg>
+      </div>
+      <div class="kpi-stat-info">
+        <span class="kpi-stat-val">{{ metrics().awaitingApproval | number }}</span>
+        <span class="kpi-stat-lbl">Awaiting Approval</span>
+        <span class="kpi-stat-pct blue">({{ metrics().awaitingApprovalPct }})</span>
+      </div>
+    </div>
+
+    <!-- 5. Rejected -->
+    <div class="kpi-mini-card">
+      <div class="kpi-icon-square red">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="12" cy="12" r="10"></circle>
+          <line x1="15" y1="9" x2="9" y2="15"></line>
+          <line x1="9" y1="9" x2="15" y2="15"></line>
+        </svg>
+      </div>
+      <div class="kpi-stat-info">
+        <span class="kpi-stat-val">{{ metrics().rejected | number }}</span>
+        <span class="kpi-stat-lbl">Rejected</span>
+        <span class="kpi-stat-pct red">({{ metrics().rejectedPct }})</span>
+      </div>
+    </div>
+
+    <!-- 6. Refunds Initiated -->
+    <div class="kpi-mini-card">
+      <div class="kpi-icon-square orange">
+        <span class="rupee-icon">₹</span>
+      </div>
+      <div class="kpi-stat-info">
+        <span class="kpi-stat-val">{{ metrics().refundsInitiated }}</span>
+        <span class="kpi-stat-lbl">Refunds Initiated</span>
+        <span class="kpi-stat-badge green">{{ metrics().refundsInitiatedDelta }}</span>
+      </div>
+    </div>
+
+    <!-- 7. Avg. Processing Time -->
+    <div class="kpi-mini-card">
+      <div class="kpi-icon-square purple">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <polyline points="1 4 1 10 7 10"></polyline>
+          <path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"></path>
+        </svg>
+      </div>
+      <div class="kpi-stat-info">
+        <span class="kpi-stat-val">{{ metrics().avgProcessingTime }}</span>
+        <span class="kpi-stat-lbl">Avg. Processing Time</span>
+        <span class="kpi-stat-badge green">{{ metrics().avgProcessingDelta }}</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Category Filter Tabs -->
+  <div class="category-tabs-row">
+    <button
+      type="button"
+      class="cat-tab-pill"
+      [class.active]="activeTab() === 'ALL'"
+      (click)="setTab('ALL')">
+      <span>🛒</span> All Cancellations ({{ metrics().totalCancellations | number }})
+    </button>
+    <button
+      type="button"
+      class="cat-tab-pill"
+      [class.active]="activeTab() === 'REQUESTED'"
+      (click)="setTab('REQUESTED')">
+      <span>✉️</span> Requested (190)
+    </button>
+    <button
+      type="button"
+      class="cat-tab-pill"
+      [class.active]="activeTab() === 'IN_PROGRESS'"
+      (click)="setTab('IN_PROGRESS')">
+      <span>🔄</span> In Progress ({{ metrics().inProgress | number }})
+    </button>
+    <button
+      type="button"
+      class="cat-tab-pill"
+      [class.active]="activeTab() === 'APPROVED'"
+      (click)="setTab('APPROVED')">
+      <span>✔️</span> Approved ({{ metrics().completed | number }})
+    </button>
+    <button
+      type="button"
+      class="cat-tab-pill"
+      [class.active]="activeTab() === 'REJECTED'"
+      (click)="setTab('REJECTED')">
+      <span>✖️</span> Rejected ({{ metrics().rejected | number }})
+    </button>
+  </div>
+
+  <!-- Search & Dropdown Filter Toolbar -->
+  <div class="cancellations-toolbar-card">
+    <div class="search-input-box">
+      <span class="search-glass">🔍</span>
+      <input
+        type="text"
+        class="cancellations-search-input"
+        placeholder="Search by Cancel ID, Order ID, or customer..."
+        [(ngModel)]="searchQuery">
+    </div>
+
+    <div class="filter-dropdowns-group">
+      <div class="filter-select-pill">
+        <span class="select-label">Reason:</span>
+        <select [(ngModel)]="selectedReason" class="select-element">
+          <option value="ALL">All Reasons</option>
+          <option value="Changed my mind">Changed my mind</option>
+          <option value="Ordered by mistake">Ordered by mistake</option>
+          <option value="Found a better price">Found a better price</option>
+          <option value="Delivery taking too long">Delivery taking too long</option>
+          <option value="Out of stock">Out of stock</option>
+        </select>
+        <span class="select-chevron">⌄</span>
+      </div>
+
+      <div class="filter-select-pill">
+        <span class="select-label">Status:</span>
+        <select [(ngModel)]="selectedStatus" class="select-element">
+          <option value="ALL">All Status</option>
+          <option value="In Progress">In Progress</option>
+          <option value="Approved">Approved</option>
+          <option value="Completed">Completed</option>
+          <option value="Rejected">Rejected</option>
+        </select>
+        <span class="select-chevron">⌄</span>
+      </div>
+
+      <div class="filter-select-pill">
+        <span class="select-label">Refund:</span>
+        <select [(ngModel)]="selectedRefund" class="select-element">
+          <option value="ALL">All Types</option>
+          <option value="Full">Full</option>
+          <option value="Partial">Partial</option>
+        </select>
+        <span class="select-chevron">⌄</span>
+      </div>
+
+      <div class="filter-select-pill">
+        <span class="select-label">City:</span>
+        <select [(ngModel)]="selectedCity" class="select-element">
+          <option value="ALL">All Cities</option>
+          <option value="Pune">Pune</option>
+          <option value="Nagpur">Nagpur</option>
+          <option value="Nashik">Nashik</option>
+          <option value="Aurangabad">Aurangabad</option>
+        </select>
+        <span class="select-chevron">⌄</span>
+      </div>
+
+      <button type="button" class="more-filters-btn">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"></polygon>
+        </svg>
+        Filters
+      </button>
+    </div>
+  </div>
+
+  <!-- Main 2-Column Split Workspace -->
+  <div class="cancellations-workspace-grid" [class.drawer-open]="selectedCancellation() !== null">
+    <!-- Left: Table Card -->
+    <div class="cancellations-table-card">
+      <div class="table-container">
+        <table class="cancellations-table">
+          <thead>
+            <tr>
+              <th class="col-chk">
+                <input
+                  type="checkbox"
+                  class="custom-chk"
+                  [checked]="isAllSelected()"
+                  (change)="toggleSelectAll()">
+              </th>
+              <th class="col-index">#</th>
+              <th>Cancel ID</th>
+              <th>Order ID</th>
+              <th>Customer</th>
+              <th>Merchant / Shop</th>
+              <th>Reason</th>
+              <th>Refund</th>
+              <th>Status</th>
+              <th>Requested At</th>
+              <th class="text-right">Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (item of filteredCancellations(); track item.id; let idx = $index) {
+              <tr
+                class="cancel-row"
+                [class.selected-row]="selectedCancellation()?.id === item.id"
+                (click)="selectCancellation(item)">
+                <!-- Checkbox -->
+                <td class="col-chk" (click)="$event.stopPropagation()">
+                  <input
+                    type="checkbox"
+                    class="custom-chk"
+                    [checked]="isRowSelected(item.id)"
+                    (change)="toggleSelectRow(item.id, $event)">
+                </td>
+
+                <!-- Index -->
+                <td class="col-index text-muted">{{ idx + 1 }}</td>
+
+                <!-- Cancel ID -->
+                <td class="cancel-id-cell font-bold">
+                  {{ item.id }}
+                </td>
+
+                <!-- Order ID -->
+                <td class="order-id-cell font-medium">
+                  {{ item.orderId }}
+                </td>
+
+                <!-- Customer with Initials Circle -->
+                <td class="customer-cell">
+                  <div class="customer-avatar-box">
+                    <span class="avatar-circle-sm">{{ item.customerName.slice(0, 2).toUpperCase() }}</span>
+                    <div class="customer-meta">
+                      <span class="customer-name font-bold">{{ item.customerName }}</span>
+                      <span class="customer-phone text-muted text-xs">{{ item.customerPhone }}</span>
+                    </div>
+                  </div>
+                </td>
+
+                <!-- Merchant -->
+                <td class="merchant-cell">
+                  <div class="merchant-store-box">
+                    <span class="store-glyph">🏪</span>
+                    <div class="merchant-meta">
+                      <span class="merchant-name font-bold">{{ item.merchantName }}</span>
+                      <span class="merchant-locality text-muted text-xs">{{ item.merchantLocality }}</span>
+                    </div>
+                  </div>
+                </td>
+
+                <!-- Reason Tag -->
+                <td>
+                  <span class="reason-tag-pill">
+                    {{ item.reason }}
+                  </span>
+                </td>
+
+                <!-- Refund Pill -->
+                <td>
+                  <span class="refund-type-badge">{{ item.refundType }}</span>
+                </td>
+
+                <!-- Status Badge -->
+                <td>
+                  <span
+                    class="status-pill"
+                    [ngClass]="{
+                      'status-in-progress': item.status === 'In Progress',
+                      'status-approved': item.status === 'Approved',
+                      'status-completed': item.status === 'Completed',
+                      'status-rejected': item.status === 'Rejected'
+                    }">
+                    {{ item.status }}
+                  </span>
+                </td>
+
+                <!-- Requested At -->
+                <td class="text-muted text-xs font-medium">{{ item.requestedAt }}</td>
+
+                <!-- Actions -->
+                <td class="text-right" (click)="$event.stopPropagation()">
+                  <button type="button" class="row-menu-btn" (click)="selectCancellation(item)" title="Inspect Details">
+                    ⋮
+                  </button>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+
+      <!-- Pagination Footer strictly matching screenshot -->
+      <div class="cancellations-pagination-bar">
+        <span class="pagination-count-label">
+          Showing 1 - 10 of {{ metrics().totalCancellations | number }} cancellations
+        </span>
+
+        <div class="pagination-controls">
+          <button type="button" class="pager-btn disabled">‹</button>
+          <button type="button" class="pager-btn active">1</button>
+          <button type="button" class="pager-btn">2</button>
+          <button type="button" class="pager-btn">3</button>
+          <button type="button" class="pager-btn">4</button>
+          <button type="button" class="pager-btn">5</button>
+          <span class="pager-dots">...</span>
+          <button type="button" class="pager-btn">102</button>
+          <button type="button" class="pager-btn">›</button>
+        </div>
+
+        <div class="page-size-selector">
+          <select class="size-select">
+            <option>10 per page</option>
+            <option>25 per page</option>
+            <option>50 per page</option>
+          </select>
+        </div>
+      </div>
+    </div>
+
+    <!-- Right: Cancellation Details Drawer strictly matching reference screenshot -->
+    @if (selectedCancellation(); as item) {
+      <div class="cancellation-details-drawer">
+        <!-- Drawer Header -->
+        <div class="drawer-header-row">
+          <div class="drawer-title-group">
+            <h3 class="drawer-title">Cancellation Details</h3>
+            <div class="cancel-id-chip">
+              <span class="cancel-code">{{ item.id }}</span>
+              <button type="button" class="icon-chip-btn" (click)="copyId(item.id)" title="Copy ID">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect>
+                  <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
+                </svg>
+              </button>
+            </div>
+          </div>
+          <button type="button" class="close-drawer-btn" (click)="closeDrawer()" title="Close Drawer">✕</button>
+        </div>
+
+        <div class="drawer-scroll-body">
+          <!-- Hero Product & Order Card -->
+          <div class="cancel-product-card">
+            <div class="product-visual-box">
+              <span class="product-emoji">🌾</span>
+            </div>
+            <div class="product-info-meta">
+              <div class="order-link-row">
+                <span class="meta-label">Order ID:</span>
+                <a [routerLink]="['/orders']" class="order-link-val font-bold">{{ item.orderId }} ↗</a>
+                <span class="status-pill status-in-progress">{{ item.status }}</span>
+              </div>
+              <span class="product-name font-bold">{{ item.productName || 'Aashirvaad Atta (5 kg)' }}</span>
+              <span class="qty-line text-muted text-xs">Qty: {{ item.productQty || 1 }}</span>
+              <span class="customer-line text-xs">Customer: <strong>{{ item.customerName }}</strong> | {{ item.customerPhone }}</span>
+              <span class="req-date text-muted text-xs">Requested: {{ item.requestedAt }}</span>
+            </div>
+          </div>
+
+          <!-- Drawer Navigation Tabs -->
+          <div class="drawer-nav-tabs">
+            <button
+              type="button"
+              class="drawer-tab-btn"
+              [class.active]="activeDrawerTab() === 'OVERVIEW'"
+              (click)="activeDrawerTab.set('OVERVIEW')">
+              Overview
+            </button>
+            <button
+              type="button"
+              class="drawer-tab-btn"
+              [class.active]="activeDrawerTab() === 'REFUND_PAYMENT'"
+              (click)="activeDrawerTab.set('REFUND_PAYMENT')">
+              Refund & Payment
+            </button>
+            <button
+              type="button"
+              class="drawer-tab-btn"
+              [class.active]="activeDrawerTab() === 'TIMELINE'"
+              (click)="activeDrawerTab.set('TIMELINE')">
+              Timeline
+            </button>
+            <button
+              type="button"
+              class="drawer-tab-btn"
+              [class.active]="activeDrawerTab() === 'CONVERSATION'"
+              (click)="activeDrawerTab.set('CONVERSATION')">
+              Conversation (2)
+            </button>
+            <button
+              type="button"
+              class="drawer-tab-btn"
+              [class.active]="activeDrawerTab() === 'ACTIVITY'"
+              (click)="activeDrawerTab.set('ACTIVITY')">
+              Activity
+            </button>
+          </div>
+
+          <!-- Tab Content: Overview -->
+          @if (activeDrawerTab() === 'OVERVIEW') {
+            <!-- 2-Column Split: Cancellation Summary vs Order Summary -->
+            <div class="summary-split-grid">
+              <!-- Cancellation Summary -->
+              <div class="summary-box">
+                <h5 class="box-heading">Cancellation Summary</h5>
+                <div class="key-val-stack">
+                  <div class="kv-item">
+                    <span class="kv-lbl text-muted">Reason</span>
+                    <span class="kv-data font-bold">{{ item.reason }}</span>
+                  </div>
+                  <div class="kv-item">
+                    <span class="kv-lbl text-muted">Request Type</span>
+                    <span class="kv-data">{{ item.requestType || 'Customer Initiated' }}</span>
+                  </div>
+                  <div class="kv-item">
+                    <span class="kv-lbl text-muted">Cancellation Policy</span>
+                    <span class="kv-data text-green">✓ {{ item.cancellationPolicy || 'Allowed (Pre-fulfilment)' }}</span>
+                  </div>
+                  <div class="kv-item">
+                    <span class="kv-lbl text-muted">Refund Eligibility</span>
+                    <span class="pill-badge green-pill">{{ item.refundEligibility || 'Full Refund' }}</span>
+                  </div>
+                  <div class="kv-item">
+                    <span class="kv-lbl text-muted">Approval Status</span>
+                    <span class="text-orange font-bold">{{ item.approvalStatus || 'Pending Review' }}</span>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Order Summary -->
+              <div class="summary-box">
+                <h5 class="box-heading">Order Summary</h5>
+                <div class="key-val-stack">
+                  <div class="kv-item">
+                    <span class="kv-lbl text-muted">Order Value</span>
+                    <span class="kv-data font-bold">{{ item.orderValue || '₹642' }}</span>
+                  </div>
+                  <div class="kv-item">
+                    <span class="kv-lbl text-muted">Discount</span>
+                    <span class="kv-data text-green">{{ item.discount || '-₹20' }}</span>
+                  </div>
+                  <div class="kv-item">
+                    <span class="kv-lbl text-muted">Total Paid</span>
+                    <span class="kv-data font-bold">{{ item.totalPaid || '₹622' }}</span>
+                  </div>
+                  <div class="refund-amount-highlight">
+                    <span class="hl-lbl">Refund Amount</span>
+                    <span class="hl-val font-bold">{{ item.refundAmount || '₹622' }}</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Cancellation Timeline Stepper -->
+            <div class="timeline-box">
+              <h5 class="box-heading">Cancellation Timeline</h5>
+              <div class="stepper-horizontal">
+                <div class="step-point completed">
+                  <div class="step-dot green">✓</div>
+                  <span class="step-text font-bold">Requested</span>
+                  <span class="step-time text-xs text-muted">15 Nov, 10:35 AM</span>
+                </div>
+                <div class="step-line completed"></div>
+
+                <div class="step-point current">
+                  <div class="step-dot blue">●</div>
+                  <span class="step-text font-bold">Under Review</span>
+                  <span class="step-time text-xs text-orange">Pending</span>
+                </div>
+                <div class="step-line"></div>
+
+                <div class="step-point">
+                  <div class="step-dot"></div>
+                  <span class="step-text">Approved</span>
+                  <span class="step-time text-xs text-muted">-</span>
+                </div>
+                <div class="step-line"></div>
+
+                <div class="step-point">
+                  <div class="step-dot"></div>
+                  <span class="step-text">Refunded</span>
+                  <span class="step-time text-xs text-muted">-</span>
+                </div>
+                <div class="step-line"></div>
+
+                <div class="step-point">
+                  <div class="step-dot"></div>
+                  <span class="step-text">Completed</span>
+                  <span class="step-time text-xs text-muted">-</span>
+                </div>
+              </div>
+            </div>
+          }
+        </div>
+
+        <!-- Quick Actions Bottom Bar strictly matching reference screenshot -->
+        <div class="drawer-quick-actions-bar">
+          <button type="button" class="quick-btn green" (click)="openApproveModal()" title="Approve Cancellation">
+            <span>✓</span> Approve Cancellation
+          </button>
+          <button type="button" class="quick-btn red" (click)="openRejectModal()" title="Reject Cancellation">
+            <span>✖️</span> Reject Cancellation
+          </button>
+          <button type="button" class="quick-btn blue" title="Update Status">
+            <span>🔄</span> Update Status
+          </button>
+          <button type="button" class="quick-btn orange" (click)="openRefundModal()" title="Process Instant Refund">
+            <span>₹</span> Process Refund
+          </button>
+          <button type="button" class="quick-btn blue" title="Contact Customer via WhatsApp">
+            <span>📞</span> Contact Customer
+          </button>
+          <button type="button" class="quick-btn orange" title="Contact Merchant">
+            <span>🏪</span> Contact Merchant
+          </button>
+        </div>
+      </div>
+    }
+  </div>
+
+  <!-- Modal: Approve Cancellation -->
+  @if (isApproveModalOpen()) {
+    <div class="modal-backdrop" (click)="isApproveModalOpen.set(false)">
+      <div class="modal-dialog-box" (click)="$event.stopPropagation()">
+        <div class="modal-header">
+          <h4 class="modal-title">Approve Cancellation {{ selectedCancellation()?.id }}</h4>
+          <button type="button" class="modal-close-btn" (click)="isApproveModalOpen.set(false)">✕</button>
+        </div>
+        <div class="modal-body">
+          <p class="modal-instruction">Are you sure you want to approve cancellation for Order #{{ selectedCancellation()?.orderId }}?</p>
+          <div class="alert-box-info">
+            Full refund of <strong>{{ selectedCancellation()?.refundAmount || '₹622' }}</strong> will be queued for customer credit.
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn-cancel" (click)="isApproveModalOpen.set(false)">Cancel</button>
+          <button type="button" class="btn-green-solid" (click)="confirmApprove()">Approve & Authorize Refund</button>
+        </div>
+      </div>
+    </div>
+  }
+
+  <!-- Modal: Reject Cancellation -->
+  @if (isRejectModalOpen()) {
+    <div class="modal-backdrop" (click)="isRejectModalOpen.set(false)">
+      <div class="modal-dialog-box" (click)="$event.stopPropagation()">
+        <div class="modal-header">
+          <h4 class="modal-title">Reject Cancellation {{ selectedCancellation()?.id }}</h4>
+          <button type="button" class="modal-close-btn" (click)="isRejectModalOpen.set(false)">✕</button>
+        </div>
+        <div class="modal-body">
+          <label class="form-label font-bold">Rejection Reason *</label>
+          <textarea
+            class="admin-textarea"
+            rows="3"
+            placeholder="e.g., Order already dispatched and near customer doorstep..."
+            [(ngModel)]="rejectReason">
+          </textarea>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn-cancel" (click)="isRejectModalOpen.set(false)">Cancel</button>
+          <button type="button" class="btn-danger-solid" (click)="confirmReject()">Reject Request</button>
+        </div>
+      </div>
+    </div>
+  }
+</div>

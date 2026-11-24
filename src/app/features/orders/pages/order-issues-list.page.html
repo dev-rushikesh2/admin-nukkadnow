@@ -1,0 +1,726 @@
+<div class="order-issues-wrapper">
+  <!-- Top Header Row -->
+  <div class="issues-header-row">
+    <div class="header-left">
+      <div class="header-icon-box purple">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M3 18v-6a9 9 0 0 1 18 0v6"></path>
+          <path d="M21 19a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h3zM3 19a2 2 0 0 0 2 2h1a2 2 0 0 0 2-2v-3a2 2 0 0 0-2-2H3z"></path>
+        </svg>
+      </div>
+      <div class="header-titles">
+        <h1 class="page-main-title">Order Issues</h1>
+        <p class="page-sub-title">Track, investigate and resolve order-related issues, complaints and disputes.</p>
+      </div>
+    </div>
+
+    <!-- Header Actions -->
+    <div class="header-actions">
+      <button type="button" class="action-btn-outline">
+        <span>⚙️</span> SLA Settings
+      </button>
+      <button type="button" class="action-btn-outline">
+        <span>📑</span> Issue Categories
+      </button>
+      <button type="button" class="action-btn-outline">
+        <span>📥</span> Export
+      </button>
+      <button type="button" class="action-btn-primary" (click)="openUpdateStatusModal()">
+        <span>+</span> Create Issue
+      </button>
+    </div>
+  </div>
+
+  <!-- Row 1: 7 High-Density KPI Stat Cards strictly matching reference screenshot -->
+  <div class="kpi-cards-grid-7">
+    <!-- 1. Total Issues -->
+    <div class="kpi-mini-card">
+      <div class="kpi-icon-square purple">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M3 18v-6a9 9 0 0 1 18 0v6"></path>
+          <path d="M21 19a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h3zM3 19a2 2 0 0 0 2 2h1a2 2 0 0 0 2-2v-3a2 2 0 0 0-2-2H3z"></path>
+        </svg>
+      </div>
+      <div class="kpi-stat-info">
+        <span class="kpi-stat-val">{{ metrics().totalIssues | number }}</span>
+        <span class="kpi-stat-lbl">Total Issues</span>
+        <span class="kpi-stat-badge green">{{ metrics().totalIssuesDelta }}</span>
+      </div>
+    </div>
+
+    <!-- 2. Resolved -->
+    <div class="kpi-mini-card">
+      <div class="kpi-icon-square green">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+          <polyline points="20 6 9 17 4 12"></polyline>
+        </svg>
+      </div>
+      <div class="kpi-stat-info">
+        <span class="kpi-stat-val">{{ metrics().resolved | number }}</span>
+        <span class="kpi-stat-lbl">Resolved</span>
+        <span class="kpi-stat-pct green">({{ metrics().resolvedPct }})</span>
+      </div>
+    </div>
+
+    <!-- 3. In Progress -->
+    <div class="kpi-mini-card">
+      <div class="kpi-icon-square orange">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="12" cy="12" r="10"></circle>
+          <polyline points="12 6 12 12 16 14"></polyline>
+        </svg>
+      </div>
+      <div class="kpi-stat-info">
+        <span class="kpi-stat-val">{{ metrics().inProgress | number }}</span>
+        <span class="kpi-stat-lbl">In Progress</span>
+        <span class="kpi-stat-pct orange">({{ metrics().inProgressPct }})</span>
+      </div>
+    </div>
+
+    <!-- 4. Awaiting Customer -->
+    <div class="kpi-mini-card">
+      <div class="kpi-icon-square blue">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path>
+        </svg>
+      </div>
+      <div class="kpi-stat-info">
+        <span class="kpi-stat-val">{{ metrics().awaitingCustomer | number }}</span>
+        <span class="kpi-stat-lbl">Awaiting Customer</span>
+        <span class="kpi-stat-pct blue">({{ metrics().awaitingCustomerPct }})</span>
+      </div>
+    </div>
+
+    <!-- 5. Escalated -->
+    <div class="kpi-mini-card">
+      <div class="kpi-icon-square red">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"></path>
+          <line x1="12" y1="9" x2="12" y2="13"></line>
+          <line x1="12" y1="17" x2="12.01" y2="17"></line>
+        </svg>
+      </div>
+      <div class="kpi-stat-info">
+        <span class="kpi-stat-val">{{ metrics().escalated | number }}</span>
+        <span class="kpi-stat-lbl">Escalated</span>
+        <span class="kpi-stat-pct red">({{ metrics().escalatedPct }})</span>
+      </div>
+    </div>
+
+    <!-- 6. Resolution Rating -->
+    <div class="kpi-mini-card">
+      <div class="kpi-icon-square yellow">
+        <span class="star-icon">⭐</span>
+      </div>
+      <div class="kpi-stat-info">
+        <span class="kpi-stat-val">{{ metrics().resolutionRating }}</span>
+        <span class="kpi-stat-lbl">Resolution Rating</span>
+        <span class="rating-stars text-green">★★★★★</span>
+      </div>
+    </div>
+
+    <!-- 7. Avg. Resolution Time -->
+    <div class="kpi-mini-card">
+      <div class="kpi-icon-square purple">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="12" cy="12" r="10"></circle>
+          <polyline points="12 6 12 12 14 10"></polyline>
+        </svg>
+      </div>
+      <div class="kpi-stat-info">
+        <span class="kpi-stat-val">{{ metrics().avgResolutionTime }}</span>
+        <span class="kpi-stat-lbl">Avg. Resolution Time</span>
+        <span class="kpi-stat-badge green">{{ metrics().avgResolutionDelta }}</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Category Filter Tabs -->
+  <div class="category-tabs-row">
+    <button
+      type="button"
+      class="cat-tab-pill"
+      [class.active]="activeCategoryTab() === 'ALL'"
+      (click)="setCategoryTab('ALL')">
+      <span>🛡️</span> All Issues ({{ metrics().totalIssues | number }})
+    </button>
+    <button
+      type="button"
+      class="cat-tab-pill"
+      [class.active]="activeCategoryTab() === 'Item Not Received'"
+      (click)="setCategoryTab('Item Not Received')">
+      <span>📦</span> Item Not Received (420)
+    </button>
+    <button
+      type="button"
+      class="cat-tab-pill"
+      [class.active]="activeCategoryTab() === 'Wrong Item'"
+      (click)="setCategoryTab('Wrong Item')">
+      <span>🔄</span> Wrong Item (260)
+    </button>
+    <button
+      type="button"
+      class="cat-tab-pill"
+      [class.active]="activeCategoryTab() === 'Damaged Item'"
+      (click)="setCategoryTab('Damaged Item')">
+      <span>🛡️</span> Damaged Item (180)
+    </button>
+    <button
+      type="button"
+      class="cat-tab-pill"
+      [class.active]="activeCategoryTab() === 'Missing Items'"
+      (click)="setCategoryTab('Missing Items')">
+      <span>📋</span> Missing Items (120)
+    </button>
+    <button
+      type="button"
+      class="cat-tab-pill"
+      [class.active]="activeCategoryTab() === 'Quality Issue'"
+      (click)="setCategoryTab('Quality Issue')">
+      <span>⭐</span> Quality Issue (110)
+    </button>
+    <button
+      type="button"
+      class="cat-tab-pill"
+      [class.active]="activeCategoryTab() === 'Other'"
+      (click)="setCategoryTab('Other')">
+      <span>⚙️</span> Other (850)
+    </button>
+  </div>
+
+  <!-- Search & Dropdown Filter Toolbar -->
+  <div class="issues-toolbar-card">
+    <div class="search-input-box">
+      <span class="search-glass">🔍</span>
+      <input
+        type="text"
+        class="issues-search-input"
+        placeholder="Search by Issue ID, Order ID, customer..."
+        [(ngModel)]="searchQuery">
+    </div>
+
+    <div class="filter-dropdowns-group">
+      <div class="filter-select-pill">
+        <span class="select-label">Issue Type:</span>
+        <select [(ngModel)]="selectedType" class="select-element">
+          <option value="ALL">All Types</option>
+          <option value="Item Not Received">Item Not Received</option>
+          <option value="Wrong Item">Wrong Item</option>
+          <option value="Damaged Item">Damaged Item</option>
+          <option value="Missing Items">Missing Items</option>
+          <option value="Quality Issue">Quality Issue</option>
+          <option value="Other Issue">Other Issue</option>
+        </select>
+        <span class="select-chevron">⌄</span>
+      </div>
+
+      <div class="filter-select-pill">
+        <span class="select-label">Priority:</span>
+        <select [(ngModel)]="selectedPriority" class="select-element">
+          <option value="ALL">All Priority</option>
+          <option value="High">High</option>
+          <option value="Medium">Medium</option>
+          <option value="Low">Low</option>
+        </select>
+        <span class="select-chevron">⌄</span>
+      </div>
+
+      <div class="filter-select-pill">
+        <span class="select-label">Status:</span>
+        <select [(ngModel)]="selectedStatus" class="select-element">
+          <option value="ALL">All Status</option>
+          <option value="In Progress">In Progress</option>
+          <option value="Open">Open</option>
+          <option value="Awaiting Customer">Awaiting Customer</option>
+          <option value="Escalated">Escalated</option>
+          <option value="Resolved">Resolved</option>
+          <option value="Returned">Returned</option>
+        </select>
+        <span class="select-chevron">⌄</span>
+      </div>
+
+      <div class="filter-select-pill">
+        <span class="select-label">City:</span>
+        <select [(ngModel)]="selectedCity" class="select-element">
+          <option value="ALL">All Cities</option>
+          <option value="Pune">Pune</option>
+          <option value="Nagpur">Nagpur</option>
+          <option value="Nashik">Nashik</option>
+          <option value="Aurangabad">Aurangabad</option>
+        </select>
+        <span class="select-chevron">⌄</span>
+      </div>
+
+      <button type="button" class="more-filters-btn">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"></polygon>
+        </svg>
+        Filters
+      </button>
+    </div>
+  </div>
+
+  <!-- Main 2-Column Workspace Grid -->
+  <div class="issues-workspace-grid" [class.drawer-open]="selectedIssue() !== null">
+    <!-- Left: Issues Table Card -->
+    <div class="issues-table-card">
+      <div class="table-container">
+        <table class="issues-table">
+          <thead>
+            <tr>
+              <th class="col-chk">
+                <input
+                  type="checkbox"
+                  class="custom-chk"
+                  [checked]="isAllSelected()"
+                  (change)="toggleSelectAll()">
+              </th>
+              <th class="col-index">#</th>
+              <th>Issue ID</th>
+              <th>Order ID</th>
+              <th>Customer</th>
+              <th>Issue Type</th>
+              <th>Priority</th>
+              <th>Status</th>
+              <th>Created At</th>
+              <th>SLA</th>
+              <th class="text-right">Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (issue of filteredIssues(); track issue.id; let idx = $index) {
+              <tr
+                class="issue-row"
+                [class.selected-row]="selectedIssue()?.id === issue.id"
+                (click)="selectIssue(issue)">
+                <!-- Checkbox -->
+                <td class="col-chk" (click)="$event.stopPropagation()">
+                  <input
+                    type="checkbox"
+                    class="custom-chk"
+                    [checked]="isRowSelected(issue.id)"
+                    (change)="toggleSelectRow(issue.id, $event)">
+                </td>
+
+                <!-- Index -->
+                <td class="col-index text-muted">{{ idx + 1 }}</td>
+
+                <!-- Issue ID -->
+                <td class="issue-id-cell font-bold">
+                  {{ issue.id }}
+                </td>
+
+                <!-- Order ID -->
+                <td class="order-id-cell font-medium">
+                  {{ issue.orderId }}
+                </td>
+
+                <!-- Customer with Photo/Avatar -->
+                <td class="customer-cell">
+                  <div class="customer-avatar-box">
+                    <span class="avatar-circle-sm">{{ issue.customerName.slice(0, 2).toUpperCase() }}</span>
+                    <div class="customer-meta">
+                      <span class="customer-name font-bold">{{ issue.customerName }}</span>
+                      <span class="customer-phone text-muted text-xs">{{ issue.customerPhone }}</span>
+                    </div>
+                  </div>
+                </td>
+
+                <!-- Issue Type Tag -->
+                <td>
+                  <span class="type-pill" [ngClass]="{
+                    'purple-tag': issue.issueType === 'Item Not Received' || issue.issueType === 'Quality Issue',
+                    'orange-tag': issue.issueType === 'Wrong Item',
+                    'blue-tag': issue.issueType === 'Missing Items',
+                    'other-tag': issue.issueType === 'Other Issue'
+                  }">
+                    {{ issue.issueType }}
+                  </span>
+                </td>
+
+                <!-- Priority Badge -->
+                <td>
+                  <span class="priority-pill" [ngClass]="issue.priority.toLowerCase()">
+                    @if (issue.priority === 'High') { 🔥 }
+                    @if (issue.priority === 'Medium') { ⚡ }
+                    @if (issue.priority === 'Low') { ● }
+                    {{ issue.priority }}
+                  </span>
+                </td>
+
+                <!-- Status Badge -->
+                <td>
+                  <span
+                    class="status-pill"
+                    [ngClass]="{
+                      'status-in-progress': issue.status === 'In Progress',
+                      'status-open': issue.status === 'Open',
+                      'status-awaiting': issue.status === 'Awaiting Customer',
+                      'status-escalated': issue.status === 'Escalated',
+                      'status-resolved': issue.status === 'Resolved',
+                      'status-returned': issue.status === 'Returned'
+                    }">
+                    {{ issue.status }}
+                  </span>
+                </td>
+
+                <!-- Created At -->
+                <td class="text-muted text-xs font-medium">{{ issue.createdAt }}</td>
+
+                <!-- SLA -->
+                <td>
+                  @if (issue.slaStatus === 'resolved') {
+                    <span class="sla-badge green">✓</span>
+                  } @else {
+                    <span class="sla-badge" [ngClass]="issue.slaStatus">
+                      ⏱ {{ issue.sla }}
+                    </span>
+                  }
+                </td>
+
+                <!-- Actions -->
+                <td class="text-right" (click)="$event.stopPropagation()">
+                  <button type="button" class="row-menu-btn" (click)="selectIssue(issue)" title="Inspect Details">
+                    ⋮
+                  </button>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+
+      <!-- Pagination Footer strictly matching screenshot -->
+      <div class="issues-pagination-bar">
+        <span class="pagination-count-label">
+          Showing 1 - 10 of {{ metrics().totalIssues | number }} issues
+        </span>
+
+        <div class="pagination-controls">
+          <button type="button" class="pager-btn disabled">‹</button>
+          <button type="button" class="pager-btn active">1</button>
+          <button type="button" class="pager-btn">2</button>
+          <button type="button" class="pager-btn">3</button>
+          <button type="button" class="pager-btn">4</button>
+          <button type="button" class="pager-btn">5</button>
+          <span class="pager-dots">...</span>
+          <button type="button" class="pager-btn">194</button>
+          <button type="button" class="pager-btn">›</button>
+        </div>
+
+        <div class="page-size-selector">
+          <select class="size-select">
+            <option>10 per page</option>
+            <option>25 per page</option>
+            <option>50 per page</option>
+          </select>
+        </div>
+      </div>
+    </div>
+
+    <!-- Right: Issue Details Drawer strictly matching reference screenshot -->
+    @if (selectedIssue(); as issue) {
+      <div class="issue-details-drawer">
+        <!-- Drawer Header -->
+        <div class="drawer-header-row">
+          <div class="drawer-title-group">
+            <h3 class="drawer-title">Issue Details</h3>
+            <div class="issue-id-chip">
+              <span class="issue-code">{{ issue.id }}</span>
+              <button type="button" class="icon-chip-btn" (click)="copyIssueId(issue.id)" title="Copy Issue ID">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect>
+                  <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
+                </svg>
+              </button>
+            </div>
+          </div>
+          <button type="button" class="close-drawer-btn" (click)="closeDrawer()" title="Close Drawer">✕</button>
+        </div>
+
+        <div class="drawer-scroll-body">
+          <!-- Top Badges Row -->
+          <div class="drawer-badges-row">
+            <span class="type-pill purple-tag">{{ issue.issueType }}</span>
+            <span class="priority-pill" [ngClass]="issue.priority.toLowerCase()">🔥 {{ issue.priority }}</span>
+            <span class="status-pill status-in-progress">{{ issue.status }}</span>
+          </div>
+
+          <!-- Product & Meta Card -->
+          <div class="issue-product-card">
+            <div class="product-visual-box">
+              <span class="product-emoji">🌾</span>
+            </div>
+            <div class="product-info-meta">
+              <div class="order-link-row">
+                <span class="meta-label">Order ID:</span>
+                <a [routerLink]="['/orders']" class="order-link-val font-bold">{{ issue.orderId }} ↗</a>
+              </div>
+              <span class="customer-info-line text-xs">Customer: <strong>{{ issue.customerName }}</strong> | {{ issue.customerPhone }}</span>
+              <span class="created-info-line text-muted text-xs">Created: {{ issue.createdAt }}</span>
+              <span class="sla-info-line text-xs font-bold" [ngClass]="issue.slaStatus">
+                SLA Remaining: ⏱ {{ issue.sla }}
+              </span>
+            </div>
+          </div>
+
+          <!-- Drawer Navigation Tabs -->
+          <div class="drawer-nav-tabs">
+            <button
+              type="button"
+              class="drawer-tab-btn"
+              [class.active]="activeDrawerTab() === 'OVERVIEW'"
+              (click)="activeDrawerTab.set('OVERVIEW')">
+              Overview
+            </button>
+            <button
+              type="button"
+              class="drawer-tab-btn"
+              [class.active]="activeDrawerTab() === 'CONVERSATION'"
+              (click)="activeDrawerTab.set('CONVERSATION')">
+              Conversation (3)
+            </button>
+            <button
+              type="button"
+              class="drawer-tab-btn"
+              [class.active]="activeDrawerTab() === 'RESOLUTION'"
+              (click)="activeDrawerTab.set('RESOLUTION')">
+              Resolution
+            </button>
+            <button
+              type="button"
+              class="drawer-tab-btn"
+              [class.active]="activeDrawerTab() === 'ACTIVITY'"
+              (click)="activeDrawerTab.set('ACTIVITY')">
+              Activity
+            </button>
+            <button
+              type="button"
+              class="drawer-tab-btn"
+              [class.active]="activeDrawerTab() === 'ORDER_INFO'"
+              (click)="activeDrawerTab.set('ORDER_INFO')">
+              Order Info
+            </button>
+          </div>
+
+          <!-- Tab Content: Overview -->
+          @if (activeDrawerTab() === 'OVERVIEW') {
+            <!-- 2-Column Split: Issue Summary vs Order Summary -->
+            <div class="summary-split-grid">
+              <!-- Issue Summary -->
+              <div class="summary-box">
+                <h5 class="box-heading">Issue Summary</h5>
+                <div class="key-val-stack">
+                  <div class="kv-item">
+                    <span class="kv-lbl text-muted">Issue Type</span>
+                    <span class="kv-data font-bold">{{ issue.issueType }}</span>
+                  </div>
+                  <div class="kv-item">
+                    <span class="kv-lbl text-muted">Description</span>
+                    <span class="kv-data text-xs">{{ issue.description || 'I have not received the Aashirvaad Atta (5 kg) in my order.' }}</span>
+                  </div>
+                  <div class="kv-item">
+                    <span class="kv-lbl text-muted">Requested Resolution</span>
+                    <span class="kv-data">{{ issue.requestedResolution || 'Re-delivery' }}</span>
+                  </div>
+                  <div class="kv-item">
+                    <span class="kv-lbl text-muted">Preferred Action</span>
+                    <span class="pill-badge blue-pill">{{ issue.preferredAction || 'Re-delivery' }}</span>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Order Summary -->
+              <div class="summary-box">
+                <h5 class="box-heading">Order Summary</h5>
+                <div class="key-val-stack">
+                  <div class="kv-item">
+                    <span class="kv-lbl text-muted">Order Value</span>
+                    <span class="kv-data font-bold">{{ issue.orderValue || '₹1,240' }}</span>
+                  </div>
+                  <div class="kv-item">
+                    <span class="kv-lbl text-muted">Items</span>
+                    <span class="kv-data">{{ issue.itemsCount || 3 }}</span>
+                  </div>
+                  <div class="kv-item">
+                    <span class="kv-lbl text-muted">Payment</span>
+                    <span class="kv-data">{{ issue.paymentType || 'Prepaid' }}</span>
+                  </div>
+                  <div class="kv-item">
+                    <span class="kv-lbl text-muted">Fulfilment</span>
+                    <span class="kv-data">{{ issue.fulfilmentType || 'Delivery' }}</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Issue Timeline Stepper -->
+            <div class="timeline-box">
+              <h5 class="box-heading">Issue Timeline</h5>
+              <div class="stepper-horizontal">
+                <div class="step-point completed">
+                  <div class="step-dot green">✓</div>
+                  <span class="step-text font-bold">Created</span>
+                  <span class="step-time text-xs text-muted">15 Nov, 10:35 AM</span>
+                </div>
+                <div class="step-line completed"></div>
+
+                <div class="step-point current">
+                  <div class="step-dot blue">●</div>
+                  <span class="step-text font-bold">Assigned</span>
+                  <span class="step-time text-xs text-muted">15 Nov, 10:42 AM</span>
+                </div>
+                <div class="step-line"></div>
+
+                <div class="step-point">
+                  <div class="step-dot"></div>
+                  <span class="step-text">In Progress</span>
+                  <span class="step-time text-xs text-muted">-</span>
+                </div>
+                <div class="step-line"></div>
+
+                <div class="step-point">
+                  <div class="step-dot"></div>
+                  <span class="step-text">Resolved</span>
+                  <span class="step-time text-xs text-muted">-</span>
+                </div>
+              </div>
+            </div>
+          }
+
+          <!-- Tab Content: Conversation -->
+          @if (activeDrawerTab() === 'CONVERSATION') {
+            <div class="conversation-thread">
+              <div class="msg-bubble customer">
+                <div class="msg-meta">
+                  <strong>{{ issue.customerName }}</strong> · 10:35 AM
+                </div>
+                <div class="msg-text">
+                  Hello, I received the delivery but the 5kg Atta packet is missing from the sealed bag.
+                </div>
+              </div>
+              <div class="msg-bubble agent">
+                <div class="msg-meta">
+                  <strong>Support Agent</strong> · 10:43 AM
+                </div>
+                <div class="msg-text">
+                  We apologize for the inconvenience! We are verifying dispatch logs with {{ issue.merchantName || 'City Mart' }} now.
+                </div>
+              </div>
+              <div class="msg-bubble merchant">
+                <div class="msg-meta">
+                  <strong>Merchant Outlet</strong> · 10:50 AM
+                </div>
+                <div class="msg-text">
+                  Our counter staff mistakenly kept it in the staging basket. Ready to dispatch immediately via next rider.
+                </div>
+              </div>
+            </div>
+          }
+        </div>
+
+        <!-- Quick Actions Bottom Bar strictly matching reference screenshot -->
+        <div class="drawer-quick-actions-bar">
+          <button type="button" class="quick-btn green" (click)="openResolveModal()" title="Resolve Issue">
+            <span>✓</span> Resolve Issue
+          </button>
+          <button type="button" class="quick-btn blue" (click)="openUpdateStatusModal()" title="Update Status">
+            <span>🔄</span> Update Status
+          </button>
+          <button type="button" class="quick-btn purple" title="Contact Customer via WhatsApp">
+            <span>📞</span> Contact Customer
+          </button>
+          <button type="button" class="quick-btn orange" title="Contact Merchant Outlet">
+            <span>🏪</span> Contact Merchant
+          </button>
+          <button type="button" class="quick-btn red" (click)="openEscalateModal()" title="Escalate to Supervisor">
+            <span>↑</span> Escalate
+          </button>
+          <button type="button" class="quick-btn purple" title="Issue Re-delivery Dispatch">
+            <span>🚚</span> Issue Re-delivery
+          </button>
+        </div>
+      </div>
+    }
+  </div>
+
+  <!-- Modal: Resolve Issue -->
+  @if (isResolveModalOpen()) {
+    <div class="modal-backdrop" (click)="isResolveModalOpen.set(false)">
+      <div class="modal-dialog-box" (click)="$event.stopPropagation()">
+        <div class="modal-header">
+          <h4 class="modal-title">Resolve Issue {{ selectedIssue()?.id }}</h4>
+          <button type="button" class="modal-close-btn" (click)="isResolveModalOpen.set(false)">✕</button>
+        </div>
+        <div class="modal-body">
+          <label class="form-label font-bold">Resolution Summary & Customer Notification Notes *</label>
+          <textarea
+            class="admin-textarea"
+            rows="3"
+            placeholder="e.g., Merchant re-dispatched missing item with rider R-482. Customer satisfied."
+            [(ngModel)]="resolutionNotes">
+          </textarea>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn-cancel" (click)="isResolveModalOpen.set(false)">Cancel</button>
+          <button type="button" class="btn-green-solid" (click)="confirmResolve()">Mark Resolved ✓</button>
+        </div>
+      </div>
+    </div>
+  }
+
+  <!-- Modal: Escalate Issue -->
+  @if (isEscalateModalOpen()) {
+    <div class="modal-backdrop" (click)="isEscalateModalOpen.set(false)">
+      <div class="modal-dialog-box" (click)="$event.stopPropagation()">
+        <div class="modal-header">
+          <h4 class="modal-title">Escalate Issue {{ selectedIssue()?.id }}</h4>
+          <button type="button" class="modal-close-btn" (click)="isEscalateModalOpen.set(false)">✕</button>
+        </div>
+        <div class="modal-body">
+          <div class="warning-alert-box">
+            ⚠️ Escalating notifies City Operations Manager and bumps priority to Highest.
+          </div>
+          <label class="form-label font-bold">Escalation Justification *</label>
+          <textarea
+            class="admin-textarea"
+            rows="3"
+            placeholder="e.g., Merchant unresponsive regarding missing critical medication..."
+            [(ngModel)]="escalateReason">
+          </textarea>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn-cancel" (click)="isEscalateModalOpen.set(false)">Cancel</button>
+          <button type="button" class="btn-danger-solid" (click)="confirmEscalate()">Escalate to Supervisor</button>
+        </div>
+      </div>
+    </div>
+  }
+
+  <!-- Modal: Update Status -->
+  @if (isUpdateStatusModalOpen()) {
+    <div class="modal-backdrop" (click)="isUpdateStatusModalOpen.set(false)">
+      <div class="modal-dialog-box" (click)="$event.stopPropagation()">
+        <div class="modal-header">
+          <h4 class="modal-title">Update Issue Status</h4>
+          <button type="button" class="modal-close-btn" (click)="isUpdateStatusModalOpen.set(false)">✕</button>
+        </div>
+        <div class="modal-body">
+          <label class="form-label font-bold">Select Status</label>
+          <select class="admin-select" [(ngModel)]="newStatusValue">
+            <option value="Open">Open</option>
+            <option value="In Progress">In Progress</option>
+            <option value="Awaiting Customer">Awaiting Customer</option>
+            <option value="Escalated">Escalated</option>
+            <option value="Resolved">Resolved</option>
+            <option value="Returned">Returned</option>
+          </select>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn-cancel" (click)="isUpdateStatusModalOpen.set(false)">Cancel</button>
+          <button type="button" class="action-btn-primary" (click)="confirmUpdateStatus()">Update State</button>
+        </div>
+      </div>
+    </div>
+  }
+</div>

@@ -1,0 +1,438 @@
+<div class="payouts-page-container">
+  <!-- Page Header -->
+  <header class="payouts-header">
+    <div class="header-left">
+      <nav class="breadcrumb-trail" aria-label="Breadcrumb">
+        <span class="crumb">Home</span>
+        <span class="separator">/</span>
+        <span class="crumb">Merchants</span>
+        <span class="separator">/</span>
+        <span class="crumb active">Payouts & Settlements</span>
+      </nav>
+      <div class="title-row">
+        <div class="title-icon">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#ea580c" stroke-width="2">
+            <rect x="1" y="4" width="22" height="16" rx="2" ry="2"></rect>
+            <line x1="1" y1="10" x2="23" y2="10"></line>
+          </svg>
+        </div>
+        <div>
+          <h1 class="page-title">Payouts & Settlements</h1>
+          <p class="page-subtitle">
+            Manage merchant payouts, settlement cycles, transactions, and payout disputes.
+          </p>
+        </div>
+      </div>
+    </div>
+
+    <div class="header-actions">
+      <button type="button" class="btn btn-secondary" (click)="isRulesModalOpen.set(true)">
+        <span class="icon">⚙</span> Rules
+      </button>
+      <button type="button" class="btn btn-secondary" (click)="loadPayouts()">
+        <span class="icon">↻</span> Reconcile
+      </button>
+      <button type="button" class="btn btn-primary" (click)="isCreateModalOpen.set(true)">
+        <span class="icon">+</span> Create Payout
+      </button>
+    </div>
+  </header>
+
+  <!-- 6 Top KPI Summary Cards -->
+  <section class="kpi-grid">
+    <!-- Total Sales (Gross) -->
+    <div class="kpi-card card-blue">
+      <div class="kpi-top">
+        <span class="kpi-label">Total Sales (Gross)</span>
+        <span class="kpi-badge badge-green">{{ metrics().totalSalesDelta }}</span>
+      </div>
+      <div class="kpi-val">{{ metrics().totalSalesFormatted }}</div>
+      <div class="kpi-sub">Gross order volume this period</div>
+    </div>
+
+    <!-- Platform Commission -->
+    <div class="kpi-card card-purple">
+      <div class="kpi-top">
+        <span class="kpi-label">Platform Commission</span>
+        <span class="kpi-badge badge-green">{{ metrics().platformCommissionDelta }}</span>
+      </div>
+      <div class="kpi-val">{{ metrics().platformCommissionFormatted }}</div>
+      <div class="kpi-sub">Avg {{ metrics().platformCommissionRate }} take-rate</div>
+    </div>
+
+    <!-- Payable to Merchants -->
+    <div class="kpi-card card-green">
+      <div class="kpi-top">
+        <span class="kpi-label">Payable to Merchants</span>
+        <span class="kpi-badge badge-green">{{ metrics().payableDelta }}</span>
+      </div>
+      <div class="kpi-val">{{ metrics().payableFormatted }}</div>
+      <div class="kpi-sub">Net after commission deductions</div>
+    </div>
+
+    <!-- Settled (This period) -->
+    <div class="kpi-card card-emerald">
+      <div class="kpi-top">
+        <span class="kpi-label">Settled (This period)</span>
+        <span class="kpi-badge badge-emerald">{{ metrics().settledPct }}</span>
+      </div>
+      <div class="kpi-val text-emerald">{{ metrics().settledFormatted }}</div>
+      <div class="kpi-sub">{{ metrics().settledCount }} payouts successfully credited</div>
+    </div>
+
+    <!-- Pending Settlement -->
+    <div class="kpi-card card-amber">
+      <div class="kpi-top">
+        <span class="kpi-label">Pending Settlement</span>
+        <span class="kpi-badge badge-amber">{{ metrics().pendingPct }}</span>
+      </div>
+      <div class="kpi-val text-amber">{{ metrics().pendingFormatted }}</div>
+      <div class="kpi-sub">{{ metrics().pendingCount }} settlements in banking transit</div>
+    </div>
+
+    <!-- On Hold / Dispute -->
+    <div class="kpi-card card-rose">
+      <div class="kpi-top">
+        <span class="kpi-label">On Hold / Dispute</span>
+        <span class="kpi-badge badge-rose">{{ metrics().disputedPct }}</span>
+      </div>
+      <div class="kpi-val text-rose">{{ metrics().disputedFormatted }}</div>
+      <div class="kpi-sub">{{ metrics().onHoldCount }} on hold, {{ metrics().disputeCount }} disputes</div>
+    </div>
+  </section>
+
+  <!-- Filter Status Tabs -->
+  <div class="tabs-bar">
+    <button
+      type="button"
+      class="tab-btn"
+      [class.active]="activeTab() === 'ALL'"
+      (click)="setActiveTab('ALL')">
+      All Settlements ({{ metrics().totalSettlementsCount }})
+    </button>
+    <button
+      type="button"
+      class="tab-btn"
+      [class.active]="activeTab() === 'SETTLED'"
+      (click)="setActiveTab('SETTLED')">
+      Settled Payouts ({{ metrics().settledCount }})
+    </button>
+    <button
+      type="button"
+      class="tab-btn"
+      [class.active]="activeTab() === 'PENDING'"
+      (click)="setActiveTab('PENDING')">
+      Pending ({{ metrics().pendingCount }})
+    </button>
+    <button
+      type="button"
+      class="tab-btn"
+      [class.active]="activeTab() === 'ON_HOLD'"
+      (click)="setActiveTab('ON_HOLD')">
+      On Hold ({{ metrics().onHoldCount }})
+    </button>
+    <button
+      type="button"
+      class="tab-btn"
+      [class.active]="activeTab() === 'DISPUTED'"
+      (click)="setActiveTab('DISPUTED')">
+      Disputes ({{ metrics().disputeCount }})
+    </button>
+    <button
+      type="button"
+      class="tab-btn"
+      [class.active]="activeTab() === 'FAILED'"
+      (click)="setActiveTab('FAILED')">
+      Failed ({{ metrics().failedCount }})
+    </button>
+  </div>
+
+  <!-- Filter & Search Toolbar -->
+  <div class="filter-toolbar">
+    <div class="search-box">
+      <svg class="search-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <circle cx="11" cy="11" r="8"></circle>
+        <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+      </svg>
+      <input
+        type="text"
+        placeholder="Search by merchant, settlement ID, order ID, UTR..."
+        [(ngModel)]="searchQuery" />
+    </div>
+
+    <div class="filter-group">
+      <div class="select-wrap">
+        <label>City:</label>
+        <select [(ngModel)]="selectedCity">
+          <option value="ALL">All Cities</option>
+          <option value="Pune">Pune</option>
+          <option value="Nagpur">Nagpur</option>
+          <option value="Akola">Akola</option>
+          <option value="Amravati">Amravati</option>
+        </select>
+      </div>
+
+      <div class="select-wrap">
+        <label>Cycle:</label>
+        <select [(ngModel)]="selectedCycle">
+          <option value="ALL">All Cycles</option>
+          <option value="01-15-NOV">01 - 15 Nov 2026</option>
+          <option value="16-31-OCT">16 - 31 Oct 2026</option>
+        </select>
+      </div>
+
+      <div class="select-wrap">
+        <label>Status:</label>
+        <select [(ngModel)]="selectedStatus">
+          <option value="ALL">All Status</option>
+          <option value="SETTLED">Settled</option>
+          <option value="PENDING">Pending</option>
+          <option value="ON_HOLD">On Hold</option>
+          <option value="FAILED">Failed</option>
+        </select>
+      </div>
+
+      <button type="button" class="btn btn-outline btn-filter">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"></polygon>
+        </svg>
+        Filters
+      </button>
+    </div>
+  </div>
+
+  <!-- Master-Detail 2-Column Split Workspace -->
+  <div class="workspace-layout">
+    <!-- Left Column: Master Table -->
+    <div class="table-container">
+      <table class="settlements-table">
+        <thead>
+          <tr>
+            <th class="col-check">
+              <input type="checkbox" (change)="toggleAll($event)" [checked]="selectedRows().size > 0 && selectedRows().size === filteredSettlements().length" />
+            </th>
+            <th class="col-num">#</th>
+            <th>Settlement ID</th>
+            <th>Merchant</th>
+            <th>City / Locality</th>
+            <th>Cycle Period</th>
+            <th>Orders</th>
+            <th>Total Sales (Gross)</th>
+            <th>Commission</th>
+            <th>Net Payable</th>
+            <th>Payout Date</th>
+            <th>UTR / Ref No.</th>
+            <th>Payout Status</th>
+            <th class="col-actions">Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (s of filteredSettlements(); track s.id; let i = $index) {
+            <tr
+              [class.selected]="selectedSettlement()?.id === s.id"
+              (click)="selectSettlement(s)">
+              <td class="col-check" (click)="$event.stopPropagation()">
+                <input
+                  type="checkbox"
+                  [checked]="selectedRows().has(s.id)"
+                  (change)="toggleRow(s.id, $event)" />
+              </td>
+              <td class="col-num text-muted">{{ i + 1 }}</td>
+              <td class="col-id font-mono font-semibold">{{ s.id }}</td>
+              <td class="col-merchant">
+                <div class="merchant-cell">
+                  <span class="merchant-name">{{ s.merchantName }}</span>
+                  <span class="merchant-id text-muted">{{ s.merchantId }}</span>
+                </div>
+              </td>
+              <td class="col-geo">
+                <span class="geo-city">📍 {{ s.city }}</span>
+                <span class="geo-loc text-muted">{{ s.locality }}</span>
+              </td>
+              <td class="col-cycle text-muted">{{ s.cyclePeriod }}</td>
+              <td class="col-orders font-semibold">{{ s.orderCount }}</td>
+              <td class="col-amount font-semibold">{{ s.totalSalesFormatted }}</td>
+              <td class="col-commission text-purple font-semibold">
+                {{ s.commissionFormatted }}
+                <span class="rate-tag">({{ s.commissionRate }})</span>
+              </td>
+              <td class="col-net font-bold text-dark">{{ s.netPayableFormatted }}</td>
+              <td class="col-date text-muted">{{ s.payoutDate }}</td>
+              <td class="col-utr font-mono text-xs">{{ s.utr }}</td>
+              <td class="col-status">
+                <span
+                  class="status-pill"
+                  [class.settled]="s.status === 'SETTLED'"
+                  [class.pending]="s.status === 'PENDING'"
+                  [class.on-hold]="s.status === 'ON_HOLD'"
+                  [class.failed]="s.status === 'FAILED'">
+                  <span class="dot">●</span>
+                  {{ s.status === 'SETTLED' ? 'Settled' : s.status === 'PENDING' ? 'Pending' : s.status === 'ON_HOLD' ? 'On Hold' : 'Failed' }}
+                </span>
+              </td>
+              <td class="col-actions" (click)="$event.stopPropagation()">
+                @if (s.status === 'ON_HOLD') {
+                  <button type="button" class="btn-action release" (click)="releasePayout(s, $event)" title="Release Payout">
+                    Release
+                  </button>
+                } @else if (s.status === 'SETTLED' || s.status === 'PENDING') {
+                  <button type="button" class="btn-action hold" (click)="holdPayout(s, $event)" title="Hold Payout">
+                    Hold
+                  </button>
+                }
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+
+      <!-- Table Footer Pagination -->
+      <div class="table-footer">
+        <span class="showing-text">Showing 1 — {{ filteredSettlements().length }} of {{ metrics().totalSettlementsCount }} settlements</span>
+        <div class="pagination-controls">
+          <button type="button" class="btn-page" disabled>‹</button>
+          <button type="button" class="btn-page active">1</button>
+          <button type="button" class="btn-page">2</button>
+          <button type="button" class="btn-page">3</button>
+          <button type="button" class="btn-page">›</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Right Column: Settlement Details Slide-Over Drawer -->
+    @if (selectedSettlement(); as selected) {
+      <aside class="detail-drawer">
+        <div class="drawer-header">
+          <div class="drawer-title-group">
+            <h3 class="drawer-title">Settlement Details</h3>
+            <span class="drawer-sub font-mono">{{ selected.id }}</span>
+          </div>
+          <button type="button" class="btn-close" (click)="selectedSettlement.set(null)">✕</button>
+        </div>
+
+        <div class="drawer-body">
+          <!-- Merchant Banner -->
+          <div class="merchant-banner-card">
+            <div class="store-avatar">🏪</div>
+            <div class="store-info">
+              <h4 class="store-name">{{ selected.merchantName }}</h4>
+              <div class="store-tags">
+                <span class="tag-cat">{{ selected.category }}</span>
+                <span class="tag-geo">📍 {{ selected.city }}, {{ selected.locality }}</span>
+              </div>
+            </div>
+            <a [routerLink]="['/merchants', selected.merchantId]" class="btn-view-merchant">
+              View Merchant ↗
+            </a>
+          </div>
+
+          <!-- Quick Metadata Row -->
+          <div class="meta-grid">
+            <div class="meta-item">
+              <span class="meta-label">Cycle Period:</span>
+              <span class="meta-val">{{ selected.cyclePeriod }}</span>
+            </div>
+            <div class="meta-item">
+              <span class="meta-label">Payout Date:</span>
+              <span class="meta-val">{{ selected.payoutDate }}</span>
+            </div>
+            <div class="meta-item">
+              <span class="meta-label">UTR / Ref:</span>
+              <span class="meta-val font-mono">{{ selected.utr }}</span>
+            </div>
+            <div class="meta-item">
+              <span class="meta-label">Payout Status:</span>
+              <span
+                class="status-pill"
+                [class.settled]="selected.status === 'SETTLED'"
+                [class.pending]="selected.status === 'PENDING'"
+                [class.on-hold]="selected.status === 'ON_HOLD'">
+                {{ selected.status }}
+              </span>
+            </div>
+          </div>
+
+          <!-- Drawer Subtabs -->
+          <div class="drawer-subtabs">
+            <button
+              type="button"
+              class="subtab-btn"
+              [class.active]="drawerTab() === 'ORDERS'"
+              (click)="drawerTab.set('ORDERS')">
+              Orders ({{ selected.orderCount }})
+            </button>
+            <button
+              type="button"
+              class="subtab-btn"
+              [class.active]="drawerTab() === 'TRANSACTIONS'"
+              (click)="drawerTab.set('TRANSACTIONS')">
+              Transactions
+            </button>
+          </div>
+
+          <!-- Settlement Breakdown Card -->
+          <div class="breakdown-card">
+            <h5 class="breakdown-title">Settlement Breakdown</h5>
+            <div class="breakdown-row">
+              <span class="lbl">Total Order Value (Gross):</span>
+              <span class="val">{{ selected.totalSalesFormatted }}</span>
+            </div>
+            <div class="breakdown-row text-purple">
+              <span class="lbl">% Platform Commission ({{ selected.commissionRate }}):</span>
+              <span class="val">-{{ selected.commissionFormatted }}</span>
+            </div>
+            <div class="breakdown-row text-muted">
+              <span class="lbl">Other Deductions:</span>
+              <span class="val">₹0</span>
+            </div>
+            <div class="breakdown-divider"></div>
+            <div class="breakdown-row total">
+              <span class="lbl font-bold">Net Payout to Merchant:</span>
+              <span class="val font-bold text-dark">{{ selected.netPayableFormatted }}</span>
+            </div>
+          </div>
+
+          <!-- Payment Account Card -->
+          <div class="bank-account-card">
+            <div class="bank-icon">🏦</div>
+            <div class="bank-info">
+              <span class="bank-name">{{ selected.bankMasked }}</span>
+              <span class="account-num font-mono text-muted">A/c: {{ selected.accountNumberMasked }}</span>
+            </div>
+            @if (selected.verifiedAccount) {
+              <span class="badge-verified">✓ Verified</span>
+            }
+          </div>
+
+          <!-- Hold Reason Alert if On Hold -->
+          @if (selected.status === 'ON_HOLD') {
+            <div class="alert-hold">
+              <span class="icon">⚠️</span>
+              <div class="text">
+                <strong>Payout on Hold:</strong> {{ selected.holdReason || 'Manual compliance audit hold' }}
+              </div>
+            </div>
+          }
+        </div>
+
+        <div class="drawer-footer">
+          <button type="button" class="btn btn-outline btn-sm">
+            📥 Download Invoice
+          </button>
+          <button type="button" class="btn btn-outline btn-sm">
+            📜 View Audit History
+          </button>
+          @if (selected.status === 'ON_HOLD') {
+            <button type="button" class="btn btn-primary btn-sm" (click)="releasePayout(selected)">
+              Release Payout
+            </button>
+          } @else {
+            <button type="button" class="btn btn-danger btn-sm" (click)="holdPayout(selected)">
+              Hold Payout
+            </button>
+          }
+        </div>
+      </aside>
+    }
+  </div>
+</div>

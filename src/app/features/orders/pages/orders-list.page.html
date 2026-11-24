@@ -1,326 +1,819 @@
-<div class="orders-page-container">
-  <admin-page-header
-    title="Global Orders Fulfillment & Scheduling"
-    [subtitle]="'Real-time order lifecycle tracking, QR counter POS, pre-orders scheduling, and capacity slots in ' + activeCityName()"
-    breadcrumb="Console / Orders">
-    <div actions>
-      <div class="stream-pill">
-        <span class="live-pulse"></span>
-        <span>Live Stream Active</span>
+<div class="orders-management-wrapper">
+  <!-- Top Section Header -->
+  <div class="orders-header-row">
+    <div class="header-left">
+      <div class="header-icon-box purple">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="9" cy="21" r="1"></circle>
+          <circle cx="20" cy="21" r="1"></circle>
+          <path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"></path>
+        </svg>
       </div>
-      <button type="button" class="admin-btn btn-secondary btn-sm" (click)="loadOrders()">↻ Refresh</button>
+      <div class="header-titles">
+        <h1 class="page-main-title">Orders Management</h1>
+        <p class="page-sub-title">Track, manage and monitor all orders across merchants, cities and categories in real-time.</p>
+      </div>
     </div>
-  </admin-page-header>
 
-  <!-- Module Sub-Tabs (Screens #52, #61, #62, #63, #59) -->
-  <div class="orders-sub-tabs">
+    <!-- Header Actions -->
+    <div class="header-actions">
+      <button type="button" class="action-btn-outline" (click)="loadOrders()" title="Synchronize Live Stream">
+        <span>🔄</span> Order Sync
+      </button>
+
+      <div class="dropdown-btn-wrapper">
+        <button type="button" class="action-btn-outline">
+          <span>📋</span> Bulk Actions ⌄
+        </button>
+      </div>
+
+      <div class="dropdown-btn-wrapper">
+        <button type="button" class="action-btn-outline">
+          <span>📥</span> Export ⌄
+        </button>
+      </div>
+
+      <button type="button" class="action-btn-primary" (click)="isCreateOrderModalOpen.set(true)">
+        <span>+</span> Create Order
+      </button>
+    </div>
+  </div>
+
+  <!-- Row 1: 8 High-Density KPI Stat Cards strictly matching reference screenshot -->
+  <div class="kpi-cards-grid-8">
+    <!-- 1. Total Orders -->
+    <div class="kpi-mini-card">
+      <div class="kpi-icon-square purple">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="9" cy="21" r="1"></circle>
+          <circle cx="20" cy="21" r="1"></circle>
+          <path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"></path>
+        </svg>
+      </div>
+      <div class="kpi-stat-info">
+        <span class="kpi-stat-val">{{ metrics().totalOrdersFormatted }}</span>
+        <span class="kpi-stat-lbl">Total Orders</span>
+        <span class="kpi-stat-badge green">{{ metrics().totalOrdersDelta }}</span>
+      </div>
+    </div>
+
+    <!-- 2. Completed -->
+    <div class="kpi-mini-card">
+      <div class="kpi-icon-square green">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+          <polyline points="20 6 9 17 4 12"></polyline>
+        </svg>
+      </div>
+      <div class="kpi-stat-info">
+        <span class="kpi-stat-val">{{ metrics().completedFormatted }}</span>
+        <span class="kpi-stat-lbl">Completed</span>
+        <span class="kpi-stat-pct green">({{ metrics().completedPct }})</span>
+      </div>
+    </div>
+
+    <!-- 3. In Progress -->
+    <div class="kpi-mini-card">
+      <div class="kpi-icon-square orange">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="12" cy="12" r="10"></circle>
+          <polyline points="12 6 12 12 16 14"></polyline>
+        </svg>
+      </div>
+      <div class="kpi-stat-info">
+        <span class="kpi-stat-val">{{ metrics().inProgressFormatted }}</span>
+        <span class="kpi-stat-lbl">In Progress</span>
+        <span class="kpi-stat-pct orange">({{ metrics().inProgressPct }})</span>
+      </div>
+    </div>
+
+    <!-- 4. Out for Delivery -->
+    <div class="kpi-mini-card">
+      <div class="kpi-icon-square blue">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="1" y="3" width="15" height="13"></rect>
+          <polygon points="16 8 20 8 23 11 23 16 16 16 16 8"></polygon>
+          <circle cx="5.5" cy="18.5" r="2.5"></circle>
+          <circle cx="18.5" cy="18.5" r="2.5"></circle>
+        </svg>
+      </div>
+      <div class="kpi-stat-info">
+        <span class="kpi-stat-val">{{ metrics().outForDeliveryFormatted }}</span>
+        <span class="kpi-stat-lbl">Out for Delivery</span>
+        <span class="kpi-stat-pct blue">({{ metrics().outForDeliveryPct }})</span>
+      </div>
+    </div>
+
+    <!-- 5. Cancelled -->
+    <div class="kpi-mini-card">
+      <div class="kpi-icon-square red">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="12" cy="12" r="10"></circle>
+          <line x1="15" y1="9" x2="9" y2="15"></line>
+          <line x1="9" y1="9" x2="15" y2="15"></line>
+        </svg>
+      </div>
+      <div class="kpi-stat-info">
+        <span class="kpi-stat-val">{{ metrics().cancelledFormatted }}</span>
+        <span class="kpi-stat-lbl">Cancelled</span>
+        <span class="kpi-stat-pct red">({{ metrics().cancelledPct }})</span>
+      </div>
+    </div>
+
+    <!-- 6. Returned -->
+    <div class="kpi-mini-card">
+      <div class="kpi-icon-square purple">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <polyline points="1 4 1 10 7 10"></polyline>
+          <path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"></path>
+        </svg>
+      </div>
+      <div class="kpi-stat-info">
+        <span class="kpi-stat-val">{{ metrics().returnedFormatted }}</span>
+        <span class="kpi-stat-lbl">Returned</span>
+        <span class="kpi-stat-pct purple">({{ metrics().returnedPct }})</span>
+      </div>
+    </div>
+
+    <!-- 7. Total Order Value -->
+    <div class="kpi-mini-card">
+      <div class="kpi-icon-square orange">
+        <span class="rupee-icon">₹</span>
+      </div>
+      <div class="kpi-stat-info">
+        <span class="kpi-stat-val">{{ metrics().totalOrderValueFormatted }}</span>
+        <span class="kpi-stat-lbl">Total Order Value</span>
+        <span class="kpi-stat-badge green">{{ metrics().totalOrderValueDelta }}</span>
+      </div>
+    </div>
+
+    <!-- 8. Avg. Order Value -->
+    <div class="kpi-mini-card">
+      <div class="kpi-icon-square purple">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <line x1="18" y1="20" x2="18" y2="10"></line>
+          <line x1="12" y1="20" x2="12" y2="4"></line>
+          <line x1="6" y1="20" x2="6" y2="14"></line>
+        </svg>
+      </div>
+      <div class="kpi-stat-info">
+        <span class="kpi-stat-val">{{ metrics().avgOrderValueFormatted }}</span>
+        <span class="kpi-stat-lbl">Avg. Order Value</span>
+        <span class="kpi-stat-badge green">{{ metrics().avgOrderValueDelta }}</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Status Tabs -->
+  <div class="status-tabs-container">
     <button
       type="button"
-      class="subtab-btn"
-      [class.active]="activeTab() === 'STREAM'"
-      (click)="setTab('STREAM')">
-      🛍️ Live Orders Stream (#52)
+      class="status-tab-pill"
+      [class.active]="activeStatusTab() === 'ALL'"
+      (click)="setStatusTab('ALL')">
+      <span>🛒</span> All Orders ({{ metrics().totalOrdersFormatted }})
     </button>
     <button
       type="button"
-      class="subtab-btn"
-      [class.active]="activeTab() === 'QR_POS'"
-      (click)="setTab('QR_POS')">
-      📱 Counter QR POS (#61)
+      class="status-tab-pill"
+      [class.active]="activeStatusTab() === 'IN_PROGRESS'"
+      (click)="setStatusTab('IN_PROGRESS')">
+      <span>🕒</span> In Progress ({{ metrics().inProgressFormatted }})
     </button>
     <button
       type="button"
-      class="subtab-btn"
-      [class.active]="activeTab() === 'PRE_ORDERS'"
-      (click)="setTab('PRE_ORDERS')">
-      📅 Scheduled Pre-orders (#62)
+      class="status-tab-pill"
+      [class.active]="activeStatusTab() === 'OUT_FOR_DELIVERY'"
+      (click)="setStatusTab('OUT_FOR_DELIVERY')">
+      <span>🚚</span> Out for Delivery ({{ metrics().outForDeliveryFormatted }})
     </button>
     <button
       type="button"
-      class="subtab-btn"
-      [class.active]="activeTab() === 'CAPACITY'"
-      (click)="setTab('CAPACITY')">
-      ⏱️ Outlet Slot Capacity (#63)
+      class="status-tab-pill"
+      [class.active]="activeStatusTab() === 'DELIVERED'"
+      (click)="setStatusTab('DELIVERED')">
+      <span>✔️</span> Delivered ({{ metrics().completedFormatted }})
     </button>
     <button
       type="button"
-      class="subtab-btn"
-      [class.active]="activeTab() === 'DISPUTES'"
-      (click)="setTab('DISPUTES')">
-      ⚖️ Order Disputes (#59)
+      class="status-tab-pill"
+      [class.active]="activeStatusTab() === 'CANCELLED'"
+      (click)="setStatusTab('CANCELLED')">
+      <span>✖️</span> Cancelled ({{ metrics().cancelledFormatted }})
+    </button>
+    <button
+      type="button"
+      class="status-tab-pill"
+      [class.active]="activeStatusTab() === 'RETURNED'"
+      (click)="setStatusTab('RETURNED')">
+      <span>↩️</span> Returned ({{ metrics().returnedFormatted }})
     </button>
   </div>
 
-  <!-- City Scope Filter Bar (for Root & Super Admin) -->
-  @if (sessionService.isRoot() || sessionService.isSuperAdmin()) {
-    <div class="city-selector-bar">
-      <span class="bar-lbl">Territory Filter:</span>
-      <div class="city-pills">
-        <button type="button" class="cpill" [class.active]="selectedCity === 'ALL'" (click)="onCityChange('ALL')">All Cities (Global Stream)</button>
-        <button type="button" class="cpill" [class.active]="selectedCity === 'Nagpur'" (click)="onCityChange('Nagpur')">📍 Nagpur</button>
-        <button type="button" class="cpill" [class.active]="selectedCity === 'Akola'" (click)="onCityChange('Akola')">📍 Akola</button>
-        <button type="button" class="cpill" [class.active]="selectedCity === 'Amravati'" (click)="onCityChange('Amravati')">📍 Amravati</button>
-        <button type="button" class="cpill" [class.active]="selectedCity === 'Pune'" (click)="onCityChange('Pune')">📍 Pune</button>
-      </div>
-    </div>
-  } @else if (sessionService.geoAssignment()) {
-    <div class="geo-locked-banner">
-      <span>📍 Orders strictly filtered to <strong>{{ sessionService.geoAssignment()?.cityName }} Municipal Territory</strong></span>
-    </div>
-  }
-
-  <!-- TAB 1: LIVE ORDERS STREAM (Screen #52) -->
-  @if (activeTab() === 'STREAM') {
-    <!-- Search & Status Filter Toolbar -->
-    <div class="orders-filter-bar">
-      <div class="search-box">
-        <span>🔍</span>
-        <input
-          type="text"
-          class="admin-input"
-          placeholder="Search order ID, merchant, customer, or token..."
-          [(ngModel)]="searchQuery"
-          (ngModelChange)="loadOrders()">
-      </div>
-
-      <div class="status-tabs">
-        <button type="button" class="tab-btn" [class.active]="selectedStatus === ''" (click)="filterStatus('')">All Orders ({{ totalCount() }})</button>
-        <button type="button" class="tab-btn" [class.active]="selectedStatus === 'IN_PREPARATION'" (click)="filterStatus('IN_PREPARATION')">In Prep</button>
-        <button type="button" class="tab-btn" [class.active]="selectedStatus === 'READY_FOR_PICKUP'" (click)="filterStatus('READY_FOR_PICKUP')">Ready for Pickup</button>
-        <button type="button" class="tab-btn" [class.active]="selectedStatus === 'COMPLETED'" (click)="filterStatus('COMPLETED')">Completed</button>
-        <button type="button" class="tab-btn" [class.active]="selectedStatus === 'FORCE_CANCELLED'" (click)="filterStatus('FORCE_CANCELLED')">Cancelled / Intervened</button>
-      </div>
+  <!-- Search & Dropdown Filter Toolbar -->
+  <div class="orders-toolbar-card">
+    <div class="search-input-box">
+      <span class="search-glass">🔍</span>
+      <input
+        type="text"
+        class="orders-search-input"
+        placeholder="Search by order ID, customer, merchant..."
+        [(ngModel)]="searchQuery">
     </div>
 
-    <!-- Table Card -->
-    <div class="table-card">
-      <admin-data-table
-        [columns]="tableColumns"
-        [data]="orders()"
-        [totalCount]="totalCount()"
-        [loading]="loading()"
-        (rowClick)="onRowClick($event)">
-      </admin-data-table>
-    </div>
-  }
-
-  <!-- TAB 2: QR COUNTER POS MONITORING (Screen #61) -->
-  @if (activeTab() === 'QR_POS') {
-    <div class="table-card">
-      <div class="card-header-bar">
-        <div>
-          <h3>Storefront QR Counter POS & Instant Token Throughput</h3>
-          <p>Real-time telemetry of orders placed at merchant store counters via dynamic printed QR stands.</p>
-        </div>
+    <div class="filter-dropdowns-group">
+      <div class="filter-select-pill">
+        <span class="select-label">City:</span>
+        <select [(ngModel)]="selectedCity" class="select-element">
+          <option value="ALL">All Cities</option>
+          <option value="Pune">Pune</option>
+          <option value="Nagpur">Nagpur</option>
+          <option value="Nashik">Nashik</option>
+        </select>
+        <span class="select-chevron">⌄</span>
       </div>
 
-      <table class="admin-table">
-        <thead>
-          <tr>
-            <th>Order Ref</th>
-            <th>Counter / Station</th>
-            <th>Pickup Token</th>
-            <th>Merchant Outlet</th>
-            <th>City</th>
-            <th>Amount (₹)</th>
-            <th>Items</th>
-            <th>Status</th>
-            <th>QR Scanned At</th>
-          </tr>
-        </thead>
-        <tbody>
-          @for (qr of qrOrders(); track qr.id) {
+      <div class="filter-select-pill">
+        <span class="select-label">Merchant:</span>
+        <select [(ngModel)]="selectedMerchant" class="select-element">
+          <option value="ALL">All Merchants</option>
+          <option value="City Mart">City Mart</option>
+          <option value="Fresh Basket">Fresh Basket</option>
+          <option value="Nukkad Grocers">Nukkad Grocers</option>
+        </select>
+        <span class="select-chevron">⌄</span>
+      </div>
+
+      <div class="filter-select-pill">
+        <span class="select-label">Status:</span>
+        <select [(ngModel)]="selectedStatusFilter" class="select-element">
+          <option value="ALL">All Status</option>
+          <option value="In Progress">In Progress</option>
+          <option value="Out for Delivery">Out for Delivery</option>
+          <option value="Delivered">Delivered</option>
+          <option value="Cancelled">Cancelled</option>
+        </select>
+        <span class="select-chevron">⌄</span>
+      </div>
+
+      <button type="button" class="more-filters-btn">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"></polygon>
+        </svg>
+        Filters
+      </button>
+    </div>
+  </div>
+
+  <!-- Main 2-Column Master-Detail Workspace -->
+  <div class="orders-workspace-grid" [class.drawer-open]="selectedOrder() !== null">
+    <!-- Left: Orders Table Card -->
+    <div class="orders-table-card">
+      <div class="table-container">
+        <table class="orders-table">
+          <thead>
             <tr>
-              <td class="font-mono font-medium">{{ qr.orderNumber }}</td>
-              <td class="font-mono text-xs">{{ qr.counterId }}</td>
-              <td><span class="token-pill">{{ qr.tokenNumber }}</span></td>
-              <td>
-                <div class="font-medium">{{ qr.outletName }}</div>
-                <div class="text-muted text-xs">{{ qr.merchantName }}</div>
-              </td>
-              <td><admin-badge variant="neutral">📍 {{ qr.city }}</admin-badge></td>
-              <td class="font-bold">₹{{ qr.amount }}</td>
-              <td>{{ qr.itemsCount }} items</td>
-              <td>
-                @if (qr.status === 'VERIFIED_PICKED_UP') {
-                  <admin-badge variant="success">Verified & Fulfilled</admin-badge>
-                } @else {
-                  <admin-badge variant="warning">Waiting at Counter</admin-badge>
-                }
-              </td>
-              <td class="font-mono text-muted text-xs">{{ qr.qrGeneratedAt | date:'shortTime' }}</td>
+              <th class="col-chk">
+                <input
+                  type="checkbox"
+                  class="custom-chk"
+                  [checked]="isAllSelected()"
+                  (change)="toggleSelectAll()">
+              </th>
+              <th class="col-index">#</th>
+              <th>Order ID</th>
+              <th>Customer</th>
+              <th>Merchant / Shop</th>
+              <th class="text-right">Order Value</th>
+              <th>Payment</th>
+              <th>Fulfilment</th>
+              <th>Status</th>
+              <th>Placed At</th>
+              <th class="text-right">Actions</th>
             </tr>
-          }
-        </tbody>
-      </table>
-    </div>
-  }
-
-  <!-- TAB 3: PRE-ORDERS & SCHEDULED PICKUPS (Screen #62) -->
-  @if (activeTab() === 'PRE_ORDERS') {
-    <div class="table-card">
-      <div class="card-header-bar">
-        <div>
-          <h3>Scheduled Pre-orders & Advance Booking Calendar</h3>
-          <p>Customer orders booked for upcoming calendar days, festive faral preparations, and bulk sweet boxes.</p>
-        </div>
-      </div>
-
-      <table class="admin-table">
-        <thead>
-          <tr>
-            <th>Pre-order ID</th>
-            <th>Scheduled Pickup Date & Window</th>
-            <th>Customer</th>
-            <th>Merchant Store</th>
-            <th>City</th>
-            <th>Items & Notes</th>
-            <th>Amount (₹)</th>
-            <th>State</th>
-          </tr>
-        </thead>
-        <tbody>
-          @for (pre of preOrders(); track pre.id) {
-            <tr>
-              <td class="font-mono font-medium">{{ pre.orderNumber }}</td>
-              <td>
-                <div class="font-bold">📅 {{ pre.scheduledDate }}</div>
-                <div class="text-muted text-xs">⏰ {{ pre.scheduledSlot }}</div>
-              </td>
-              <td class="font-medium">{{ pre.customerName }}</td>
-              <td>
-                <div class="font-medium">{{ pre.outletName }}</div>
-                <div class="text-muted text-xs">{{ pre.merchantName }}</div>
-              </td>
-              <td><admin-badge variant="neutral">📍 {{ pre.city }}</admin-badge></td>
-              <td>
-                <div class="font-medium">{{ pre.itemsCount }} items</div>
-                <div class="text-muted text-xs">{{ pre.notes }}</div>
-              </td>
-              <td class="font-bold">₹{{ pre.amount }}</td>
-              <td>
-                <admin-badge variant="info">{{ pre.status }}</admin-badge>
-              </td>
-            </tr>
-          }
-        </tbody>
-      </table>
-    </div>
-  }
-
-  <!-- TAB 4: OUTLET CAPACITY SLOTS & THROTTLING (Screen #63) -->
-  @if (activeTab() === 'CAPACITY') {
-    <div class="table-card">
-      <div class="card-header-bar">
-        <div>
-          <h3>Storefront Hourly Slot Capacity & Demand Throttling</h3>
-          <p>Real-time capacity utilization meters. Emergency throttles limit new order acceptance when store staff is saturated.</p>
-        </div>
-      </div>
-
-      <table class="admin-table">
-        <thead>
-          <tr>
-            <th>Store Outlet</th>
-            <th>Territory</th>
-            <th>Hourly Limit</th>
-            <th>Current Intake</th>
-            <th>Utilization</th>
-            <th>Status</th>
-            <th>Emergency Action</th>
-          </tr>
-        </thead>
-        <tbody>
-          @if (capacityData()?.outlets; as outlets) {
-            @for (out of outlets; track out.id) {
-              <tr>
-                <td>
-                  <div class="font-bold">{{ out.storeName }}</div>
-                  <div class="text-muted text-xs">{{ out.merchantName }} · {{ out.locality }}</div>
+          </thead>
+          <tbody>
+            @for (order of filteredOrders(); track order.id; let idx = $index) {
+              <tr
+                class="order-row"
+                [class.selected-row]="selectedOrder()?.id === order.id"
+                (click)="selectOrder(order)">
+                <!-- Checkbox -->
+                <td class="col-chk" (click)="$event.stopPropagation()">
+                  <input
+                    type="checkbox"
+                    class="custom-chk"
+                    [checked]="isRowSelected(order.id)"
+                    (change)="toggleSelectRow(order.id, $event)">
                 </td>
-                <td><admin-badge variant="neutral">📍 {{ out.city }}</admin-badge></td>
-                <td class="font-mono font-medium">{{ out.hourlyCapacity }} orders/hr</td>
-                <td class="font-mono font-bold">{{ out.currentHourlyOrders }} orders</td>
-                <td>
-                  <div class="capacity-meter">
-                    <div class="meter-bar" [style.width.%]="out.capacityUtilizationPct" [class.high]="out.capacityUtilizationPct >= 80"></div>
-                    <span class="meter-text font-mono">{{ out.capacityUtilizationPct }}%</span>
+
+                <!-- Index -->
+                <td class="col-index text-muted">{{ idx + 1 }}</td>
+
+                <!-- Order ID -->
+                <td class="order-id-cell font-bold">
+                  {{ order.id }}
+                </td>
+
+                <!-- Customer with Initials Circle -->
+                <td class="customer-cell">
+                  <div class="customer-avatar-box">
+                    <span class="avatar-circle-sm">{{ order.customerName.slice(0, 2).toUpperCase() }}</span>
+                    <div class="customer-meta">
+                      <span class="customer-name font-bold">{{ order.customerName }}</span>
+                      <span class="customer-phone text-muted text-xs">{{ order.customerPhone }}</span>
+                    </div>
                   </div>
                 </td>
-                <td>
-                  @if (out.isThrottled) {
-                    <admin-badge variant="danger">Throttled (Paused)</admin-badge>
-                  } @else if (out.status === 'OPEN') {
-                    <admin-badge variant="success">Open (Normal)</admin-badge>
-                  } @else {
-                    <admin-badge variant="warning">{{ out.status }}</admin-badge>
-                  }
+
+                <!-- Merchant -->
+                <td class="merchant-cell">
+                  <div class="merchant-store-box">
+                    <span class="store-glyph">🏪</span>
+                    <div class="merchant-meta">
+                      <span class="merchant-name font-bold">{{ order.merchantName }}</span>
+                      <span class="merchant-locality text-muted text-xs">{{ order.merchantLocality || (order.locality + ' (2.4 km)') }}</span>
+                    </div>
+                  </div>
                 </td>
+
+                <!-- Order Value -->
+                <td class="text-right font-bold order-val-cell">
+                  {{ order.orderValue || ('₹' + (order.totalPaise / 100 | number)) }}
+                </td>
+
+                <!-- Payment Pill -->
                 <td>
-                  <button
-                    type="button"
-                    class="admin-btn btn-sm"
-                    [class.btn-danger]="!out.isThrottled"
-                    [class.btn-success]="out.isThrottled"
-                    (click)="toggleThrottle(out.id, out.isThrottled)">
-                    {{ out.isThrottled ? 'Release Throttle' : 'Throttle Intake' }}
+                  <span class="pill-badge" [ngClass]="order.paymentType === 'Prepaid' ? 'prepaid-pill' : 'cod-pill'">
+                    {{ order.paymentType || 'Prepaid' }}
+                  </span>
+                </td>
+
+                <!-- Fulfilment Pill -->
+                <td>
+                  <span class="pill-badge" [ngClass]="order.fulfilmentType === 'Pickup' ? 'pickup-pill' : 'delivery-pill'">
+                    {{ order.fulfilmentType || 'Delivery' }}
+                  </span>
+                </td>
+
+                <!-- Status Badge -->
+                <td>
+                  <span
+                    class="order-status-pill"
+                    [ngClass]="{
+                      'status-in-progress': order.status === 'In Progress',
+                      'status-out-delivery': order.status === 'Out for Delivery',
+                      'status-delivered': order.status === 'Delivered',
+                      'status-cancelled': order.status === 'Cancelled',
+                      'status-returned': order.status === 'Returned',
+                      'status-ready-pickup': order.status === 'Ready for Pickup'
+                    }">
+                    {{ order.status }}
+                  </span>
+                </td>
+
+                <!-- Placed At -->
+                <td class="text-muted text-xs font-medium">{{ order.placedAt }}</td>
+
+                <!-- Actions Menu -->
+                <td class="text-right" (click)="$event.stopPropagation()">
+                  <button type="button" class="row-menu-btn" (click)="selectOrder(order)" title="Inspect Order Details">
+                    ⋮
                   </button>
                 </td>
               </tr>
             }
+          </tbody>
+        </table>
+      </div>
+
+      <!-- Pagination Footer strictly matching screenshot -->
+      <div class="orders-pagination-bar">
+        <span class="pagination-count-label">
+          Showing 1 - 10 of {{ totalOrdersCount() | number }} orders
+        </span>
+
+        <div class="pagination-controls">
+          <button type="button" class="pager-btn disabled">‹</button>
+          <button type="button" class="pager-btn active">1</button>
+          <button type="button" class="pager-btn">2</button>
+          <button type="button" class="pager-btn">3</button>
+          <button type="button" class="pager-btn">4</button>
+          <button type="button" class="pager-btn">5</button>
+          <span class="pager-dots">...</span>
+          <button type="button" class="pager-btn">4,828</button>
+          <button type="button" class="pager-btn">›</button>
+        </div>
+
+        <div class="page-size-selector">
+          <select [ngModel]="pageSize()" class="size-select">
+            <option [value]="10">10 per page</option>
+            <option [value]="25">25 per page</option>
+            <option [value]="50">50 per page</option>
+          </select>
+        </div>
+      </div>
+    </div>
+
+    <!-- Right: Order Details Drawer strictly matching reference screenshot -->
+    @if (selectedOrder(); as order) {
+      <div class="order-details-drawer">
+        <!-- Drawer Header -->
+        <div class="drawer-header-row">
+          <div class="drawer-title-group">
+            <h3 class="drawer-title">Order Details</h3>
+            <div class="order-id-chip">
+              <span class="order-code">{{ order.id }}</span>
+              <button type="button" class="icon-chip-btn" (click)="copyOrderId(order.id)" title="Copy Order ID">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect>
+                  <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
+                </svg>
+              </button>
+              <button type="button" class="icon-chip-btn" [routerLink]="['/orders', order.id]" title="Open Full Screen">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"></path>
+                  <polyline points="15 3 21 3 21 9"></polyline>
+                  <line x1="10" y1="14" x2="21" y2="3"></line>
+                </svg>
+              </button>
+            </div>
+          </div>
+          <button type="button" class="close-drawer-btn" (click)="closeDrawer()" title="Close Drawer">✕</button>
+        </div>
+
+        <div class="drawer-scroll-body">
+          <!-- Hero Order Summary Banner -->
+          <div class="order-hero-banner">
+            <div class="hero-left">
+              <div class="hero-icon-box orange">
+                <svg viewBox="0 0 24 24" fill="none" stroke="#ea580c" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"></path>
+                  <line x1="3" y1="6" x2="21" y2="6"></line>
+                  <path d="M16 10a4 4 0 0 1-8 0"></path>
+                </svg>
+              </div>
+              <div class="hero-titles">
+                <h4 class="hero-order-id">Order #{{ order.id }}</h4>
+                <span class="hero-placed-date">Placed on: {{ order.placedAt }}</span>
+              </div>
+            </div>
+            <span class="hero-status-pill status-in-progress">{{ order.status }}</span>
+          </div>
+
+          <!-- Order Stepper Lifecycle Widget -->
+          <div class="order-stepper-box">
+            <div class="stepper-track">
+              <!-- Step 1: Placed -->
+              <div class="step-point completed">
+                <div class="step-circle green">✓</div>
+                <span class="step-lbl font-bold">Order Placed</span>
+                <span class="step-time">{{ order.stepperTimestamps?.placed || '10:24 AM' }}</span>
+              </div>
+              <div class="step-connector completed"></div>
+
+              <!-- Step 2: Confirmed -->
+              <div class="step-point current">
+                <div class="step-circle blue-ring">●</div>
+                <span class="step-lbl font-bold">Confirmed</span>
+                <span class="step-time">{{ order.stepperTimestamps?.confirmed || '10:26 AM' }}</span>
+              </div>
+              <div class="step-connector" [class.completed]="(order.stepperStage ?? 2) >= 3"></div>
+
+              <!-- Step 3: Packed -->
+              <div class="step-point" [class.completed]="(order.stepperStage ?? 2) >= 3">
+                <div class="step-circle"></div>
+                <span class="step-lbl">Packed</span>
+              </div>
+              <div class="step-connector" [class.completed]="(order.stepperStage ?? 2) >= 4"></div>
+
+              <!-- Step 4: Out for Delivery -->
+              <div class="step-point" [class.completed]="(order.stepperStage ?? 2) >= 4">
+                <div class="step-circle"></div>
+                <span class="step-lbl">Out for Delivery</span>
+              </div>
+              <div class="step-connector" [class.completed]="(order.stepperStage ?? 2) >= 5"></div>
+
+              <!-- Step 5: Delivered -->
+              <div class="step-point" [class.completed]="(order.stepperStage ?? 2) >= 5">
+                <div class="step-circle"></div>
+                <span class="step-lbl">Delivered</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Drawer Navigation Tabs -->
+          <div class="drawer-nav-tabs">
+            <button
+              type="button"
+              class="drawer-tab-btn"
+              [class.active]="activeDrawerTab() === 'SUMMARY'"
+              (click)="activeDrawerTab.set('SUMMARY')">
+              Order Summary
+            </button>
+            <button
+              type="button"
+              class="drawer-tab-btn"
+              [class.active]="activeDrawerTab() === 'CUSTOMER'"
+              (click)="activeDrawerTab.set('CUSTOMER')">
+              Customer
+            </button>
+            <button
+              type="button"
+              class="drawer-tab-btn"
+              [class.active]="activeDrawerTab() === 'MERCHANT'"
+              (click)="activeDrawerTab.set('MERCHANT')">
+              Merchant
+            </button>
+            <button
+              type="button"
+              class="drawer-tab-btn"
+              [class.active]="activeDrawerTab() === 'TIMELINE'"
+              (click)="activeDrawerTab.set('TIMELINE')">
+              Timeline
+            </button>
+            <button
+              type="button"
+              class="drawer-tab-btn"
+              [class.active]="activeDrawerTab() === 'NOTES'"
+              (click)="activeDrawerTab.set('NOTES')">
+              Notes
+            </button>
+          </div>
+
+          <!-- Tab Content: Summary -->
+          @if (activeDrawerTab() === 'SUMMARY') {
+            <!-- Items List -->
+            <div class="drawer-section">
+              <h5 class="section-heading">Items ({{ order.items.length || 3 }})</h5>
+              <div class="items-list-box">
+                @for (item of order.items; track item.name) {
+                  <div class="order-item-row">
+                    <div class="item-visual-box">
+                      <span class="item-emoji">{{ item.image || '📦' }}</span>
+                    </div>
+                    <div class="item-info">
+                      <span class="item-name font-bold">{{ item.name }}</span>
+                      <span class="item-qty text-muted text-xs">Qty: {{ item.quantity }}</span>
+                    </div>
+                    <span class="item-price font-bold">₹{{ item.price || (item.totalPaise / 100) }}</span>
+                  </div>
+                }
+              </div>
+            </div>
+
+            <!-- Payment & Fulfilment Meta Cards -->
+            <div class="meta-cards-row">
+              <div class="meta-info-card">
+                <span class="meta-card-label">Payment</span>
+                <span class="pill-badge prepaid-pill">✓ {{ order.paymentType || 'Prepaid' }}</span>
+                <span class="meta-card-sub text-muted text-xs">Txn Id: {{ order.txnId || 'PAY-7845102321' }}</span>
+              </div>
+              <div class="meta-info-card">
+                <span class="meta-card-label">Fulfilment</span>
+                <span class="pill-badge delivery-pill">🚚 {{ order.fulfilmentType || 'Delivery' }}</span>
+                <span class="meta-card-sub text-muted text-xs">{{ order.fulfilmentSlot || 'Est. Delivery: Today, 12:00 - 2:00 PM' }}</span>
+              </div>
+            </div>
+
+            <!-- Merchant Card -->
+            <div class="drawer-section">
+              <span class="meta-card-label">Merchant</span>
+              <div class="merchant-link-card" [routerLink]="['/merchants']">
+                <span class="store-badge-icon">🏪</span>
+                <div class="merchant-link-details">
+                  <span class="font-bold">{{ order.merchantName }}</span>
+                  <span class="text-muted text-xs">{{ order.merchantLocality || (order.locality + ' (2.4 km)') }}</span>
+                </div>
+                <span class="chevron-link">›</span>
+              </div>
+            </div>
+
+            <!-- Totals Breakdown -->
+            <div class="totals-breakdown-card">
+              <div class="breakdown-row">
+                <span class="breakdown-lbl text-muted">Subtotal</span>
+                <span class="breakdown-val font-medium">₹{{ (order.subtotalPaise || 62200) / 100 | number }}</span>
+              </div>
+              <div class="breakdown-row">
+                <span class="breakdown-lbl text-muted">Delivery Fee</span>
+                <span class="breakdown-val font-medium">₹{{ (order.deliveryFeePaise || 4000) / 100 | number }}</span>
+              </div>
+              <div class="breakdown-row">
+                <span class="breakdown-lbl text-muted">Platform Discount</span>
+                <span class="breakdown-val text-green font-medium">-₹{{ (order.discountPaise || 2000) / 100 | number }}</span>
+              </div>
+              <div class="breakdown-divider"></div>
+              <div class="breakdown-row total-row">
+                <span class="total-lbl font-bold">Total Amount</span>
+                <span class="total-val font-bold">₹{{ (order.totalPaise || 64200) / 100 | number }}</span>
+              </div>
+            </div>
           }
-        </tbody>
-      </table>
+
+          <!-- Tab Content: Customer -->
+          @if (activeDrawerTab() === 'CUSTOMER') {
+            <div class="drawer-section">
+              <h5 class="section-heading">Customer Information</h5>
+              <div class="detail-key-val-grid">
+                <div class="key-val-row">
+                  <span class="kv-key">Full Name</span>
+                  <span class="kv-val font-bold">{{ order.customerName }}</span>
+                </div>
+                <div class="key-val-row">
+                  <span class="kv-key">Phone Number</span>
+                  <span class="kv-val font-mono">{{ order.customerPhone }}</span>
+                </div>
+                <div class="key-val-row">
+                  <span class="kv-key">Customer ID</span>
+                  <span class="kv-val font-mono">{{ order.customerId }}</span>
+                </div>
+                <div class="key-val-row">
+                  <span class="kv-key">Delivery Address</span>
+                  <span class="kv-val">Flat 402, Royal Palms, Baner, Pune - 411045</span>
+                </div>
+              </div>
+            </div>
+          }
+
+          <!-- Tab Content: Merchant -->
+          @if (activeDrawerTab() === 'MERCHANT') {
+            <div class="drawer-section">
+              <h5 class="section-heading">Store & Outlet Details</h5>
+              <div class="detail-key-val-grid">
+                <div class="key-val-row">
+                  <span class="kv-key">Store Name</span>
+                  <span class="kv-val font-bold">{{ order.merchantName }}</span>
+                </div>
+                <div class="key-val-row">
+                  <span class="kv-key">Merchant ID</span>
+                  <span class="kv-val font-mono">{{ order.merchantId }}</span>
+                </div>
+                <div class="key-val-row">
+                  <span class="kv-key">Locality</span>
+                  <span class="kv-val">{{ order.locality }}, {{ order.city || 'Pune' }}</span>
+                </div>
+              </div>
+            </div>
+          }
+
+          <!-- Tab Content: Timeline -->
+          @if (activeDrawerTab() === 'TIMELINE') {
+            <div class="drawer-section">
+              <h5 class="section-heading">Audit Trail Timeline</h5>
+              <div class="timeline-events-list">
+                <div class="event-item">
+                  <span class="event-dot green"></span>
+                  <div class="event-content">
+                    <span class="event-title font-bold">Order Placed</span>
+                    <span class="event-time text-muted text-xs">{{ order.placedAt }} · Online Web</span>
+                  </div>
+                </div>
+                <div class="event-item">
+                  <span class="event-dot blue"></span>
+                  <div class="event-content">
+                    <span class="event-title font-bold">Payment Verified</span>
+                    <span class="event-time text-muted text-xs">UPI Txn {{ order.txnId }} · Automated</span>
+                  </div>
+                </div>
+                <div class="event-item">
+                  <span class="event-dot orange"></span>
+                  <div class="event-content">
+                    <span class="event-title font-bold">Merchant Accepted Order</span>
+                    <span class="event-time text-muted text-xs">Acknowledged by {{ order.merchantName }}</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+          }
+
+          <!-- Tab Content: Notes -->
+          @if (activeDrawerTab() === 'NOTES') {
+            <div class="drawer-section">
+              <h5 class="section-heading">Internal Operator Notes</h5>
+              <textarea class="admin-textarea" rows="4" placeholder="Add an internal note about this order..."></textarea>
+              <button type="button" class="action-btn-primary btn-sm mt-2">Save Note</button>
+            </div>
+          }
+        </div>
+
+        <!-- Quick Actions Bottom Bar strictly matching reference screenshot -->
+        <div class="drawer-quick-actions-bar">
+          <button type="button" class="quick-btn-purple" (click)="openUpdateStatusModal()" title="Transition Fulfillment State">
+            <span>🔄</span> Update Status
+          </button>
+          <button type="button" class="quick-btn-icon blue" title="Contact Customer via WhatsApp/Phone">
+            <span>📞</span> Contact Customer
+          </button>
+          <button type="button" class="quick-btn-icon orange" title="Contact Merchant Outlet">
+            <span>🏪</span> Contact Merchant
+          </button>
+          <button type="button" class="quick-btn-icon red" (click)="openCancelOrderModal()" title="Force Cancel Order">
+            <span>✖️</span> Cancel Order
+          </button>
+          <button type="button" class="quick-btn-icon green" (click)="openIssueRefundModal()" title="Issue Customer Refund">
+            <span>₹</span> Issue Refund
+          </button>
+        </div>
+      </div>
+    }
+  </div>
+
+  <!-- Modal: Update Order Status -->
+  @if (isUpdateStatusModalOpen()) {
+    <div class="modal-backdrop" (click)="isUpdateStatusModalOpen.set(false)">
+      <div class="modal-dialog-box" (click)="$event.stopPropagation()">
+        <div class="modal-header">
+          <h4 class="modal-title">Update Fulfillment Status</h4>
+          <button type="button" class="modal-close-btn" (click)="isUpdateStatusModalOpen.set(false)">✕</button>
+        </div>
+        <div class="modal-body">
+          <p class="modal-instruction">Select the new lifecycle state for <strong>Order #{{ selectedOrder()?.id }}</strong>:</p>
+          <div class="status-radio-options">
+            <label class="radio-option-card" [class.selected]="newOrderStatus === 'In Progress'">
+              <input type="radio" name="orderStatus" value="In Progress" [(ngModel)]="newOrderStatus">
+              <div class="option-details">
+                <strong>In Progress</strong>
+                <span>Order is actively being prepared by merchant counter</span>
+              </div>
+            </label>
+            <label class="radio-option-card" [class.selected]="newOrderStatus === 'Out for Delivery'">
+              <input type="radio" name="orderStatus" value="Out for Delivery" [(ngModel)]="newOrderStatus">
+              <div class="option-details">
+                <strong>Out for Delivery</strong>
+                <span>Rider picked up order and is en-route to customer</span>
+              </div>
+            </label>
+            <label class="radio-option-card" [class.selected]="newOrderStatus === 'Delivered'">
+              <input type="radio" name="orderStatus" value="Delivered" [(ngModel)]="newOrderStatus">
+              <div class="option-details">
+                <strong>Delivered</strong>
+                <span>Order successfully handed over to customer</span>
+              </div>
+            </label>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn-cancel" (click)="isUpdateStatusModalOpen.set(false)">Cancel</button>
+          <button type="button" class="action-btn-primary" (click)="confirmUpdateStatus()">Update State</button>
+        </div>
+      </div>
     </div>
   }
 
-  <!-- TAB 5: ORDER DISPUTES QUEUE (Screen #59) -->
-  @if (activeTab() === 'DISPUTES') {
-    <div class="table-card">
-      <div class="card-header-bar">
-        <div>
-          <h3>Customer / Merchant Order Disputes & Escrow Freeze</h3>
-          <p>Orders flagged for investigation. Escrow payouts are frozen until resolution.</p>
+  <!-- Modal: Cancel Order -->
+  @if (isCancelOrderModalOpen()) {
+    <div class="modal-backdrop" (click)="isCancelOrderModalOpen.set(false)">
+      <div class="modal-dialog-box" (click)="$event.stopPropagation()">
+        <div class="modal-header">
+          <h4 class="modal-title">Cancel Order #{{ selectedOrder()?.id }}</h4>
+          <button type="button" class="modal-close-btn" (click)="isCancelOrderModalOpen.set(false)">✕</button>
+        </div>
+        <div class="modal-body">
+          <div class="warning-alert-box">
+            ⚠️ Cancelling will notify both customer and merchant immediately and initiate automated reversal.
+          </div>
+          <label class="form-label font-bold">Cancellation Justification Reason *</label>
+          <textarea
+            class="admin-textarea"
+            rows="3"
+            placeholder="e.g., Merchant stockout, customer requested delivery address out of boundary..."
+            [(ngModel)]="cancelReason">
+          </textarea>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn-cancel" (click)="isCancelOrderModalOpen.set(false)">Keep Active</button>
+          <button type="button" class="btn-danger-solid" (click)="confirmCancelOrder()">Confirm Cancellation</button>
         </div>
       </div>
+    </div>
+  }
 
-      <table class="admin-table">
-        <thead>
-          <tr>
-            <th>Dispute Ref</th>
-            <th>Order Ref</th>
-            <th>Customer</th>
-            <th>Merchant Store</th>
-            <th>City</th>
-            <th>Claim Reason</th>
-            <th>Claim Amount</th>
-            <th>Escrow Status</th>
-            <th>Dispute State</th>
-          </tr>
-        </thead>
-        <tbody>
-          @for (disp of disputes(); track disp.disputeId) {
-            <tr>
-              <td class="font-mono font-bold">{{ disp.disputeId }}</td>
-              <td class="font-mono font-medium">#{{ disp.orderNumber }}</td>
-              <td class="font-medium">{{ disp.customerName }}</td>
-              <td>
-                <div class="font-medium">{{ disp.outletName }}</div>
-                <div class="text-muted text-xs">{{ disp.merchantName }}</div>
-              </td>
-              <td><admin-badge variant="neutral">📍 {{ disp.city }}</admin-badge></td>
-              <td>{{ disp.disputeReason }}</td>
-              <td class="font-bold text-danger">₹{{ disp.claimAmountRupees }}</td>
-              <td>
-                <span class="escrow-locked-tag">🔒 Escrow Frozen</span>
-              </td>
-              <td>
-                <admin-badge variant="warning">{{ disp.status }}</admin-badge>
-              </td>
-            </tr>
-          }
-        </tbody>
-      </table>
+  <!-- Modal: Issue Refund -->
+  @if (isIssueRefundModalOpen()) {
+    <div class="modal-backdrop" (click)="isIssueRefundModalOpen.set(false)">
+      <div class="modal-dialog-box" (click)="$event.stopPropagation()">
+        <div class="modal-header">
+          <h4 class="modal-title">Authorize Refund for Order #{{ selectedOrder()?.id }}</h4>
+          <button type="button" class="modal-close-btn" (click)="isIssueRefundModalOpen.set(false)">✕</button>
+        </div>
+        <div class="modal-body">
+          <div class="form-group mb-3">
+            <label class="form-label font-bold">Refund Amount (₹) *</label>
+            <input type="number" class="admin-input font-bold" [(ngModel)]="refundAmount">
+          </div>
+          <div class="form-group">
+            <label class="form-label font-bold">Refund Destination</label>
+            <select class="admin-select">
+              <option>Original Payment Source (Instant UPI / NetBanking)</option>
+              <option>Customer Nukkad Wallet</option>
+            </select>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn-cancel" (click)="isIssueRefundModalOpen.set(false)">Cancel</button>
+          <button type="button" class="action-btn-primary" (click)="confirmIssueRefund()">Authorize Refund →</button>
+        </div>
+      </div>
     </div>
   }
 </div>

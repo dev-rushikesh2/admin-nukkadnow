@@ -143,7 +143,7 @@ export class CommandSearchComponent {
   private readonly quickCommands: CommandItem[] = [
     { id: 'c1', category: 'NAVIGATION', title: 'Dashboard Overview', subtitle: 'View real-time GMV and platform KPI metrics', route: '/overview', icon: '📊' },
     { id: 'c2', category: 'NAVIGATION', title: 'Merchant Directory', subtitle: 'List of all registered merchants and stores', route: '/merchants', icon: '🏬' },
-    { id: 'c3', category: 'NAVIGATION', title: 'Verification Queue', subtitle: '5 pending KYC & FSSAI merchant verification tasks', route: '/merchant-verification', icon: '🛡️' },
+    { id: 'c3', category: 'NAVIGATION', title: 'Verification Queue', subtitle: 'KYC & FSSAI merchant verification tasks', route: '/merchant-verification', icon: '🛡️' },
     { id: 'c4', category: 'NAVIGATION', title: 'Outlets & Geofences', subtitle: 'Manage operating hours & delivery boundaries', route: '/outlets', icon: '📍' },
     { id: 'c5', category: 'NAVIGATION', title: 'Localities & Zones', subtitle: 'Territory management across Nagpur, Akola, Amravati, Pune', route: '/localities', icon: '🗺️' },
     { id: 'c6', category: 'NAVIGATION', title: 'Orders Stream', subtitle: 'Global order timeline and live purchases', route: '/orders', icon: '🛍️' },

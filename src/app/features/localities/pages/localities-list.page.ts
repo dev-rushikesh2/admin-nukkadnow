@@ -1,7 +1,7 @@
 import { Component, inject, OnInit, signal, computed, ChangeDetectionStrategy } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
-import { Router } from '@angular/router';
+import { Router, RouterModule } from '@angular/router';
 import { LocalitiesStore } from '../state/localities.store';
 import { PageHeaderComponent, BadgeComponent } from '@nukkadnow/admin-ui';
 import { DataTableComponent, TableColumn } from '@nukkadnow/admin-data-table';
@@ -13,7 +13,7 @@ import { AdminApiClient, AdminEndpoints } from '@nukkadnow/admin-api-client';
 @Component({
   selector: 'admin-localities-list-page',
   standalone: true,
-  imports: [CommonModule, FormsModule, PageHeaderComponent, BadgeComponent, DataTableComponent, LocalitiesStatusChipComponent],
+  imports: [CommonModule, FormsModule, RouterModule, PageHeaderComponent, BadgeComponent, DataTableComponent, LocalitiesStatusChipComponent],
   templateUrl: './localities-list.page.html',
   styleUrls: ['./localities-list.page.scss'],
   changeDetection: ChangeDetectionStrategy.OnPush

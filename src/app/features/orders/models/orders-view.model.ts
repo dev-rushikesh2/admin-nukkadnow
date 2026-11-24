@@ -4,20 +4,26 @@ export type OrderStatus =
   | 'IN_PREPARATION'
   | 'READY_FOR_PICKUP'
   | 'HANDED_OVER'
-  | 'FORCE_CANCELLED';
+  | 'OUT_FOR_DELIVERY'
+  | 'DELIVERED'
+  | 'FORCE_CANCELLED'
+  | 'CANCELLED'
+  | 'RETURNED';
 
 export interface OrderItemViewModel {
-  productId: string;
+  productId?: string;
   name: string;
   quantity: number;
-  unitPricePaise: number;
+  price?: number;
+  unitPricePaise?: number;
   totalPaise: number;
+  image?: string;
   variantTitle?: string;
   cookingInstructions?: string;
 }
 
 export interface OrderTimelineEvent {
-  status: OrderStatus;
+  status: string;
   title: string;
   timestamp: string;
   actor: string;
@@ -31,30 +37,77 @@ export interface AdminOrderViewModel {
   createdAt?: string;
   merchantId: string;
   merchantName: string;
-  outletId: string;
+  merchantLocality?: string;
+  outletId?: string;
   locality: string;
+  city?: string;
   customerId: string;
   customerName: string;
   customerPhone: string;
-  pickupToken: string;
-  pickupSlot: string;
-  status: OrderStatus;
-  items: OrderItemViewModel[];
+  pickupToken?: string;
+  pickupSlot?: string;
+  orderValue?: string;
   subtotalPaise: number;
   taxPaise: number;
-  platformFeePaise: number;
+  deliveryFeePaise?: number;
+  discountPaise?: number;
+  platformFeePaise?: number;
   totalPaise: number;
-  paymentMethod: string;
-  paymentRef: string;
+  paymentType?: 'Prepaid' | 'COD' | string;
+  paymentMethod?: string;
+  paymentRef?: string;
+  paymentStatus?: string;
+  txnId?: string;
+  fulfilmentType?: 'Delivery' | 'Pickup' | string;
+  fulfilmentSlot?: string;
+  status: string;
+  rawStatus?: string;
   placedAt: string;
-  timeline: OrderTimelineEvent[];
+  stepperStage?: number;
+  stepperTimestamps?: {
+    placed?: string;
+    confirmed?: string;
+    packed?: string;
+    out?: string;
+    delivered?: string;
+  };
+  items: OrderItemViewModel[];
+  timeline?: OrderTimelineEvent[];
   cancellationReason?: string;
+}
+
+export interface OrdersOverviewMetrics {
+  totalOrders: number;
+  totalOrdersFormatted: string;
+  totalOrdersDelta: string;
+  completed: number;
+  completedFormatted: string;
+  completedPct: string;
+  inProgress: number;
+  inProgressFormatted: string;
+  inProgressPct: string;
+  outForDelivery: number;
+  outForDeliveryFormatted: string;
+  outForDeliveryPct: string;
+  cancelled: number;
+  cancelledFormatted: string;
+  cancelledPct: string;
+  returned: number;
+  returnedFormatted: string;
+  returnedPct: string;
+  totalOrderValue: number;
+  totalOrderValueFormatted: string;
+  totalOrderValueDelta: string;
+  avgOrderValue: number;
+  avgOrderValueFormatted: string;
+  avgOrderValueDelta: string;
 }
 
 export interface OrderFilterCriteria {
   search?: string;
   status?: string;
   locality?: string;
+  city?: string;
   page?: number;
   limit?: number;
 }

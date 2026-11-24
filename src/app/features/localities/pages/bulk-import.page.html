@@ -1,0 +1,505 @@
+<div class="bulk-import-viewport">
+  <!-- Page Header -->
+  <admin-page-header
+    title="Import & Bulk Upload Locations"
+    subtitle="Bulk add or update states, districts, cities, localities and serviceable areas using CSV, Excel or GeoJSON."
+    breadcrumb="Home / Geography & Locations / Import & Bulk Upload">
+    <div actions class="header-actions-group">
+      <button type="button" class="btn-action-outline" (click)="downloadTemplate('excel')">
+        <span class="btn-ico">📥</span> Download Templates
+      </button>
+      <button type="button" class="btn-action-outline" (click)="isHistoryModalOpen.set(true)">
+        <span class="btn-ico">🕒</span> Import History
+      </button>
+    </div>
+  </admin-page-header>
+
+  <!-- Top 6 Stat Cards -->
+  <div class="kpi-stat-grid-6">
+    <!-- Card 1: Total Locations -->
+    <div class="kpi-card">
+      <div class="kpi-icon-wrap bg-purple-subtle text-purple">
+        <span class="kpi-icon">🗂️</span>
+      </div>
+      <div class="kpi-content">
+        <div class="kpi-val">{{ metrics().totalLocations | number }}</div>
+        <div class="kpi-title">Total Locations</div>
+      </div>
+    </div>
+
+    <!-- Card 2: Successfully Imported -->
+    <div class="kpi-card">
+      <div class="kpi-icon-wrap bg-green-subtle text-green">
+        <span class="kpi-icon">✓</span>
+      </div>
+      <div class="kpi-content">
+        <div class="kpi-val">{{ metrics().successfullyImported | number }}</div>
+        <div class="kpi-title">Successfully Imported</div>
+      </div>
+    </div>
+
+    <!-- Card 3: Updated -->
+    <div class="kpi-card">
+      <div class="kpi-icon-wrap bg-orange-subtle text-orange">
+        <span class="kpi-icon">🔄</span>
+      </div>
+      <div class="kpi-content">
+        <div class="kpi-val">{{ metrics().updated }}</div>
+        <div class="kpi-title">Updated</div>
+      </div>
+    </div>
+
+    <!-- Card 4: Failed / Rejected -->
+    <div class="kpi-card">
+      <div class="kpi-icon-wrap bg-red-subtle text-red">
+        <span class="kpi-icon">⚠️</span>
+      </div>
+      <div class="kpi-content">
+        <div class="kpi-val">{{ metrics().failedRejected }}</div>
+        <div class="kpi-title">Failed / Rejected</div>
+      </div>
+    </div>
+
+    <!-- Card 5: Import Batches -->
+    <div class="kpi-card">
+      <div class="kpi-icon-wrap bg-blue-subtle text-blue">
+        <span class="kpi-icon">📁</span>
+      </div>
+      <div class="kpi-content">
+        <div class="kpi-val">{{ metrics().importBatches }}</div>
+        <div class="kpi-title">Import Batches</div>
+      </div>
+    </div>
+
+    <!-- Card 6: Last Import -->
+    <div class="kpi-card">
+      <div class="kpi-icon-wrap bg-purple-subtle text-purple">
+        <span class="kpi-icon">📅</span>
+      </div>
+      <div class="kpi-content">
+        <div class="kpi-val-text font-bold">{{ metrics().lastImportDate }}</div>
+        <div class="kpi-title">Last Import</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 4-Step Stepper Header -->
+  <div class="import-stepper-card">
+    <div class="stepper-step" [class.step-active]="activeStep() === 1" [class.step-completed]="activeStep() > 1">
+      <div class="step-num">1</div>
+      <div class="step-info">
+        <span class="step-title">Upload File</span>
+        <span class="step-sub">CSV, Excel or GeoJSON</span>
+      </div>
+    </div>
+    <div class="step-divider">&gt;</div>
+
+    <div class="stepper-step" [class.step-active]="activeStep() === 2" [class.step-completed]="activeStep() > 2">
+      <div class="step-num">2</div>
+      <div class="step-info">
+        <span class="step-title">Map Columns</span>
+        <span class="step-sub">Match your file fields</span>
+      </div>
+    </div>
+    <div class="step-divider">&gt;</div>
+
+    <div class="stepper-step" [class.step-active]="activeStep() === 3" [class.step-completed]="activeStep() > 3">
+      <div class="step-num">3</div>
+      <div class="step-info">
+        <span class="step-title">Validate Data</span>
+        <span class="step-sub">Check & fix issues</span>
+      </div>
+    </div>
+    <div class="step-divider">&gt;</div>
+
+    <div class="stepper-step" [class.step-active]="activeStep() === 4">
+      <div class="step-num">4</div>
+      <div class="step-info">
+        <span class="step-title">Import</span>
+        <span class="step-sub">Create or update records</span>
+      </div>
+    </div>
+  </div>
+
+  @if (importSuccessMessage()) {
+    <div class="success-banner">
+      <span class="succ-ico">🎉</span>
+      <div class="succ-txt">{{ importSuccessMessage() }}</div>
+    </div>
+  }
+
+  <!-- Main Workspace Grid: Left/Center + Right Sidebar -->
+  <div class="bulk-import-layout">
+    <!-- Left & Center Workspace -->
+    <div class="workspace-main-panel">
+      <!-- Upper Row: Upload Zone + Selected File & Config -->
+      <div class="upper-split-row">
+        <!-- Drag & Drop Upload Zone -->
+        <div
+          class="upload-dropzone-card"
+          (dragover)="$event.preventDefault()"
+          (drop)="onFileDropped($event)">
+          <div class="dropzone-center">
+            <div class="cloud-ico-wrap">
+              <span>☁️</span>
+            </div>
+            <h3>Drag & drop file here or click to browse</h3>
+            <p class="dropzone-sub">Supports: CSV, Excel (.xlsx, .xls) or GeoJSON (.geojson)</p>
+            <p class="dropzone-meta">Max file size: 50 MB</p>
+
+            <label class="btn-choose-file">
+              <span>Choose File</span>
+              <input type="file" (change)="onFileSelected($event)" accept=".csv,.xlsx,.xls,.geojson" hidden />
+            </label>
+          </div>
+        </div>
+
+        <!-- Selected File & Import Configuration -->
+        <div class="config-settings-card">
+          <!-- Selected File Card Preview -->
+          @if (isFileSelected()) {
+            <div class="selected-file-banner">
+              <span class="file-type-ico">📊</span>
+              <div class="file-text">
+                <span class="f-name">{{ selectedFilename() }}</span>
+                <span class="f-size">{{ selectedFileSize() }}</span>
+              </div>
+              <button type="button" class="btn-del-file" (click)="clearSelectedFile()" title="Remove File">🗑️</button>
+            </div>
+          }
+
+          <div class="config-form">
+            <div class="form-title">Import Configuration</div>
+
+            <div class="form-row-2">
+              <div class="fg">
+                <label>Import Type</label>
+                <select class="f-control" [(ngModel)]="importType">
+                  <option value="LOCATIONS">Locations (State / District / City / Locality)</option>
+                  <option value="GEOJSON_POLYGONS">GeoJSON Boundary Polygons</option>
+                  <option value="PINCODES">Postal Pincodes Directory</option>
+                </select>
+              </div>
+
+              <div class="fg">
+                <label>Parent Scope (Optional)</label>
+                <select class="f-control" [(ngModel)]="parentScope">
+                  <option value="Maharashtra">📍 Maharashtra</option>
+                  <option value="ALL">All States (National)</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="fg">
+              <label>Update Mode</label>
+              <div class="radio-options-row">
+                <label class="r-label">
+                  <input type="radio" name="updateMode" value="CREATE_UPDATE" [(ngModel)]="updateMode" />
+                  <span><strong>Create & Update (Recommended):</strong> Add new records and update existing ones</span>
+                </label>
+                <label class="r-label">
+                  <input type="radio" name="updateMode" value="CREATE_ONLY" [(ngModel)]="updateMode" />
+                  <span><strong>Create Only:</strong> Import only new records, skip existing</span>
+                </label>
+                <label class="r-label">
+                  <input type="radio" name="updateMode" value="UPDATE_ONLY" [(ngModel)]="updateMode" />
+                  <span><strong>Update Only:</strong> Update existing records, ignore new ones</span>
+                </label>
+              </div>
+            </div>
+
+            <div class="form-row-2 border-top-line">
+              <div class="fg">
+                <label>Default Coverage</label>
+                <label class="switch-row">
+                  <input type="checkbox" [(ngModel)]="markAsServiceable" />
+                  <span><strong>Mark as Serviceable:</strong> Set imported localities as serviceable by default</span>
+                </label>
+              </div>
+
+              <div class="fg">
+                <label>Service Types</label>
+                <div class="cb-types-row">
+                  <label class="cb-chk">
+                    <input type="checkbox" [(ngModel)]="enablePickup" />
+                    <span>🛍️ Pickup</span>
+                  </label>
+                  <label class="cb-chk">
+                    <input type="checkbox" [(ngModel)]="enableDelivery" />
+                    <span>🚚 Delivery</span>
+                  </label>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Lower Row: Download Templates + Validation Result & Preview -->
+      <div class="lower-split-row">
+        <!-- Download Templates Card -->
+        <div class="templates-download-card">
+          <div class="tmpl-head">
+            <h4>📥 Download Templates</h4>
+            <p>Use our ready templates to import location data.</p>
+          </div>
+
+          <div class="templates-list">
+            <div class="tmpl-item" (click)="downloadTemplate('excel')">
+              <span class="t-ico text-green">📊</span>
+              <div class="t-txt">
+                <span class="t-name">Location Import Template (Excel)</span>
+                <span class="t-sub">States, Districts, Cities, Localities</span>
+              </div>
+              <span class="t-dl">⬇</span>
+            </div>
+
+            <div class="tmpl-item" (click)="downloadTemplate('csv')">
+              <span class="t-ico text-green">📄</span>
+              <div class="t-txt">
+                <span class="t-name">Location Import Template (CSV)</span>
+                <span class="t-sub">Same format as Excel, CSV version</span>
+              </div>
+              <span class="t-dl">⬇</span>
+            </div>
+
+            <div class="tmpl-item" (click)="downloadTemplate('geojson')">
+              <span class="t-ico text-purple">🗺️</span>
+              <div class="t-txt">
+                <span class="t-name">Boundary Import Template (GeoJSON)</span>
+                <span class="t-sub">For city/locality/service area boundaries</span>
+              </div>
+              <span class="t-dl">⬇</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Validation Result & Data Preview Table -->
+        <div class="preview-results-card">
+          <!-- Validation Result Banner -->
+          <div class="validation-summary-banner">
+            <div class="val-left">
+              <span class="v-ico text-green">✓</span>
+              <div>
+                <strong>Validation Completed</strong>
+                <p>5,420 records processed</p>
+              </div>
+            </div>
+
+            <div class="val-counts-group">
+              <div class="v-count green">
+                <span class="dot"></span>
+                <strong>{{ validRecordsCount() | number }}</strong>
+                <span>Valid Records</span>
+              </div>
+              <div class="v-count orange">
+                <span class="dot"></span>
+                <strong>{{ warningRecordsCount() }}</strong>
+                <span>Warnings</span>
+              </div>
+              <div class="v-count red">
+                <span class="dot"></span>
+                <strong>{{ errorRecordsCount() }}</strong>
+                <span>Errors</span>
+              </div>
+            </div>
+
+            <button type="button" class="btn-val-details">View Details</button>
+          </div>
+
+          <!-- Data Preview Table -->
+          <div class="preview-table-container">
+            <div class="preview-title">Data Preview (First 10 Records)</div>
+            <table class="import-preview-table">
+              <thead>
+                <tr>
+                  <th class="th-cb">
+                    <input
+                      type="checkbox"
+                      [checked]="isAllSelected()"
+                      (change)="toggleSelectAll()" />
+                  </th>
+                  <th class="th-num">#</th>
+                  <th>State</th>
+                  <th>District</th>
+                  <th>City</th>
+                  <th>Locality / Area ⇅</th>
+                  <th>Pincode</th>
+                  <th>Serviceable</th>
+                  <th>Pickup</th>
+                  <th>Delivery</th>
+                  <th>Status</th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (row of previewRows(); track row.index) {
+                  <tr>
+                    <td class="td-cb">
+                      <input
+                        type="checkbox"
+                        [checked]="isRowSelected(row.index)"
+                        (change)="toggleSelectRow(row.index)" />
+                    </td>
+                    <td class="td-num">{{ row.index }}</td>
+                    <td>{{ row.state }}</td>
+                    <td>{{ row.district }}</td>
+                    <td>{{ row.city }}</td>
+                    <td class="font-bold">{{ row.locality }}</td>
+                    <td>{{ row.pincode }}</td>
+                    <td><span class="chk-lbl">✓ Yes</span></td>
+                    <td><span class="chk-lbl">✓ Yes</span></td>
+                    <td><span class="chk-lbl">✓ Yes</span></td>
+                    <td>
+                      <span class="status-valid-chip">✓ Valid</span>
+                    </td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+
+          <!-- Bottom Actions Bar -->
+          <div class="preview-bottom-actions">
+            <div class="bottom-left-btns">
+              <button type="button" class="btn-cancel-plain" (click)="clearSelectedFile()">Cancel</button>
+              <button
+                type="button"
+                class="btn-import-commit"
+                [disabled]="isImporting()"
+                (click)="commitImportNow()">
+                <span>{{ isImporting() ? 'Importing Records...' : '📤 Import Now' }}</span>
+              </button>
+            </div>
+
+            <div class="bottom-right-pagination">
+              <span class="pag-meta">Showing 1 – 5 of 5,420 records</span>
+              <div class="pag-btn-group">
+                <button type="button" class="btn-p active">1</button>
+                <button type="button" class="btn-p">2</button>
+                <button type="button" class="btn-p">3</button>
+                <button type="button" class="btn-p">4</button>
+                <button type="button" class="btn-p">5</button>
+                <span class="p-dots">...</span>
+                <button type="button" class="btn-p">542</button>
+                <button type="button" class="btn-p">→</button>
+                <select class="sel-psize">
+                  <option>10 per page</option>
+                  <option>25 per page</option>
+                </select>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Right Column: Import Guide & Supported Data -->
+    <aside class="workspace-sidebar-panel">
+      <!-- Card 1: Import Guide -->
+      <div class="side-guide-card">
+        <div class="guide-head">
+          <span class="g-ico">📖</span>
+          <h4>Import Guide</h4>
+        </div>
+
+        <div class="guide-steps-list">
+          <div class="g-step-item">
+            <span class="g-num">1</span>
+            <div class="g-txt">
+              <strong>Prepare File</strong>
+              <small>Use our template (CSV/Excel/GeoJSON).</small>
+            </div>
+          </div>
+          <div class="g-step-item">
+            <span class="g-num">2</span>
+            <div class="g-txt">
+              <strong>Upload</strong>
+              <small>Select and upload your file.</small>
+            </div>
+          </div>
+          <div class="g-step-item">
+            <span class="g-num">3</span>
+            <div class="g-txt">
+              <strong>Map Columns</strong>
+              <small>Match file columns with system fields.</small>
+            </div>
+          </div>
+          <div class="g-step-item">
+            <span class="g-num">4</span>
+            <div class="g-txt">
+              <strong>Validate</strong>
+              <small>Review and fix any data issues.</small>
+            </div>
+          </div>
+          <div class="g-step-item">
+            <span class="g-num">5</span>
+            <div class="g-txt">
+              <strong>Import</strong>
+              <small>Create or update locations in bulk.</small>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Card 2: Supported Data -->
+      <div class="side-guide-card">
+        <div class="guide-head">
+          <span class="g-ico text-purple">🗂️</span>
+          <h4>Supported Data</h4>
+        </div>
+
+        <div class="supported-items-list">
+          <div class="sup-item"><span class="sup-chk">✓</span> State, District, City, Locality</div>
+          <div class="sup-item"><span class="sup-chk">✓</span> Location Codes (optional)</div>
+          <div class="sup-item"><span class="sup-chk">✓</span> Latitude & Longitude</div>
+          <div class="sup-item"><span class="sup-chk">✓</span> Serviceable / Non-Serviceable</div>
+          <div class="sup-item"><span class="sup-chk">✓</span> Pickup / Delivery Availability</div>
+          <div class="sup-item"><span class="sup-chk">✓</span> Boundary (GeoJSON for areas)</div>
+        </div>
+      </div>
+    </aside>
+  </div>
+</div>
+
+<!-- Import History Modal -->
+@if (isHistoryModalOpen()) {
+  <div class="modal-backdrop" (click)="isHistoryModalOpen.set(false)">
+    <div class="modal-dialog-box modal-lg" (click)="$event.stopPropagation()">
+      <div class="modal-header">
+        <h3>🕒 Batch Location Import History</h3>
+        <button type="button" class="modal-close-btn" (click)="isHistoryModalOpen.set(false)">✕</button>
+      </div>
+      <div class="modal-body">
+        <table class="batch-history-table">
+          <thead>
+            <tr>
+              <th>Batch ID</th>
+              <th>Filename</th>
+              <th>Target Scope</th>
+              <th>Records</th>
+              <th>Status</th>
+              <th>Uploaded By</th>
+              <th>Timestamp</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (b of batchHistory(); track b.id) {
+              <tr>
+                <td class="font-bold">{{ b.id }}</td>
+                <td>{{ b.filename }} ({{ b.fileSizeFormatted }})</td>
+                <td>{{ b.targetCity }}</td>
+                <td>{{ b.validRecords }} / {{ b.totalRecords }}</td>
+                <td><span class="badge-status-green">{{ b.status }}</span></td>
+                <td class="text-sm">{{ b.uploadedBy }}</td>
+                <td class="text-sm text-muted">{{ b.timestamp }}</td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn-cancel" (click)="isHistoryModalOpen.set(false)">Close</button>
+      </div>
+    </div>
+  </div>
+}

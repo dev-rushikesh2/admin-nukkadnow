@@ -1,213 +1,743 @@
 <div class="customers-page-container">
+  <!-- Page Header -->
   <admin-page-header
-    [title]="'Customer Directory & Accounts — ' + activeCityName()"
-    subtitle="Manage consumer accounts, customer cohorts, privacy-preserving DPDP masked PII, and purchase telemetry."
-    breadcrumb="Console / Customer Management">
-    <div actions>
-      <button type="button" class="admin-btn btn-secondary btn-sm" (click)="refreshAll()">↻ Refresh</button>
-      <button type="button" class="admin-btn btn-primary btn-sm" (click)="exportCsv()">Export CSV</button>
+    title="Customers"
+    subtitle="Manage customers, view their activity, orders, support requests, and account status."
+    breadcrumb="Home / Customers / All Customers">
+    <div actions class="header-actions">
+      <button type="button" class="btn btn-outline" (click)="exportCsv()">
+        <span class="icon">📥</span> Export
+      </button>
+      <div class="bulk-dropdown">
+        <button type="button" class="btn btn-outline">
+          <span class="icon">👥</span> Bulk Action <span class="arrow">▾</span>
+        </button>
+      </div>
+      <button type="button" class="btn btn-primary" (click)="isAddCustomerModalOpen.set(true)">
+        <span class="icon">+</span> Add Customer
+      </button>
     </div>
   </admin-page-header>
 
-  <!-- City Territory Selector Bar (Root & Super Admin) -->
-  @if (sessionService.isRoot() || sessionService.isSuperAdmin()) {
-    <div class="city-selector-bar">
-      <span class="bar-lbl">Territory Filter:</span>
-      <div class="city-pills">
-        <button type="button" class="cpill" [class.active]="selectedCity() === 'ALL'" (click)="setCity('ALL')">All Cities (Global)</button>
-        <button type="button" class="cpill" [class.active]="selectedCity() === 'Nagpur'" (click)="setCity('Nagpur')">📍 Nagpur</button>
-        <button type="button" class="cpill" [class.active]="selectedCity() === 'Akola'" (click)="setCity('Akola')">📍 Akola</button>
-        <button type="button" class="cpill" [class.active]="selectedCity() === 'Amravati'" (click)="setCity('Amravati')">📍 Amravati</button>
-        <button type="button" class="cpill" [class.active]="selectedCity() === 'Pune'" (click)="setCity('Pune')">📍 Pune</button>
-      </div>
-    </div>
-  } @else if (sessionService.geoAssignment()) {
-    <div class="geo-locked-banner">
-      <span>📍 Managing customer records strictly within <strong>{{ sessionService.geoAssignment()?.cityName }} Municipal Territory</strong></span>
+  <!-- Error Alert -->
+  @if (errorMessage()) {
+    <div class="alert-banner error">
+      <span class="icon">⚠️</span>
+      <div class="msg">{{ errorMessage() }}</div>
+      <button type="button" class="btn-retry" (click)="fetchCustomers()">Retry</button>
     </div>
   }
 
-  <!-- Screen #42: Customer Analytics & Growth Metrics -->
-  @if (overview()) {
-    <div class="metrics-grid">
-      <div class="metric-card">
-        <div class="metric-header">
-          <span class="metric-title">Registered Customers</span>
-          <span class="metric-icon">👥</span>
-        </div>
-        <div class="metric-value">{{ overview()?.totalCustomers }}</div>
-        <div class="metric-sub">Platform consumer accounts</div>
+  <!-- 6 Top KPI Stat Cards -->
+  <div class="kpi-grid">
+    <div class="kpi-card">
+      <div class="kpi-icon-row">
+        <div class="icon-circle blue">👥</div>
       </div>
-
-      <div class="metric-card">
-        <div class="metric-header">
-          <span class="metric-title">Active Users (MAU)</span>
-          <span class="metric-icon">📱</span>
-        </div>
-        <div class="metric-value text-success">{{ overview()?.activeMonthlyUsers }}</div>
-        <div class="metric-sub">Monthly active transacting users</div>
-      </div>
-
-      <div class="metric-card">
-        <div class="metric-header">
-          <span class="metric-title">Repeat Order Rate</span>
-          <span class="metric-icon">🔄</span>
-        </div>
-        <div class="metric-value text-primary">{{ overview()?.repeatOrderRatePct }}%</div>
-        <div class="metric-sub">Multi-order retention rate</div>
-      </div>
-
-      <div class="metric-card">
-        <div class="metric-header">
-          <span class="metric-title">Average Lifetime Value</span>
-          <span class="metric-icon">💎</span>
-        </div>
-        <div class="metric-value">₹{{ (overview()?.averageLtvRupees || 0) | number }}</div>
-        <div class="metric-sub">{{ overview()?.averageLtvPaise | number }} paise</div>
-      </div>
-
-      <div class="metric-card">
-        <div class="metric-header">
-          <span class="metric-title">VIP Cohort</span>
-          <span class="metric-icon">⭐</span>
-        </div>
-        <div class="metric-value text-warning">{{ overview()?.vipCustomersCount }}</div>
-        <div class="metric-sub">Top 10% gross volume spenders</div>
-      </div>
-
-      <div class="metric-card">
-        <div class="metric-header">
-          <span class="metric-title">DPDP Privacy Compliance</span>
-          <span class="metric-icon">🛡️</span>
-        </div>
-        <div class="metric-value text-success">{{ overview()?.dpdpConsentCompliancePct }}%</div>
-        <div class="metric-sub">Statutory consent on file</div>
-      </div>
+      <div class="kpi-value text-dark">{{ metrics().totalCustomers | number }}</div>
+      <div class="kpi-label">Total Customers <span class="delta-positive">{{ metrics().totalCustomersDelta }}</span></div>
     </div>
-  }
 
-  <!-- Screen #47: Customer Segments & Cohort Filter Tabs -->
-  <div class="segment-tabs-row">
-    <button type="button" class="segment-tab" [class.active]="selectedSegment() === 'ALL'" (click)="setSegmentTab('ALL')">
-      All Customers ({{ totalCount() }})
+    <div class="kpi-card">
+      <div class="kpi-icon-row">
+        <div class="icon-circle green">👤</div>
+      </div>
+      <div class="kpi-value text-dark">{{ metrics().activeCustomers | number }}</div>
+      <div class="kpi-label">Active Customers <span class="sub-label">({{ metrics().activeCustomersLabel }})</span></div>
+    </div>
+
+    <div class="kpi-card">
+      <div class="kpi-icon-row">
+        <div class="icon-circle orange">🛒</div>
+      </div>
+      <div class="kpi-value text-dark">{{ metrics().customersWithOrders | number }}</div>
+      <div class="kpi-label">Customers with Orders <span class="sub-label">({{ metrics().customersWithOrdersPct }})</span></div>
+    </div>
+
+    <div class="kpi-card">
+      <div class="kpi-icon-row">
+        <div class="icon-circle purple">💰</div>
+      </div>
+      <div class="kpi-value text-dark">{{ metrics().totalOrderValueFormatted }}</div>
+      <div class="kpi-label">Total Order Value <span class="delta-positive">{{ metrics().totalOrderValueDelta }}</span></div>
+    </div>
+
+    <div class="kpi-card">
+      <div class="kpi-icon-row">
+        <div class="icon-circle red-heart">❤️</div>
+      </div>
+      <div class="kpi-value text-dark">{{ metrics().loyaltyMembers | number }}</div>
+      <div class="kpi-label">Loyalty Members <span class="sub-label">({{ metrics().loyaltyMembersPct }})</span></div>
+    </div>
+
+    <div class="kpi-card">
+      <div class="kpi-icon-row">
+        <div class="icon-circle red-warn">⚠️</div>
+      </div>
+      <div class="kpi-value text-dark">{{ metrics().flaggedAtRisk | number }}</div>
+      <div class="kpi-label">Flagged / At Risk <span class="sub-label">({{ metrics().flaggedAtRiskPct }})</span></div>
+    </div>
+  </div>
+
+  <!-- 6 Status Filter Tabs -->
+  <div class="status-tabs-row">
+    <button
+      type="button"
+      class="tab-btn"
+      [class.active]="activeStatusTab() === 'ALL'"
+      (click)="setStatusTab('ALL')">
+      <span class="tab-icon">👥</span> All Customers ({{ statusCounts().all | number }})
     </button>
-    <button type="button" class="segment-tab" [class.active]="selectedSegment() === 'VIP'" (click)="setSegmentTab('VIP')">
-      ⭐ VIP Spenders
+    <button
+      type="button"
+      class="tab-btn"
+      [class.active]="activeStatusTab() === 'ACTIVE'"
+      (click)="setStatusTab('ACTIVE')">
+      <span class="tab-icon">👤</span> Active ({{ statusCounts().active | number }})
     </button>
-    <button type="button" class="segment-tab" [class.active]="selectedSegment() === 'REPEAT'" (click)="setSegmentTab('REPEAT')">
-      🔄 Repeat Buyers
+    <button
+      type="button"
+      class="tab-btn"
+      [class.active]="activeStatusTab() === 'NEW'"
+      (click)="setStatusTab('NEW')">
+      <span class="tab-icon">✨</span> New ({{ statusCounts().new | number }})
     </button>
-    <button type="button" class="segment-tab" [class.active]="selectedSegment() === 'ACTIVE'" (click)="setSegmentTab('ACTIVE')">
-      ✓ Active Users
+    <button
+      type="button"
+      class="tab-btn"
+      [class.active]="activeStatusTab() === 'INACTIVE'"
+      (click)="setStatusTab('INACTIVE')">
+      <span class="tab-icon">🕒</span> Inactive ({{ statusCounts().inactive | number }})
     </button>
-    <button type="button" class="segment-tab" [class.active]="selectedSegment() === 'NEW'" (click)="setSegmentTab('NEW')">
-      🌱 First-Time New
+    <button
+      type="button"
+      class="tab-btn"
+      [class.active]="activeStatusTab() === 'BLOCKED'"
+      (click)="setStatusTab('BLOCKED')">
+      <span class="tab-icon">🚫</span> Blocked ({{ statusCounts().blocked | number }})
     </button>
-    <button type="button" class="segment-tab" [class.active]="selectedSegment() === 'INACTIVE'" (click)="setSegmentTab('INACTIVE')">
-      ⏳ Inactive / At-Risk
+    <button
+      type="button"
+      class="tab-btn"
+      [class.active]="activeStatusTab() === 'FLAGGED'"
+      (click)="setStatusTab('FLAGGED')">
+      <span class="tab-icon">⚠️</span> Flagged ({{ statusCounts().flagged | number }})
     </button>
   </div>
 
   <!-- Filter & Search Toolbar -->
   <div class="filter-toolbar">
-    <div class="search-input-box">
+    <div class="search-box">
       <span class="search-icon">🔍</span>
       <input
         type="text"
-        class="admin-input"
-        placeholder="Search customer name, ID, or locality..."
+        placeholder="Search by name, mobile, email, customer ID..."
         [ngModel]="searchQuery()"
-        (ngModelChange)="searchQuery.set($event); loadCustomers()" />
+        (ngModelChange)="searchQuery.set($event)">
+      @if (searchQuery()) {
+        <button type="button" class="clear-btn" (click)="searchQuery.set('')">✕</button>
+      }
     </div>
 
     <div class="filter-controls">
-      <select class="admin-select" [ngModel]="selectedStatus()" (ngModelChange)="selectedStatus.set($event); loadCustomers()">
-        <option value="ALL">All Account Statuses</option>
-        <option value="ACTIVE">Active Accounts</option>
-        <option value="RESTRICTED">Restricted Accounts</option>
-        <option value="SUSPENDED">Suspended Accounts</option>
-      </select>
+      <div class="filter-select-group">
+        <label>City:</label>
+        <select [ngModel]="selectedCity()" (ngModelChange)="selectedCity.set($event)">
+          <option value="ALL">All Cities</option>
+          <option value="Pune">Pune</option>
+          <option value="Nagpur">Nagpur</option>
+          <option value="Nashik">Nashik</option>
+          <option value="Pimpri-Chinchwad">Pimpri-Chinchwad</option>
+          <option value="Akola">Akola</option>
+          <option value="Amravati">Amravati</option>
+        </select>
+      </div>
+
+      <div class="filter-select-group">
+        <label>Segment:</label>
+        <select [ngModel]="selectedSegment()" (ngModelChange)="selectedSegment.set($event)">
+          <option value="ALL">All Segments</option>
+          <option value="Frequent">Frequent</option>
+          <option value="Loyal">Loyal</option>
+          <option value="Regular">Regular</option>
+          <option value="Occasional">Occasional</option>
+          <option value="VIP">VIP</option>
+          <option value="New">New</option>
+        </select>
+      </div>
+
+      <div class="filter-select-group">
+        <label>Orders:</label>
+        <select [ngModel]="selectedOrderRange()" (ngModelChange)="selectedOrderRange.set($event)">
+          <option value="ALL">All</option>
+          <option value="0">0 orders</option>
+          <option value="1-5">1 - 5 orders</option>
+          <option value="6-20">6 - 20 orders</option>
+          <option value="20+">20+ orders</option>
+        </select>
+      </div>
+
+      <div class="filter-select-group">
+        <label>Status:</label>
+        <select [ngModel]="selectedStatusFilter()" (ngModelChange)="selectedStatusFilter.set($event)">
+          <option value="ALL">All Status</option>
+          <option value="ACTIVE">Active</option>
+          <option value="INACTIVE">Inactive</option>
+          <option value="FLAGGED">Flagged</option>
+          <option value="BLOCKED">Blocked</option>
+        </select>
+      </div>
+
+      <button
+        type="button"
+        class="btn btn-secondary btn-sm"
+        (click)="searchQuery.set(''); selectedCity.set('ALL'); selectedSegment.set('ALL'); selectedOrderRange.set('ALL'); selectedStatusFilter.set('ALL')">
+        Filters
+      </button>
     </div>
   </div>
 
-  <!-- Screen #43: Customer Master Directory Table -->
-  <div class="table-container">
-    <table class="admin-table">
-      <thead>
-        <tr>
-          <th>Customer ID</th>
-          <th>Customer Name</th>
-          <th>Phone (DPDP Masked)</th>
-          <th>Email (Masked)</th>
-          <th>City & Primary Locality</th>
-          <th>Cohort</th>
-          <th>Orders Count</th>
-          <th>Lifetime Spend (₹)</th>
-          <th>Account Status</th>
-          <th>Action</th>
-        </tr>
-      </thead>
-      <tbody>
+  <!-- 2-Column Split Workspace Layout -->
+  <div class="workspace-layout">
+    <!-- Left Section: Master Customers Table (~65% width) -->
+    <div class="table-section">
+      <div class="table-card">
         @if (isLoading()) {
-          <tr>
-            <td colspan="10" class="text-center py-8">Loading customer directory...</td>
-          </tr>
-        } @else if (customers().length === 0) {
-          <tr>
-            <td colspan="10" class="text-center py-8 text-muted">No customer accounts found matching criteria.</td>
-          </tr>
+          <div class="loading-state">
+            <div class="spinner"></div>
+            <span>Loading customer accounts...</span>
+          </div>
+        } @else if (filteredCustomers().length === 0) {
+          <div class="empty-state">
+            <div class="empty-icon">👥</div>
+            <h3>No Customers Found</h3>
+            <p>No customer records match your selected parameters.</p>
+            <button type="button" class="btn btn-secondary" (click)="searchQuery.set(''); selectedCity.set('ALL')">Reset Filters</button>
+          </div>
         } @else {
-          @for (c of customers(); track c.id) {
-            <tr class="clickable-row" (click)="viewDetails(c.id)">
-              <td class="font-mono font-medium">{{ c.id }}</td>
-              <td>
-                <div class="font-bold">{{ c.fullName }}</div>
-                <div class="text-muted text-xs">Registered {{ c.registeredAt | date:'mediumDate' }}</div>
-              </td>
-              <td class="font-mono text-muted">
-                <span class="pii-tag">🔒 {{ c.maskedPhone }}</span>
-              </td>
-              <td class="font-mono text-muted text-xs">
-                {{ c.maskedEmail }}
-              </td>
-              <td>
-                <admin-badge variant="neutral">📍 {{ c.city }}</admin-badge>
-                <div class="text-muted text-xs mt-1">{{ c.primaryLocality }} ({{ c.addressesCount }} addr)</div>
-              </td>
-              <td>
-                @if (c.segment === 'VIP') {
-                  <span class="cohort-pill vip">⭐ VIP</span>
-                } @else if (c.segment === 'REPEAT') {
-                  <span class="cohort-pill repeat">🔄 Repeat</span>
-                } @else if (c.segment === 'NEW') {
-                  <span class="cohort-pill new">🌱 New</span>
-                } @else {
-                  <span class="cohort-pill active">Active</span>
+          <div class="table-responsive">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th class="col-checkbox">
+                    <input type="checkbox" [checked]="isAllSelected()" (change)="toggleSelectAll()">
+                  </th>
+                  <th class="col-idx">#</th>
+                  <th class="col-customer">Customer ↕</th>
+                  <th class="col-id">Customer ID</th>
+                  <th class="col-location">City / Locality ↕</th>
+                  <th class="col-orders">Orders</th>
+                  <th class="col-spent">Total Spent</th>
+                  <th class="col-loyalty">Loyalty</th>
+                  <th class="col-segment">Segment ↕</th>
+                  <th class="col-status">Status ↕</th>
+                  <th class="col-date">Joined On ↕</th>
+                  <th class="col-actions">Actions</th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (cust of paginatedCustomers(); track cust.id; let idx = $index) {
+                  <tr
+                    [class.selected-row]="selectedCustomer()?.id === cust.id"
+                    (click)="selectCustomer(cust)">
+                    <td class="col-checkbox" (click)="$event.stopPropagation()">
+                      <input
+                        type="checkbox"
+                        [checked]="isCustomerSelected(cust.id)"
+                        (change)="toggleSelectCustomer(cust.id)">
+                    </td>
+                    <td class="col-idx">{{ ((currentPage() - 1) * pageSize()) + idx + 1 }}</td>
+                    <td class="col-customer">
+                      <div class="customer-cell">
+                        <div class="avatar-circle">{{ cust.fullName.charAt(0) }}</div>
+                        <div class="cust-info">
+                          <span class="cust-name">{{ cust.fullName }}</span>
+                          <span class="cust-phone">{{ cust.phone }}</span>
+                        </div>
+                      </div>
+                    </td>
+                    <td class="col-id font-mono font-bold">{{ cust.id }}</td>
+                    <td class="col-location">
+                      <div class="loc-cell">
+                        <span class="loc-city">📍 {{ cust.city }}</span>
+                        <span class="loc-area">{{ cust.locality }}</span>
+                      </div>
+                    </td>
+                    <td class="col-orders font-bold">{{ cust.orders || cust.totalOrdersCount }}</td>
+                    <td class="col-spent font-bold">₹{{ (cust.totalSpent || cust.lifetimeSpendRupees) | number }}</td>
+                    <td class="col-loyalty">
+                      <span class="loyalty-chip">👑 {{ cust.loyaltyPoints | number }}</span>
+                    </td>
+                    <td class="col-segment">
+                      <span class="segment-badge" [class]="cust.segment.toLowerCase()">
+                        {{ cust.segment }}
+                      </span>
+                    </td>
+                    <td class="col-status">
+                      <span class="status-chip" [class]="cust.status.toLowerCase()">
+                        {{ cust.status === 'ACTIVE' ? '✓ Active' : (cust.status === 'INACTIVE' ? '⬡ Inactive' : (cust.status === 'FLAGGED' ? '⚠️ Flagged' : '🚫 Blocked')) }}
+                      </span>
+                    </td>
+                    <td class="col-date">{{ cust.registeredAt }}</td>
+                    <td class="col-actions" (click)="$event.stopPropagation()">
+                      <button type="button" class="action-btn" title="Inspect Customer" (click)="selectCustomer(cust)">⋮</button>
+                    </td>
+                  </tr>
                 }
-              </td>
-              <td class="font-mono font-medium">{{ c.totalOrdersCount }} orders</td>
-              <td>
-                <div class="font-bold">₹{{ (c.lifetimeSpendPaise / 100) | number:'1.2-2' }}</div>
-                <div class="text-muted text-xs">{{ c.lifetimeSpendPaise | number }} paise</div>
-              </td>
-              <td>
-                @if (c.status === 'ACTIVE') {
-                  <admin-badge variant="success">Active</admin-badge>
-                } @else if (c.status === 'RESTRICTED') {
-                  <admin-badge variant="warning">Restricted</admin-badge>
-                } @else {
-                  <admin-badge variant="danger">Suspended</admin-badge>
+              </tbody>
+            </table>
+          </div>
+
+          <!-- Table Pagination Footer -->
+          <div class="table-pagination">
+            <div class="page-info">
+              Showing <strong>{{ ((currentPage() - 1) * pageSize()) + 1 }}</strong> -
+              <strong>{{ Math.min(currentPage() * pageSize(), filteredCustomers().length) }}</strong> of
+              <strong>{{ filteredCustomers().length | number }}</strong> customers
+            </div>
+            <div class="pagination-controls">
+              <button
+                type="button"
+                class="btn-page"
+                [disabled]="currentPage() === 1"
+                (click)="goToPage(currentPage() - 1)">
+                ‹
+              </button>
+              @for (p of [1, 2, 3, 4, 5]; track p) {
+                @if (p <= totalPages()) {
+                  <button
+                    type="button"
+                    class="btn-page"
+                    [class.active]="currentPage() === p"
+                    (click)="goToPage(p)">
+                    {{ p }}
+                  </button>
                 }
-              </td>
-              <td>
-                <button type="button" class="admin-btn btn-secondary btn-sm" (click)="$event.stopPropagation(); viewDetails(c.id)">
-                  View 360° Profile &rarr;
-                </button>
-              </td>
-            </tr>
-          }
+              }
+              <button
+                type="button"
+                class="btn-page"
+                [disabled]="currentPage() === totalPages()"
+                (click)="goToPage(currentPage() + 1)">
+                ›
+              </button>
+            </div>
+          </div>
         }
-      </tbody>
-    </table>
+      </div>
+    </div>
+
+    <!-- Right Section: Customer 360 Inspection Card (~35% width) -->
+    @if (selectedCustomer(); as current) {
+      <div class="detail-panel">
+        <!-- Panel Header -->
+        <div class="panel-header">
+          <div class="cust-card-top">
+            <div class="cust-avatar-large">{{ current.fullName.charAt(0) }}</div>
+            <div class="cust-title-col">
+              <div class="name-status-row">
+                <h3 class="panel-cust-name">{{ current.fullName }}</h3>
+                <span class="status-chip" [class]="current.status.toLowerCase()">
+                  {{ current.status === 'ACTIVE' ? 'Active' : (current.status === 'INACTIVE' ? 'Inactive' : (current.status === 'FLAGGED' ? 'Flagged' : 'Blocked')) }}
+                </span>
+                <button type="button" class="btn-menu-mini">⋮</button>
+              </div>
+              <div class="id-copy-row">
+                <span class="cust-id-text font-mono">{{ current.id }}</span>
+                <button type="button" class="btn-copy-sm" title="Copy ID" (click)="copyCustomerId(current.id)">⧉</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="cust-contact-grid">
+            <div class="contact-item">
+              <span class="cicon">📞</span>
+              <span class="cval">{{ current.phone }}</span>
+            </div>
+            <div class="contact-item">
+              <span class="cicon">✉️</span>
+              <span class="cval text-truncate">{{ current.email }}</span>
+            </div>
+            <div class="contact-item">
+              <span class="cicon">📍</span>
+              <span class="cval">{{ current.city }}, {{ current.locality }}</span>
+            </div>
+            <div class="contact-item">
+              <span class="cicon">🗓️</span>
+              <span class="cval">Joined: {{ current.registeredAt }}</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- 5 Inspection Tabs -->
+        <div class="detail-tabs-bar">
+          <button
+            type="button"
+            class="dtab-btn"
+            [class.active]="activeInspectionTab() === 'OVERVIEW'"
+            (click)="activeInspectionTab.set('OVERVIEW')">
+            Overview
+          </button>
+          <button
+            type="button"
+            class="dtab-btn"
+            [class.active]="activeInspectionTab() === 'ORDERS'"
+            (click)="activeInspectionTab.set('ORDERS')">
+            Orders ({{ current.orders || current.totalOrdersCount }})
+          </button>
+          <button
+            type="button"
+            class="dtab-btn"
+            [class.active]="activeInspectionTab() === 'WALLET'"
+            (click)="activeInspectionTab.set('WALLET')">
+            Wallet & Rewards
+          </button>
+          <button
+            type="button"
+            class="dtab-btn"
+            [class.active]="activeInspectionTab() === 'REQUESTS'"
+            (click)="activeInspectionTab.set('REQUESTS')">
+            Requests (2)
+          </button>
+          <button
+            type="button"
+            class="dtab-btn"
+            [class.active]="activeInspectionTab() === 'ACTIVITY'"
+            (click)="activeInspectionTab.set('ACTIVITY')">
+            Activity
+          </button>
+        </div>
+
+        <!-- Tab 1: Overview -->
+        @if (activeInspectionTab() === 'OVERVIEW') {
+          <div class="panel-body">
+            <!-- 4 Quick Stat Tiles -->
+            <div class="tiles-grid">
+              <div class="stat-tile">
+                <div class="tile-icon purple">🛒</div>
+                <div class="tile-text">
+                  <span class="tile-val">{{ current.orders || current.totalOrdersCount }}</span>
+                  <span class="tile-lbl">Total Orders</span>
+                </div>
+              </div>
+
+              <div class="stat-tile">
+                <div class="tile-icon green">₹</div>
+                <div class="tile-text">
+                  <span class="tile-val">₹{{ (current.totalSpent || current.lifetimeSpendRupees) | number }}</span>
+                  <span class="tile-lbl">Total Spent</span>
+                </div>
+              </div>
+
+              <div class="stat-tile">
+                <div class="tile-icon orange">👑</div>
+                <div class="tile-text">
+                  <span class="tile-val">{{ current.loyaltyPoints | number }}</span>
+                  <span class="tile-lbl">Loyalty Points</span>
+                </div>
+              </div>
+
+              <div class="stat-tile">
+                <div class="tile-icon gold">★</div>
+                <div class="tile-text">
+                  <span class="tile-val">{{ current.rating || 4.8 }}</span>
+                  <span class="tile-lbl">Avg. Rating</span>
+                </div>
+              </div>
+            </div>
+
+            <!-- Customer Insights Section with 6-month Bar Chart -->
+            <div class="insights-block">
+              <h4 class="block-heading">Customer Insights</h4>
+              <div class="insights-chart-split">
+                <div class="insights-details">
+                  <div class="ins-row">
+                    <span class="ins-lbl">Segment</span>
+                    <span class="segment-pill">{{ current.segmentLabel || (current.segment + ' Buyer') }}</span>
+                  </div>
+                  <div class="ins-row">
+                    <span class="ins-lbl">Lifetime Value (LTV)</span>
+                    <span class="ins-val font-bold">₹{{ (current.totalSpent || current.lifetimeSpendRupees) | number }}</span>
+                  </div>
+                  <div class="ins-row">
+                    <span class="ins-lbl">Avg. Order Value</span>
+                    <span class="ins-val">₹{{ current.avgOrderValue || 773 }}</span>
+                  </div>
+                  <div class="ins-row">
+                    <span class="ins-lbl">Last Order</span>
+                    <span class="ins-val">{{ current.lastOrderDate }}</span>
+                  </div>
+                  <div class="ins-row">
+                    <span class="ins-lbl">Preferred Categories</span>
+                    <div class="cat-chips-row">
+                      @for (cat of current.preferredCategories; track cat) {
+                        <span class="cat-chip">{{ cat }}</span>
+                      }
+                    </div>
+                  </div>
+                  <div class="ins-row">
+                    <span class="ins-lbl">Order Frequency</span>
+                    <span class="ins-val">{{ current.orderFrequency }}</span>
+                  </div>
+                </div>
+
+                <!-- Mini Bar Chart Preview -->
+                <div class="chart-container">
+                  <span class="chart-title">Order Trend (Last 6 Months)</span>
+                  <div class="chart-bars-wrap">
+                    @for (m of current.orderTrend; track m.month) {
+                      <div class="bar-col">
+                        <div class="bar-fill" [style.height.px]="m.orders * 14"></div>
+                        <span class="bar-lbl">{{ m.month }}</span>
+                      </div>
+                    }
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Recent Orders Section -->
+            <div class="recent-orders-block">
+              <div class="orders-head-line">
+                <h4 class="block-heading">Recent Orders</h4>
+                <button type="button" class="btn-link" (click)="activeInspectionTab.set('ORDERS')">View All</button>
+              </div>
+
+              <div class="orders-list">
+                @for (ord of current.recentOrders; track ord.id) {
+                  <div class="order-list-row">
+                    <span class="ord-id font-mono">{{ ord.id }}</span>
+                    <span class="ord-date">{{ ord.date }}</span>
+                    <span class="ord-amount font-bold">₹{{ ord.amount | number }}</span>
+                    <span class="ord-status-chip delivered">{{ ord.status }}</span>
+                  </div>
+                }
+              </div>
+            </div>
+
+            <!-- Quick Actions Grid -->
+            <div class="quick-actions-block">
+              <h4 class="block-heading">Quick Actions</h4>
+              <div class="quick-actions-grid">
+                <button type="button" class="qa-btn" (click)="alert('Initiating new order wizard...')">
+                  <span class="qa-icon text-green">🛒</span> Create Order
+                </button>
+                <button type="button" class="qa-btn" (click)="isRewardModalOpen.set(true)">
+                  <span class="qa-icon text-orange">👑</span> Add Reward Points
+                </button>
+                <button type="button" class="qa-btn" (click)="isNotificationModalOpen.set(true)">
+                  <span class="qa-icon text-blue">📢</span> Send Notification
+                </button>
+                <button type="button" class="qa-btn" (click)="toggleBlockCustomer(current)">
+                  <span class="qa-icon text-red">🚫</span> {{ current.status === 'BLOCKED' ? 'Unblock' : 'Block / Unblock' }}
+                </button>
+                <button type="button" class="qa-btn" (click)="isNoteModalOpen.set(true)">
+                  <span class="qa-icon text-purple">📝</span> Add Note
+                </button>
+                <button type="button" class="qa-btn" (click)="activeInspectionTab.set('WALLET')">
+                  <span class="qa-icon text-orange">💳</span> Manage Wallet
+                </button>
+              </div>
+            </div>
+          </div>
+        }
+
+        <!-- Tab 2: Orders -->
+        @if (activeInspectionTab() === 'ORDERS') {
+          <div class="panel-body">
+            <div class="orders-list full">
+              @for (ord of current.recentOrders; track ord.id) {
+                <div class="order-full-card">
+                  <div class="of-head">
+                    <span class="of-id font-mono font-bold">{{ ord.id }}</span>
+                    <span class="ord-status-chip delivered">{{ ord.status }}</span>
+                  </div>
+                  <div class="of-body">
+                    <span class="of-date">{{ ord.date }}</span>
+                    <span class="of-amount font-bold">₹{{ ord.amount | number }}</span>
+                  </div>
+                  <div class="of-foot">
+                    <a [routerLink]="['/orders']" [queryParams]="{ search: ord.id }" class="btn-link">View in Live Orders Stream →</a>
+                  </div>
+                </div>
+              }
+            </div>
+          </div>
+        }
+
+        <!-- Tab 3: Wallet & Rewards -->
+        @if (activeInspectionTab() === 'WALLET') {
+          <div class="panel-body">
+            <div class="wallet-summary-card">
+              <div class="wallet-bal">
+                <span class="bal-lbl">Loyalty Points Balance</span>
+                <span class="bal-val text-orange">👑 {{ current.loyaltyPoints | number }} Points</span>
+                <span class="bal-sub">Equivalent to ₹{{ current.loyaltyPoints / 10 | number }} Wallet Credit</span>
+              </div>
+              <button type="button" class="btn btn-primary btn-sm" (click)="isRewardModalOpen.set(true)">+ Credit Points</button>
+            </div>
+          </div>
+        }
+
+        <!-- Tab 4: Requests -->
+        @if (activeInspectionTab() === 'REQUESTS') {
+          <div class="panel-body">
+            <div class="requests-mini-list">
+              <div class="req-mini-card">
+                <div class="rm-head">
+                  <span class="rm-id font-mono font-bold">REQ-CUS-8812</span>
+                  <span class="status-chip in_progress">In Progress</span>
+                </div>
+                <div class="rm-details">Refund query for Order #ORD-885440</div>
+                <div class="rm-date">14 Nov 2026, 05:20 PM</div>
+              </div>
+            </div>
+          </div>
+        }
+
+        <!-- Tab 5: Activity -->
+        @if (activeInspectionTab() === 'ACTIVITY') {
+          <div class="panel-body">
+            <div class="activity-timeline">
+              <div class="entry">
+                <div class="dot"></div>
+                <div class="info">
+                  <span class="title">Placed Order #ORD-892210</span>
+                  <span class="time">{{ current.lastOrderDate }}</span>
+                </div>
+              </div>
+              <div class="entry">
+                <div class="dot"></div>
+                <div class="info">
+                  <span class="title">Account Created</span>
+                  <span class="time">{{ current.registeredAt }}</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        }
+      </div>
+    }
   </div>
+
+  <!-- Add Customer Modal -->
+  @if (isAddCustomerModalOpen()) {
+    <div class="modal-backdrop">
+      <div class="modal-card">
+        <div class="modal-header">
+          <h3>Enroll New Customer</h3>
+          <button type="button" class="close-btn" (click)="isAddCustomerModalOpen.set(false)">✕</button>
+        </div>
+        <div class="modal-body">
+          <p class="modal-subtitle">Register a customer profile into the NukkadNow directory.</p>
+          <div class="form-group">
+            <label>Customer Full Name *</label>
+            <input type="text" [(ngModel)]="newCustomerName" placeholder="e.g. Anand Shinde">
+          </div>
+          <div class="form-group">
+            <label>Mobile Phone *</label>
+            <input type="tel" [(ngModel)]="newCustomerPhone" placeholder="+91 98220 00000">
+          </div>
+          <div class="form-group">
+            <label>Email Address</label>
+            <input type="email" [(ngModel)]="newCustomerEmail" placeholder="anand@gmail.com">
+          </div>
+          <div class="form-group">
+            <label>City *</label>
+            <select [(ngModel)]="newCustomerCity">
+              <option value="Pune">Pune</option>
+              <option value="Nagpur">Nagpur</option>
+              <option value="Nashik">Nashik</option>
+              <option value="Pimpri-Chinchwad">Pimpri-Chinchwad</option>
+              <option value="Akola">Akola</option>
+              <option value="Amravati">Amravati</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label>Primary Locality *</label>
+            <input type="text" [(ngModel)]="newCustomerLocality" placeholder="e.g. Baner">
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" (click)="isAddCustomerModalOpen.set(false)">Cancel</button>
+          <button
+            type="button"
+            class="btn btn-primary"
+            [disabled]="!newCustomerName || !newCustomerPhone"
+            (click)="createCustomer()">
+            Register Customer
+          </button>
+        </div>
+      </div>
+    </div>
+  }
+
+  <!-- Add Reward Points Modal -->
+  @if (isRewardModalOpen()) {
+    <div class="modal-backdrop">
+      <div class="modal-card">
+        <div class="modal-header">
+          <h3>Credit Loyalty Reward Points</h3>
+          <button type="button" class="close-btn" (click)="isRewardModalOpen.set(false)">✕</button>
+        </div>
+        <div class="modal-body">
+          <p class="modal-subtitle">Credit customer loyalty balance for promotional goodwill or compensation.</p>
+          <div class="form-group">
+            <label>Points to Credit *</label>
+            <input type="number" [(ngModel)]="rewardPointsToAdd" min="10" step="50">
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" (click)="isRewardModalOpen.set(false)">Cancel</button>
+          <button type="button" class="btn btn-primary" (click)="addRewardPoints()">Credit Points</button>
+        </div>
+      </div>
+    </div>
+  }
+
+  <!-- Send Notification Modal -->
+  @if (isNotificationModalOpen()) {
+    <div class="modal-backdrop">
+      <div class="modal-card">
+        <div class="modal-header">
+          <h3>Dispatch Direct Notification</h3>
+          <button type="button" class="close-btn" (click)="isNotificationModalOpen.set(false)">✕</button>
+        </div>
+        <div class="modal-body">
+          <p class="modal-subtitle">Send targeted SMS and in-app push message to this customer.</p>
+          <div class="form-group">
+            <label>Message Content *</label>
+            <textarea rows="3" [(ngModel)]="notificationMessage" placeholder="Enter message text..."></textarea>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" (click)="isNotificationModalOpen.set(false)">Cancel</button>
+          <button type="button" class="btn btn-primary" [disabled]="!notificationMessage" (click)="sendNotification()">Send Message</button>
+        </div>
+      </div>
+    </div>
+  }
+
+  <!-- Add Note Modal -->
+  @if (isNoteModalOpen()) {
+    <div class="modal-backdrop">
+      <div class="modal-card">
+        <div class="modal-header">
+          <h3>Append Customer Note</h3>
+          <button type="button" class="close-btn" (click)="isNoteModalOpen.set(false)">✕</button>
+        </div>
+        <div class="modal-body">
+          <p class="modal-subtitle">Internal audit note visible across customer support triage.</p>
+          <div class="form-group">
+            <label>Note *</label>
+            <textarea rows="3" [(ngModel)]="noteText" placeholder="Enter note details..."></textarea>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" (click)="isNoteModalOpen.set(false)">Cancel</button>
+          <button type="button" class="btn btn-primary" [disabled]="!noteText" (click)="addNote()">Save Note</button>
+        </div>
+      </div>
+    </div>
+  }
 </div>

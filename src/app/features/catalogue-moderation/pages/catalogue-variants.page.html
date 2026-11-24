@@ -1,0 +1,422 @@
+<div class="variants-dashboard-container">
+  <!-- Page Header -->
+  <header class="page-header">
+    <div class="header-left">
+      <div class="breadcrumb">
+        <a routerLink="/overview">Home</a>
+        <span class="sep">/</span>
+        <a routerLink="/catalogue-moderation">Products & Categories</a>
+        <span class="sep">/</span>
+        <span class="current">Variants</span>
+      </div>
+      <h1 class="page-title">Variant Management</h1>
+      <p class="page-subtitle">Matrix variations, option mapping, SKU generation, barcode linkages, and inventory splitting</p>
+    </div>
+    <div class="header-actions">
+      <button class="btn btn-secondary">
+        <svg class="btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3"/>
+        </svg>
+        Export Matrix
+      </button>
+      <button class="btn btn-secondary">
+        <svg class="btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <rect x="3" y="3" width="7" height="7"/>
+          <rect x="14" y="3" width="7" height="7"/>
+          <rect x="14" y="14" width="7" height="7"/>
+          <rect x="3" y="14" width="7" height="7"/>
+        </svg>
+        Bulk Generate SKUs
+      </button>
+      <button class="btn btn-primary">
+        <svg class="btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <line x1="12" y1="5" x2="12" y2="19"/>
+          <line x1="5" y1="12" x2="19" y2="12"/>
+        </svg>
+        Add Variant Matrix
+      </button>
+    </div>
+  </header>
+
+  <!-- Sub-Navigation Tabs -->
+  <nav class="sub-nav-tabs">
+    <a routerLink="/catalogue-moderation" class="sub-nav-item">
+      All Products
+    </a>
+    <a routerLink="/categories" class="sub-nav-item">
+      Categories
+    </a>
+    <a routerLink="/catalogue-moderation/attributes" class="sub-nav-item">
+      Attributes
+    </a>
+    <a routerLink="/catalogue-moderation/variants" class="sub-nav-item active">
+      Variants
+    </a>
+    <a routerLink="/inventory-monitoring" class="sub-nav-item">
+      Inventory Insights
+    </a>
+  </nav>
+
+  <!-- 6 KPI Cards Grid -->
+  <section class="kpi-grid">
+    <div class="kpi-card">
+      <div class="kpi-header">
+        <span class="kpi-icon kpi-blue">🗂️</span>
+        <span class="kpi-badge badge-green">{{ metrics().totalVariantsDelta }}</span>
+      </div>
+      <div class="kpi-value">{{ metrics().totalVariants | number }}</div>
+      <div class="kpi-label">Total Variants</div>
+    </div>
+
+    <div class="kpi-card">
+      <div class="kpi-header">
+        <span class="kpi-icon kpi-purple">📦</span>
+        <span class="kpi-badge badge-blue">Catalog</span>
+      </div>
+      <div class="kpi-value">{{ metrics().masterParents | number }}</div>
+      <div class="kpi-label">Master Parent Products</div>
+    </div>
+
+    <div class="kpi-card">
+      <div class="kpi-header">
+        <span class="kpi-icon kpi-teal">⚙️</span>
+        <span class="kpi-badge badge-neutral">Ratio</span>
+      </div>
+      <div class="kpi-value">{{ metrics().avgVariants }}</div>
+      <div class="kpi-label">Avg Variants / Product</div>
+    </div>
+
+    <div class="kpi-card">
+      <div class="kpi-header">
+        <span class="kpi-icon kpi-green">✅</span>
+        <span class="kpi-badge badge-green">90.7%</span>
+      </div>
+      <div class="kpi-value">{{ metrics().inStock | number }}</div>
+      <div class="kpi-label">Matrix In-Stock</div>
+    </div>
+
+    <div class="kpi-card">
+      <div class="kpi-header">
+        <span class="kpi-icon kpi-red">⚠️</span>
+        <span class="kpi-badge badge-red">5.7%</span>
+      </div>
+      <div class="kpi-value">{{ metrics().outOfStock | number }}</div>
+      <div class="kpi-label">Stock Depleted</div>
+    </div>
+
+    <div class="kpi-card">
+      <div class="kpi-header">
+        <span class="kpi-icon kpi-amber">🔍</span>
+        <span class="kpi-badge badge-amber">Audit</span>
+      </div>
+      <div class="kpi-value">{{ metrics().discrepancies }}</div>
+      <div class="kpi-label">Variant Discrepancies</div>
+    </div>
+  </section>
+
+  <!-- Status Tabs -->
+  <div class="status-tabs-container">
+    <div class="status-tabs">
+      <button class="status-tab" [class.active]="activeTab() === 'ALL'" (click)="setTab('ALL')">
+        All Variants <span class="tab-badge">{{ metrics().totalVariants | number }}</span>
+      </button>
+      <button class="status-tab" [class.active]="activeTab() === 'IN_STOCK'" (click)="setTab('IN_STOCK')">
+        In Stock <span class="tab-badge">{{ metrics().inStock | number }}</span>
+      </button>
+      <button class="status-tab" [class.active]="activeTab() === 'LOW_STOCK'" (click)="setTab('LOW_STOCK')">
+        Low Stock <span class="tab-badge">300</span>
+      </button>
+      <button class="status-tab" [class.active]="activeTab() === 'OUT_OF_STOCK'" (click)="setTab('OUT_OF_STOCK')">
+        Out of Stock <span class="tab-badge">{{ metrics().outOfStock | number }}</span>
+      </button>
+      <button class="status-tab" [class.active]="activeTab() === 'DISCREPANCY'" (click)="setTab('DISCREPANCY')">
+        Discrepancies <span class="tab-badge">{{ metrics().discrepancies }}</span>
+      </button>
+    </div>
+  </div>
+
+  <!-- Filters Card -->
+  <div class="filters-card">
+    <div class="search-input-wrapper">
+      <svg class="search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <circle cx="11" cy="11" r="8"/>
+        <line x1="21" y1="21" x2="16.65" y2="16.65"/>
+      </svg>
+      <input
+        type="text"
+        placeholder="Search variant SKU, parent product, barcode, option values..."
+        [(ngModel)]="searchQuery"
+        class="search-input"
+      />
+    </div>
+
+    <div class="filter-dropdowns">
+      <select class="filter-select" [(ngModel)]="selectedCategory">
+        <option value="ALL">All Categories</option>
+        <option value="Grocery & Daily Needs">Grocery & Daily Needs</option>
+        <option value="Fruits & Vegetables">Fruits & Vegetables</option>
+        <option value="Dairy & Eggs">Dairy & Eggs</option>
+        <option value="Fashion & Lifestyle">Fashion & Lifestyle</option>
+      </select>
+
+      <select class="filter-select" [(ngModel)]="selectedOptionType">
+        <option value="ALL">All Option Types</option>
+        <option value="Weight">Weight</option>
+        <option value="Size">Size</option>
+        <option value="Color">Color</option>
+        <option value="Pack Size">Pack Size</option>
+      </select>
+
+      <select class="filter-select" [(ngModel)]="selectedStatus">
+        <option value="ALL">All Status</option>
+        <option value="Active">Active</option>
+        <option value="Low Stock">Low Stock</option>
+        <option value="Out of Stock">Out of Stock</option>
+      </select>
+
+      <button class="btn btn-secondary filter-btn" title="More Filters">
+        <svg class="btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"/>
+        </svg>
+        Filters
+      </button>
+    </div>
+  </div>
+
+  <!-- Master Table & Drawer Container -->
+  <div class="content-split-layout" [class.drawer-open]="selectedVariant() !== null">
+    <section class="table-container">
+      @if (loading()) {
+        <div class="state-container">
+          <div class="spinner"></div>
+          <p>Loading variant matrix from server...</p>
+        </div>
+      } @else if (filteredVariants().length === 0) {
+        <div class="state-container empty-state">
+          <span class="empty-icon">🔍</span>
+          <h3>No variants match your filter</h3>
+          <p>Try modifying your search keywords or status filter.</p>
+        </div>
+      } @else {
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th class="th-cb">
+                <input
+                  type="checkbox"
+                  [checked]="isAllSelected()"
+                  (change)="toggleSelectAll()"
+                />
+              </th>
+              <th>Variant & Parent</th>
+              <th>Option Attributes</th>
+              <th>Barcode</th>
+              <th>Price & MRP</th>
+              <th>Stock Level</th>
+              <th>Status</th>
+              <th class="th-actions">Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (v of filteredVariants(); track v.id) {
+              <tr
+                [class.selected-row]="selectedVariant()?.id === v.id"
+                [class.checked-row]="isRowSelected(v.id)"
+                (click)="selectVariant(v)"
+              >
+                <td class="td-cb" (click)="$event.stopPropagation()">
+                  <input
+                    type="checkbox"
+                    [checked]="isRowSelected(v.id)"
+                    (change)="toggleSelectRow(v.id, $event)"
+                  />
+                </td>
+                <td class="td-variant">
+                  <div class="variant-info-cell">
+                    <span class="v-emoji">{{ v.image }}</span>
+                    <div class="v-text">
+                      <div class="v-sku-row">
+                        <span class="v-sku">{{ v.variantSku }}</span>
+                        <button class="copy-btn" (click)="copyText(v.variantSku); $event.stopPropagation()" title="Copy SKU">📋</button>
+                      </div>
+                      <div class="parent-name">Master: {{ v.productName }}</div>
+                    </div>
+                  </div>
+                </td>
+                <td class="td-options">
+                  <span class="option-tag">{{ v.variantAttributes }}</span>
+                </td>
+                <td class="td-barcode">
+                  <span class="barcode-code">{{ v.barcode }}</span>
+                </td>
+                <td class="td-pricing">
+                  <div class="price-val">₹{{ v.price }}</div>
+                  <div class="mrp-row">
+                    <span class="mrp-strike">₹{{ v.mrp }}</span>
+                    <span class="discount-badge">{{ v.discountPct }}% off</span>
+                  </div>
+                </td>
+                <td class="td-stock">
+                  <div class="stock-num">{{ v.stock }} units</div>
+                  <div class="stock-bar-wrapper">
+                    <div
+                      class="stock-bar"
+                      [style.width.%]="v.stock > 100 ? 100 : v.stock"
+                      [class.bar-green]="v.stock > 10"
+                      [class.bar-amber]="v.stock > 0 && v.stock <= 10"
+                      [class.bar-red]="v.stock === 0"
+                    ></div>
+                  </div>
+                </td>
+                <td class="td-status">
+                  <span
+                    class="status-badge"
+                    [class.badge-active]="v.status === 'Active'"
+                    [class.badge-low-stock]="v.status === 'Low Stock'"
+                    [class.badge-out-of-stock]="v.status === 'Out of Stock'"
+                  >
+                    {{ v.status }}
+                  </span>
+                </td>
+                <td class="td-actions" (click)="$event.stopPropagation()">
+                  <button class="action-btn" (click)="selectVariant(v)" title="View Details">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                      <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/>
+                      <circle cx="12" cy="12" r="3"/>
+                    </svg>
+                  </button>
+                  <button class="action-btn" (click)="openStockModal()" title="Adjust Stock">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                      <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/>
+                      <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/>
+                    </svg>
+                  </button>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+
+        <!-- Table Pagination Footer -->
+        <div class="table-pagination">
+          <div class="page-info">
+            Showing 1 to {{ filteredVariants().length }} of {{ metrics().totalVariants | number }} variants
+          </div>
+          <div class="pagination-controls">
+            <button class="page-btn" disabled>Previous</button>
+            <button class="page-btn page-num active">1</button>
+            <button class="page-btn page-num">2</button>
+            <button class="page-btn page-num">3</button>
+            <button class="page-btn">Next</button>
+          </div>
+        </div>
+      }
+    </section>
+
+    <!-- Right Variant Details Drawer -->
+    @if (selectedVariant(); as cur) {
+      <aside class="detail-drawer">
+        <div class="drawer-header">
+          <div class="drawer-header-left">
+            <span class="drawer-badge" [class.badge-active]="cur.status === 'Active'">{{ cur.status }}</span>
+            <h2 class="drawer-title">{{ cur.variantSku }}</h2>
+            <div class="drawer-sub">{{ cur.productName }}</div>
+          </div>
+          <button class="close-drawer-btn" (click)="closeDrawer()" title="Close details">✕</button>
+        </div>
+
+        <div class="drawer-body">
+          <!-- Option Spec Card -->
+          <div class="info-card">
+            <h4>Variant Specification</h4>
+            <div class="option-pill-highlight">
+              <span class="opt-glyph">🏷️</span>
+              <span class="opt-label">{{ cur.variantAttributes }}</span>
+            </div>
+          </div>
+
+          <!-- Barcode Card -->
+          <div class="info-card mt-3">
+            <h4>Barcode & EAN-13</h4>
+            <div class="barcode-box">
+              <div class="barcode-lines">||| | |||| | ||||| || | ||| ||||</div>
+              <div class="barcode-number">{{ cur.barcode }}</div>
+            </div>
+            <button class="btn btn-secondary w-full mt-2" (click)="copyText(cur.barcode || '')">
+              Copy Barcode Number
+            </button>
+          </div>
+
+          <!-- Price & Financials -->
+          <div class="info-card mt-3">
+            <h4>Pricing & Margin</h4>
+            <div class="info-grid">
+              <div class="grid-item">
+                <span class="item-label">Selling Price</span>
+                <span class="item-val">₹{{ cur.price }}</span>
+              </div>
+              <div class="grid-item">
+                <span class="item-label">MRP</span>
+                <span class="item-val">₹{{ cur.mrp }}</span>
+              </div>
+              <div class="grid-item">
+                <span class="item-label">Discount</span>
+                <span class="item-val text-green">{{ cur.discountPct }}% OFF</span>
+              </div>
+              <div class="grid-item">
+                <span class="item-label">Stock Units</span>
+                <span class="item-val">{{ cur.stock }}</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Merchant & Hierarchy -->
+          <div class="info-card mt-3">
+            <h4>Catalog Linkage</h4>
+            <div class="linkage-row">
+              <span class="lbl">Parent SKU:</span>
+              <code>{{ cur.baseSku }}</code>
+            </div>
+            <div class="linkage-row mt-1">
+              <span class="lbl">Category:</span>
+              <span>{{ cur.category }}</span>
+            </div>
+            <div class="linkage-row mt-1">
+              <span class="lbl">Merchant:</span>
+              <span>{{ cur.merchant }}</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="drawer-footer">
+          <button class="btn btn-secondary" (click)="openStockModal()">Quick Stock</button>
+          <button class="btn btn-secondary">Print Label</button>
+          <button class="btn btn-primary">Edit Variant</button>
+        </div>
+      </aside>
+    }
+  </div>
+
+  <!-- Quick Stock Modal -->
+  @if (isStockModalOpen()) {
+    <div class="modal-backdrop" (click)="isStockModalOpen.set(false)">
+      <div class="modal-card" (click)="$event.stopPropagation()">
+        <div class="modal-header">
+          <h3>Update Variant Stock</h3>
+          <button class="modal-close" (click)="isStockModalOpen.set(false)">✕</button>
+        </div>
+        <div class="modal-body">
+          <p>Variant SKU: <strong>{{ selectedVariant()?.variantSku }}</strong></p>
+          <div class="form-group mt-3">
+            <label>Available Units</label>
+            <input type="number" [(ngModel)]="editStockValue" class="form-input" min="0" />
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button class="btn btn-secondary" (click)="isStockModalOpen.set(false)">Cancel</button>
+          <button class="btn btn-primary" (click)="confirmStockUpdate()">Save Stock</button>
+        </div>
+      </div>
+    </div>
+  }
+</div>

@@ -1,4 +1,4 @@
-import { Component, inject, OnInit, signal, computed, ChangeDetectionStrategy } from '@angular/core';
+import { Component, inject, OnInit, signal, computed, ChangeDetectionStrategy, ChangeDetectorRef } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
@@ -7,6 +7,7 @@ import {
   RolePermissionViewModel, 
   AdminPermissionItem, 
   CreateDynamicRoleDto,
+  UpdateDynamicRoleDto,
   MODULE_RESPONSIBILITIES_MATRIX,
   ModuleResponsibilityRow
 } from '../models/roles-permissions-view.model';
@@ -22,6 +23,7 @@ import { AdminSessionService } from '../../../core/auth/session.service';
 })
 export class RolesPermissionsListPageComponent implements OnInit {
   private readonly api = inject(RolesPermissionsApi);
+  private readonly cdr = inject(ChangeDetectorRef);
   readonly sessionService = inject(AdminSessionService);
   private readonly router = inject(Router);
 
@@ -29,6 +31,9 @@ export class RolesPermissionsListPageComponent implements OnInit {
   readonly roles = signal<RolePermissionViewModel[]>([]);
   readonly isLoading = signal<boolean>(false);
   readonly searchQuery = signal<string>('');
+
+  // Selected Role for the Master-Detail View
+  readonly selectedRoleId = signal<string>('role-root');
 
   // Available granular permissions grouped by module
   readonly permissionsCatalog = signal<Record<string, AdminPermissionItem[]>>({});
@@ -49,10 +54,15 @@ export class RolesPermissionsListPageComponent implements OnInit {
   readonly newRequiresMfa = signal<boolean>(true);
   readonly selectedPermissions = signal<string[]>([]);
 
-  // Selected Role Details Modal
-  readonly inspectingRole = signal<RolePermissionViewModel | null>(null);
+  // Selected Role Details
+  readonly selectedRole = computed(() => {
+    const list = this.roles();
+    if (!list.length) return null;
+    const target = list.find(r => r.id === this.selectedRoleId() || r.code === this.selectedRoleId());
+    return target || list[0];
+  });
 
-  // Filtered Roles
+  // Filtered Roles for Catalog
   readonly filteredRoles = computed(() => {
     const q = this.searchQuery().toLowerCase().trim();
     const list = this.roles();
@@ -73,11 +83,17 @@ export class RolesPermissionsListPageComponent implements OnInit {
     this.isLoading.set(true);
     this.api.getRoles({ search: this.searchQuery() }).subscribe({
       next: (res) => {
-        this.roles.set(res.data.items);
+        const items = res.data.items || [];
+        this.roles.set(items);
+        if (items.length > 0 && !this.selectedRoleId()) {
+          this.selectedRoleId.set(items[0].id);
+        }
         this.isLoading.set(false);
+        this.cdr.markForCheck();
       },
       error: () => {
         this.isLoading.set(false);
+        this.cdr.markForCheck();
       }
     });
   }
@@ -86,8 +102,48 @@ export class RolesPermissionsListPageComponent implements OnInit {
     this.api.getPermissions().subscribe({
       next: (res) => {
         this.permissionsCatalog.set(res.data || {});
+        this.cdr.markForCheck();
       },
       error: () => {}
+    });
+  }
+
+  selectRole(role: RolePermissionViewModel): void {
+    this.selectedRoleId.set(role.id);
+  }
+
+  isRoleHasPermission(permissionCode: string): boolean {
+    const role = this.selectedRole();
+    if (!role) return false;
+    if (role.code === 'ROOT_ADMIN') return true;
+    return role.permissions?.includes(permissionCode) || false;
+  }
+
+  toggleRolePermission(permissionCode: string): void {
+    const role = this.selectedRole();
+    if (!role) return;
+    if (role.isSystem || role.code === 'ROOT_ADMIN') {
+      this.showToast('Protected System Role: Built-in permissions cannot be modified.');
+      return;
+    }
+
+    const currentPerms = role.permissions ? [...role.permissions] : [];
+    const updated = currentPerms.includes(permissionCode)
+      ? currentPerms.filter(p => p !== permissionCode)
+      : [...currentPerms, permissionCode];
+
+    const dto: UpdateDynamicRoleDto = {
+      permissions: updated
+    };
+
+    this.api.updateRole(role.id, dto).subscribe({
+      next: () => {
+        this.showToast(`Updated permissions for ${role.title}`);
+        this.loadRoles();
+      },
+      error: (err) => {
+        this.showToast(err?.error?.message || 'Failed to update role permissions');
+      }
     });
   }
 
@@ -156,14 +212,6 @@ export class RolesPermissionsListPageComponent implements OnInit {
         this.showToast(err?.error?.message || 'Failed to create dynamic role');
       }
     });
-  }
-
-  inspectRole(role: RolePermissionViewModel): void {
-    this.inspectingRole.set(role);
-  }
-
-  closeInspectModal(): void {
-    this.inspectingRole.set(null);
   }
 
   deleteRole(role: RolePermissionViewModel): void {

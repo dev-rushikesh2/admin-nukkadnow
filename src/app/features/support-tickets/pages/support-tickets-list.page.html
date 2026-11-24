@@ -1,90 +1,590 @@
-<div class="support-tickets-page-container">
-  <admin-page-header
-    [title]="'Support Helpdesk & SLA Tickets — ' + (sessionService.geoAssignment()?.cityName || (selectedCity() === 'ALL' ? 'Global Command' : selectedCity()))"
-    subtitle="Frontline resolution desk for customer disputes, merchant support requests, and order exceptions"
-    breadcrumb="Console / Customer Support Helpdesk">
-    <div actions>
-      <button type="button" class="admin-btn btn-secondary btn-sm" (click)="refresh()">↻ Refresh</button>
-      <button type="button" class="admin-btn btn-primary btn-sm" (click)="exportCsv()">Export CSV</button>
-    </div>
-  </admin-page-header>
-
-  <!-- City Scope Selection -->
-  @if (sessionService.isRoot() || sessionService.isSuperAdmin()) {
-    <div class="territory-filter-bar">
-      <span class="bar-lbl">Territory Filter:</span>
-      <div class="city-pills">
-        <button type="button" class="cpill" [class.active]="selectedCity() === 'ALL'" (click)="onCityChange('ALL')">All Cities (Global)</button>
-        <button type="button" class="cpill" [class.active]="selectedCity() === 'Nagpur'" (click)="onCityChange('Nagpur')">📍 Nagpur</button>
-        <button type="button" class="cpill" [class.active]="selectedCity() === 'Akola'" (click)="onCityChange('Akola')">📍 Akola</button>
-        <button type="button" class="cpill" [class.active]="selectedCity() === 'Amravati'" (click)="onCityChange('Amravati')">📍 Amravati</button>
-        <button type="button" class="cpill" [class.active]="selectedCity() === 'Pune'" (click)="onCityChange('Pune')">📍 Pune</button>
+<div class="support-page-container">
+  <!-- Page Header -->
+  <header class="support-header">
+    <div class="header-left">
+      <nav class="breadcrumb-trail" aria-label="Breadcrumb">
+        <span class="crumb">Home</span>
+        <span class="separator">/</span>
+        <span class="crumb active">Support & Disputes</span>
+      </nav>
+      <div class="title-row">
+        <div class="title-icon">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#ea580c" stroke-width="2">
+            <path d="M3 18v-6a9 9 0 0 1 18 0v6"></path>
+            <path d="M21 19a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h3zM3 19a2 2 0 0 0 2 2h1a2 2 0 0 0 2-2v-3a2 2 0 0 0-2-2H3z"></path>
+          </svg>
+        </div>
+        <div>
+          <h1 class="page-title">Support & Disputes</h1>
+          <p class="page-subtitle">
+            Manage customer queries, complaints, merchant disputes, refund requests, and payment issue escalations.
+          </p>
+        </div>
       </div>
     </div>
-  } @else if (sessionService.geoAssignment()) {
-    <div class="geo-locked-banner">
-      <span>📍 Frontline support tickets scoped strictly to <strong>{{ sessionService.geoAssignment()?.cityName }} Municipal Territory</strong></span>
-    </div>
-  }
 
-  <!-- Summary Metric Chips -->
-  <div class="support-metrics-row">
-    <div class="smetric-chip blue">
-      <span class="smetric-val">{{ openCount() }}</span>
-      <span class="smetric-lbl">Open Incidents</span>
+    <div class="header-actions">
+      <button type="button" class="btn btn-secondary" (click)="isSlaModalOpen.set(true)">
+        <span class="icon">⚙</span> SLA Settings
+      </button>
+      <button type="button" class="btn btn-secondary">
+        <span class="icon">⚡</span> Auto-Assign
+      </button>
+      <button type="button" class="btn btn-secondary">
+        <span class="icon">📥</span> Export
+      </button>
+      <button type="button" class="btn btn-primary" (click)="isCreateModalOpen.set(true)">
+        <span class="icon">+</span> Create Ticket
+      </button>
     </div>
-    <div class="smetric-chip" [class.red]="p1UrgentCount() > 0" [class.amber]="p1UrgentCount() === 0">
-      <span class="smetric-val">{{ p1UrgentCount() }}</span>
-      <span class="smetric-lbl">Urgent P1 Escalations</span>
+  </header>
+
+  <!-- 8 Top KPI Summary Cards Grid -->
+  <section class="kpi-grid">
+    <!-- Total Tickets -->
+    <div class="kpi-card card-blue">
+      <div class="kpi-top">
+        <span class="kpi-label">Total Tickets</span>
+        <span class="kpi-badge badge-green">{{ metrics().totalTicketsDelta }}</span>
+      </div>
+      <div class="kpi-val">{{ metrics().totalTickets | number }}</div>
+      <div class="kpi-sub">Across all support channels</div>
     </div>
-    <div class="smetric-chip" [class.red]="slaBreachedCount() > 0" [class.green]="slaBreachedCount() === 0">
-      <span class="smetric-val">{{ slaBreachedCount() }}</span>
-      <span class="smetric-lbl">SLA Breached / At Risk</span>
+
+    <!-- Resolved -->
+    <div class="kpi-card card-emerald">
+      <div class="kpi-top">
+        <span class="kpi-label">Resolved</span>
+        <span class="kpi-badge badge-emerald">{{ metrics().resolvedPct }}</span>
+      </div>
+      <div class="kpi-val text-emerald">{{ metrics().resolved | number }}</div>
+      <div class="kpi-sub">Successfully closed cases</div>
     </div>
-    <div class="smetric-chip purple">
-      <span class="smetric-val">14 mins</span>
-      <span class="smetric-lbl">Average Resolution SLA</span>
+
+    <!-- In Progress -->
+    <div class="kpi-card card-amber">
+      <div class="kpi-top">
+        <span class="kpi-label">In Progress</span>
+        <span class="kpi-badge badge-amber">{{ metrics().inProgressPct }}</span>
+      </div>
+      <div class="kpi-val text-amber">{{ metrics().inProgress | number }}</div>
+      <div class="kpi-sub">Assigned to support agents</div>
     </div>
+
+    <!-- Open -->
+    <div class="kpi-card card-rose">
+      <div class="kpi-top">
+        <span class="kpi-label">Open</span>
+        <span class="kpi-badge badge-rose">{{ metrics().openPct }}</span>
+      </div>
+      <div class="kpi-val text-rose">{{ metrics().open | number }}</div>
+      <div class="kpi-sub">Awaiting first response</div>
+    </div>
+
+    <!-- Escalated Disputes -->
+    <div class="kpi-card card-purple">
+      <div class="kpi-top">
+        <span class="kpi-label">Escalated Disputes</span>
+        <span class="kpi-badge badge-purple">{{ metrics().escalatedDisputesPct }}</span>
+      </div>
+      <div class="kpi-val text-purple">{{ metrics().escalatedDisputes | number }}</div>
+      <div class="kpi-sub">Merchant & consumer disputes</div>
+    </div>
+
+    <!-- Avg Resolution Time -->
+    <div class="kpi-card card-teal">
+      <div class="kpi-top">
+        <span class="kpi-label">Avg Resolution</span>
+        <span class="kpi-badge badge-green">{{ metrics().avgResolutionTimeDelta }}</span>
+      </div>
+      <div class="kpi-val text-teal">{{ metrics().avgResolutionTime }}</div>
+      <div class="kpi-sub">Target &lt; 4.0 Hours</div>
+    </div>
+
+    <!-- First Response Time -->
+    <div class="kpi-card card-cyan">
+      <div class="kpi-top">
+        <span class="kpi-label">First Response</span>
+        <span class="kpi-badge badge-cyan">Median</span>
+      </div>
+      <div class="kpi-val text-cyan">{{ metrics().firstResponseTime }}</div>
+      <div class="kpi-sub">Initial triage latency</div>
+    </div>
+
+    <!-- SLA Compliance -->
+    <div class="kpi-card card-orange">
+      <div class="kpi-top">
+        <span class="kpi-label">SLA Compliance</span>
+        <span class="kpi-badge badge-green">Healthy</span>
+      </div>
+      <div class="kpi-val text-orange">{{ metrics().slaCompliance }}</div>
+      <div class="kpi-sub">{{ metrics().resolvedWithinSla | number }} within SLA target</div>
+    </div>
+  </section>
+
+  <!-- Interactive Telemetry Visuals Row -->
+  <section class="telemetry-grid">
+    <!-- Visual 1: Ticket Inflow Trend -->
+    <div class="telemetry-card chart-card">
+      <div class="telemetry-header">
+        <div>
+          <h4 class="telemetry-title">Ticket Volume & Inflow Trend</h4>
+          <span class="telemetry-sub">Daily ticket receipts (Oct 16 — Nov 15)</span>
+        </div>
+        <div class="range-pills">
+          <span class="pill active">30 Days</span>
+          <span class="pill">7 Days</span>
+        </div>
+      </div>
+      <div class="chart-wrapper">
+        <svg class="spline-svg" viewBox="0 0 600 120" preserveAspectRatio="none">
+          <defs>
+            <linearGradient id="ticketGradient" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="#ea580c" stop-opacity="0.3"></stop>
+              <stop offset="100%" stop-color="#ea580c" stop-opacity="0.0"></stop>
+            </linearGradient>
+          </defs>
+          <path d="M 0 100 Q 50 85, 100 80 T 200 65 T 300 70 T 400 45 T 500 30 T 600 20 L 600 120 L 0 120 Z" fill="url(#ticketGradient)"></path>
+          <path d="M 0 100 Q 50 85, 100 80 T 200 65 T 300 70 T 400 45 T 500 30 T 600 20" fill="none" stroke="#ea580c" stroke-width="2.5"></path>
+          <circle cx="600" cy="20" r="4" fill="#ea580c"></circle>
+        </svg>
+      </div>
+      <div class="chart-footer-dates">
+        <span>Oct 16</span>
+        <span>Oct 24</span>
+        <span>Nov 01</span>
+        <span>Nov 08</span>
+        <span>Nov 15 (Peak: 328)</span>
+      </div>
+    </div>
+
+    <!-- Visual 2: Category Breakdown -->
+    <div class="telemetry-card cat-card">
+      <div class="telemetry-header">
+        <h4 class="telemetry-title">Category Distribution</h4>
+        <span class="telemetry-sub">Total 8,426 tickets</span>
+      </div>
+      <div class="categories-list">
+        @for (c of categoriesDistribution(); track c.category) {
+          <div class="cat-item">
+            <div class="cat-meta">
+              <span class="cat-name">{{ c.category }}</span>
+              <span class="cat-count font-semibold">{{ c.count | number }} ({{ c.pct }}%)</span>
+            </div>
+            <div class="cat-bar">
+              <div class="cat-bar-fill" [style.width.%]="c.pct * 2.8"></div>
+            </div>
+          </div>
+        }
+      </div>
+    </div>
+
+    <!-- Visual 3: SLA Performance Target -->
+    <div class="telemetry-card sla-card">
+      <div class="telemetry-header">
+        <h4 class="telemetry-title">SLA Performance</h4>
+        <span class="telemetry-sub">Resolution SLA Target ≤ 24h</span>
+      </div>
+      <div class="sla-body">
+        <div class="sla-gauge">
+          <div class="gauge-center">
+            <span class="gauge-pct text-emerald">{{ metrics().slaCompliance }}</span>
+            <span class="gauge-lbl">Within SLA</span>
+          </div>
+        </div>
+        <div class="sla-breakdown">
+          <div class="sla-row text-emerald">
+            <span>✓ Resolved within SLA:</span>
+            <span class="font-bold">{{ metrics().resolvedWithinSla | number }} ({{ metrics().resolvedWithinSlaPct }})</span>
+          </div>
+          <div class="sla-row text-rose">
+            <span>✕ Breached SLA:</span>
+            <span class="font-bold">{{ metrics().breachedSla }} ({{ metrics().breachedSlaPct }})</span>
+          </div>
+          <div class="sla-row text-muted">
+            <span>⏱ Target:</span>
+            <span class="font-semibold">{{ metrics().slaTarget }}</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Status Tabs Bar -->
+  <div class="tabs-bar">
+    <button
+      type="button"
+      class="tab-btn"
+      [class.active]="activeTab() === 'ALL'"
+      (click)="setActiveTab('ALL')">
+      All Tickets ({{ metrics().totalTickets | number }})
+    </button>
+    <button
+      type="button"
+      class="tab-btn"
+      [class.active]="activeTab() === 'OPEN'"
+      (click)="setActiveTab('OPEN')">
+      Open ({{ metrics().open }})
+    </button>
+    <button
+      type="button"
+      class="tab-btn"
+      [class.active]="activeTab() === 'IN_PROGRESS'"
+      (click)="setActiveTab('IN_PROGRESS')">
+      In Progress ({{ metrics().inProgress }})
+    </button>
+    <button
+      type="button"
+      class="tab-btn"
+      [class.active]="activeTab() === 'ESCALATED'"
+      (click)="setActiveTab('ESCALATED')">
+      Escalated Disputes ({{ metrics().escalatedDisputes }})
+    </button>
+    <button
+      type="button"
+      class="tab-btn"
+      [class.active]="activeTab() === 'RESOLVED'"
+      (click)="setActiveTab('RESOLVED')">
+      Resolved ({{ metrics().resolved | number }})
+    </button>
+    <button
+      type="button"
+      class="tab-btn"
+      [class.active]="activeTab() === 'CLOSED'"
+      (click)="setActiveTab('CLOSED')">
+      Closed (86)
+    </button>
   </div>
 
-  <!-- Operational Filter Toolbar -->
+  <!-- Search & Filter Bar -->
   <div class="filter-toolbar">
-    <div class="status-tabs">
-      <button type="button" class="tab-btn" [class.active]="selectedStatus() === 'ALL'" (click)="onStatusChange('ALL')">
-        All Tickets ({{ store.items().length }})
-      </button>
-      <button type="button" class="tab-btn" [class.active]="selectedStatus() === 'OPEN'" (click)="onStatusChange('OPEN')">
-        Open
-      </button>
-      <button type="button" class="tab-btn" [class.active]="selectedStatus() === 'INVESTIGATING'" (click)="onStatusChange('INVESTIGATING')">
-        Investigating
-      </button>
-      <button type="button" class="tab-btn" [class.active]="selectedStatus() === 'ESCALATED'" (click)="onStatusChange('ESCALATED')">
-        Escalated
-      </button>
-      <button type="button" class="tab-btn" [class.active]="selectedStatus() === 'RESOLVED'" (click)="onStatusChange('RESOLVED')">
-        Resolved
-      </button>
+    <div class="search-box">
+      <svg class="search-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <circle cx="11" cy="11" r="8"></circle>
+        <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+      </svg>
+      <input
+        type="text"
+        placeholder="Search by ticket ID, customer, order ID, phone..."
+        [(ngModel)]="searchQuery" />
     </div>
 
-    <div class="search-box">
-      <input
-        type="search"
-        placeholder="Filter by ticket #, customer, order ID, phone..."
-        [value]="searchQuery()"
-        (input)="onSearchChange($event)"
-        class="search-input" />
+    <div class="filter-group">
+      <div class="select-wrap">
+        <label>Priority:</label>
+        <select [(ngModel)]="selectedPriority">
+          <option value="ALL">All Priorities</option>
+          <option value="P1 Urgent">P1 Urgent</option>
+          <option value="P2 High">P2 High</option>
+          <option value="P3 Medium">P3 Medium</option>
+          <option value="P4 Low">P4 Low</option>
+        </select>
+      </div>
+
+      <div class="select-wrap">
+        <label>Category:</label>
+        <select [(ngModel)]="selectedCategory">
+          <option value="ALL">All Categories</option>
+          <option value="Order & Delivery">Order & Delivery</option>
+          <option value="Payment & Refund">Payment & Refund</option>
+          <option value="Product Quality">Product Quality</option>
+          <option value="Merchant Support">Merchant Support</option>
+          <option value="Account & Access">Account & Access</option>
+        </select>
+      </div>
+
+      <div class="select-wrap">
+        <label>City:</label>
+        <select [(ngModel)]="selectedCity">
+          <option value="ALL">All Cities</option>
+          <option value="Pune">Pune</option>
+          <option value="Nagpur">Nagpur</option>
+          <option value="Akola">Akola</option>
+          <option value="Amravati">Amravati</option>
+        </select>
+      </div>
+
+      <button type="button" class="btn btn-outline btn-filter">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"></polygon>
+        </svg>
+        Filters
+      </button>
     </div>
   </div>
 
-  <!-- Data Table -->
-  <div class="table-container">
-    <admin-data-table
-      [columns]="tableColumns"
-      [data]="filteredTickets()"
-      [totalCount]="filteredTickets().length"
-      [loading]="store.loading()"
-      (rowClick)="onRowClick($event)">
-    </admin-data-table>
+  <!-- Master-Detail 2-Column Split Workspace -->
+  <div class="workspace-layout">
+    <!-- Left Column: Master Tickets Table -->
+    <div class="table-container">
+      <table class="tickets-table">
+        <thead>
+          <tr>
+            <th class="col-check">
+              <input
+                type="checkbox"
+                (change)="toggleAll($event)"
+                [checked]="selectedRows().size > 0 && selectedRows().size === filteredTickets().length" />
+            </th>
+            <th class="col-num">#</th>
+            <th>Ticket ID</th>
+            <th>Subject / Issue</th>
+            <th>Customer / Merchant</th>
+            <th>Order Ref</th>
+            <th>Category</th>
+            <th>Priority</th>
+            <th>Status</th>
+            <th>SLA Timer</th>
+            <th>Assignee</th>
+            <th class="col-actions">Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (t of filteredTickets(); track t.id; let i = $index) {
+            <tr
+              [class.selected]="selectedTicket()?.id === t.id"
+              (click)="selectTicket(t)">
+              <td class="col-check" (click)="$event.stopPropagation()">
+                <input
+                  type="checkbox"
+                  [checked]="selectedRows().has(t.id)"
+                  (change)="toggleRow(t.id, $event)" />
+              </td>
+              <td class="col-num text-muted">{{ i + 1 }}</td>
+              <td class="col-id font-mono font-semibold">{{ t.id }}</td>
+              <td class="col-subject">
+                <span class="subject-text font-semibold">{{ t.subject }}</span>
+                <span class="subject-sub text-muted">{{ t.createdAt }}</span>
+              </td>
+              <td class="col-requester">
+                <div class="requester-cell">
+                  <span class="requester-name font-semibold">{{ t.requesterName }}</span>
+                  <span class="requester-type badge-type" [class.merchant]="t.requesterType === 'Merchant'">
+                    {{ t.requesterType }}
+                  </span>
+                </div>
+              </td>
+              <td class="col-order font-mono">
+                @if (t.orderRef) {
+                  <span class="order-link">{{ t.orderRef }}</span>
+                } @else {
+                  <span class="text-muted">—</span>
+                }
+              </td>
+              <td class="col-cat">
+                <span class="cat-pill">{{ t.category }}</span>
+              </td>
+              <td class="col-priority">
+                <span
+                  class="priority-pill"
+                  [class.p1]="t.priority === 'P1 Urgent'"
+                  [class.p2]="t.priority === 'P2 High'"
+                  [class.p3]="t.priority === 'P3 Medium'">
+                  {{ t.priority }}
+                </span>
+              </td>
+              <td class="col-status">
+                <span
+                  class="status-pill"
+                  [class.open]="t.status === 'OPEN'"
+                  [class.in-progress]="t.status === 'IN_PROGRESS'"
+                  [class.escalated]="t.status === 'ESCALATED'"
+                  [class.resolved]="t.status === 'RESOLVED'">
+                  <span class="dot">●</span>
+                  {{ t.status === 'OPEN' ? 'Open' : t.status === 'IN_PROGRESS' ? 'In Progress' : t.status === 'ESCALATED' ? 'Escalated' : 'Resolved' }}
+                </span>
+              </td>
+              <td class="col-sla font-mono text-xs">
+                <span class="sla-timer-badge" [class.breached]="t.slaBreached">
+                  ⏱ {{ t.slaTimer }}
+                </span>
+              </td>
+              <td class="col-assignee text-muted">{{ t.assignee }}</td>
+              <td class="col-actions" (click)="$event.stopPropagation()">
+                <button type="button" class="btn-inspect" (click)="selectTicket(t)">
+                  View
+                </button>
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+
+      <!-- Table Pagination Footer -->
+      <div class="table-footer">
+        <span class="showing-text">Showing 1 — {{ filteredTickets().length }} of {{ metrics().totalTickets }} tickets</span>
+        <div class="pagination-controls">
+          <button type="button" class="btn-page" disabled>‹</button>
+          <button type="button" class="btn-page active">1</button>
+          <button type="button" class="btn-page">2</button>
+          <button type="button" class="btn-page">3</button>
+          <button type="button" class="btn-page">›</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Right Column: Ticket Inspection & Chat Drawer -->
+    @if (selectedTicket(); as selected) {
+      <aside class="detail-drawer">
+        <div class="drawer-header">
+          <div class="drawer-title-group">
+            <h3 class="drawer-title">{{ selected.id }}</h3>
+            <span class="drawer-sub font-semibold">{{ selected.subject }}</span>
+          </div>
+          <button type="button" class="btn-close" (click)="selectedTicket.set(null)">✕</button>
+        </div>
+
+        <div class="drawer-body">
+          <!-- Requester Banner -->
+          <div class="requester-banner-card">
+            <div class="requester-avatar">👤</div>
+            <div class="requester-info">
+              <h4 class="requester-title">{{ selected.requesterName }} ({{ selected.requesterType }})</h4>
+              <span class="requester-sub">📍 {{ selected.city }} • {{ selected.requesterPhone }}</span>
+            </div>
+            @if (selected.orderRef) {
+              <div class="order-chip">
+                Ref: {{ selected.orderRef }}
+              </div>
+            }
+          </div>
+
+          <!-- Drawer Navigation Tabs -->
+          <div class="drawer-subtabs">
+            <button
+              type="button"
+              class="subtab-btn"
+              [class.active]="drawerTab() === 'INFO'"
+              (click)="drawerTab.set('INFO')">
+              Ticket Info
+            </button>
+            <button
+              type="button"
+              class="subtab-btn"
+              [class.active]="drawerTab() === 'ACTIVITY'"
+              (click)="drawerTab.set('ACTIVITY')">
+              Activity & Chat
+            </button>
+            <button
+              type="button"
+              class="subtab-btn"
+              [class.active]="drawerTab() === 'AUDIT'"
+              (click)="drawerTab.set('AUDIT')">
+              Audit Trail
+            </button>
+          </div>
+
+          <!-- Subtab 1: Ticket Info -->
+          @if (drawerTab() === 'INFO') {
+            <div class="meta-grid">
+              <div class="meta-item">
+                <span class="meta-label">Category:</span>
+                <span class="meta-val">{{ selected.category }}</span>
+              </div>
+              <div class="meta-item">
+                <span class="meta-label">Priority:</span>
+                <span class="meta-val font-semibold">{{ selected.priority }}</span>
+              </div>
+              <div class="meta-item">
+                <span class="meta-label">Status:</span>
+                <span class="meta-val font-semibold">{{ selected.status }}</span>
+              </div>
+              <div class="meta-item">
+                <span class="meta-label">Assigned Agent:</span>
+                <span class="meta-val">{{ selected.assignee }}</span>
+              </div>
+              <div class="meta-item">
+                <span class="meta-label">SLA Countdown:</span>
+                <span class="meta-val text-amber font-mono">{{ selected.slaTimer }}</span>
+              </div>
+              <div class="meta-item">
+                <span class="meta-label">Created At:</span>
+                <span class="meta-val text-muted">{{ selected.createdAt }}</span>
+              </div>
+            </div>
+
+            @if (selected.itemsPreview) {
+              <div class="order-preview-card">
+                <span class="preview-title">Order Item Details</span>
+                <p class="preview-text font-mono">{{ selected.itemsPreview }}</p>
+              </div>
+            }
+
+            <div class="issue-description-box">
+              <span class="desc-label">Reported Issue Details:</span>
+              <p class="desc-text">{{ selected.description }}</p>
+            </div>
+          }
+
+          <!-- Subtab 2: Activity & Chat -->
+          @if (drawerTab() === 'ACTIVITY') {
+            <div class="chat-thread">
+              @for (msg of selected.messages; track msg.time) {
+                <div class="chat-bubble" [class.agent]="msg.role === 'AGENT'">
+                  <div class="bubble-header">
+                    <span class="sender-name font-semibold">{{ msg.sender }}</span>
+                    <span class="msg-time text-muted">{{ msg.time }}</span>
+                  </div>
+                  <p class="bubble-text">{{ msg.text }}</p>
+                </div>
+              }
+            </div>
+
+            <!-- Reply Box -->
+            <div class="reply-box">
+              <textarea
+                class="reply-textarea"
+                placeholder="Type response to consumer or merchant..."
+                [(ngModel)]="replyDraft"
+                rows="3"></textarea>
+              <div class="reply-actions">
+                <button type="button" class="btn btn-primary btn-sm" (click)="sendReply()">
+                  Send Message
+                </button>
+              </div>
+            </div>
+          }
+
+          <!-- Subtab 3: Audit Trail -->
+          @if (drawerTab() === 'AUDIT') {
+            <div class="audit-list">
+              <div class="audit-item">
+                <span class="audit-dot"></span>
+                <div class="audit-info">
+                  <span class="audit-action font-semibold">Ticket Created</span>
+                  <span class="audit-time text-muted">{{ selected.createdAt }}</span>
+                </div>
+              </div>
+              <div class="audit-item">
+                <span class="audit-dot"></span>
+                <div class="audit-info">
+                  <span class="audit-action font-semibold">Assigned to {{ selected.assignee }}</span>
+                  <span class="audit-time text-muted">15 Nov, 09:25 AM</span>
+                </div>
+              </div>
+              <div class="audit-item">
+                <span class="audit-dot"></span>
+                <div class="audit-info">
+                  <span class="audit-action font-semibold">Initial customer triage completed</span>
+                  <span class="audit-time text-muted">15 Nov, 09:35 AM</span>
+                </div>
+              </div>
+            </div>
+          }
+        </div>
+
+        <div class="drawer-footer">
+          <button type="button" class="btn btn-outline btn-sm" (click)="resolveTicket(selected)">
+            ✓ Mark Resolved
+          </button>
+          <button type="button" class="btn btn-outline btn-sm">
+            ⚡ Escalate
+          </button>
+          <button type="button" class="btn btn-primary btn-sm">
+            Initiate Refund
+          </button>
+        </div>
+      </aside>
+    }
   </div>
 </div>

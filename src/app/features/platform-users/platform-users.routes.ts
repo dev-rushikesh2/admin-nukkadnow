@@ -8,6 +8,11 @@ export const platformUsersRoutes: Routes = [
     component: PlatformUsersListPageComponent
   },
   {
+    path: 'create',
+    component: PlatformUsersListPageComponent,
+    data: { openCreateModal: true }
+  },
+  {
     path: ':id',
     component: PlatformUsersDetailsPageComponent
   }

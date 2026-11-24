@@ -1,0 +1,465 @@
+<div class="commissions-page-container">
+  <!-- Page Header -->
+  <header class="commissions-header">
+    <div class="header-left">
+      <nav class="breadcrumb-trail" aria-label="Breadcrumb">
+        <span class="crumb">Home</span>
+        <span class="separator">/</span>
+        <span class="crumb">Merchants</span>
+        <span class="separator">/</span>
+        <span class="crumb active">Commissions & Plans</span>
+      </nav>
+      <div class="title-row">
+        <div class="title-icon">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#ea580c" stroke-width="2">
+            <polyline points="23 6 13.5 15.5 8.5 10.5 1 18"></polyline>
+            <polyline points="17 6 23 6 23 12"></polyline>
+          </svg>
+        </div>
+        <div>
+          <h1 class="page-title">Commissions & Plans Management</h1>
+          <p class="page-subtitle">
+            Configure commission rates, subscription plans, and assign plans to merchants.
+          </p>
+        </div>
+      </div>
+    </div>
+
+    <div class="header-actions">
+      <button type="button" class="btn btn-secondary" (click)="isSimulatorModalOpen.set(true)">
+        <span class="icon">📊</span> Commission Simulator
+      </button>
+      <button type="button" class="btn btn-secondary">
+        <span class="icon">📈</span> Reports
+      </button>
+      <button type="button" class="btn btn-secondary">
+        <span class="icon">📥</span> Export
+      </button>
+      <button type="button" class="btn btn-primary" (click)="openAddRuleModal()">
+        <span class="icon">+</span> Create Rule / Plan ▾
+      </button>
+    </div>
+  </header>
+
+  <!-- 7 Top KPI Summary Cards Grid -->
+  <section class="kpi-grid">
+    <!-- Platform Commission -->
+    <div class="kpi-card card-purple">
+      <div class="kpi-top">
+        <span class="kpi-label">Platform Commission</span>
+        <span class="kpi-badge badge-green">{{ metrics().platformCommissionDelta }}</span>
+      </div>
+      <div class="kpi-val text-purple">{{ metrics().platformCommissionPeriodFormatted }}</div>
+      <div class="kpi-sub">Total revenue this period</div>
+    </div>
+
+    <!-- Gross Sales -->
+    <div class="kpi-card card-blue">
+      <div class="kpi-top">
+        <span class="kpi-label">Gross Sales (This Period)</span>
+        <span class="kpi-badge badge-green">{{ metrics().grossSalesDelta }}</span>
+      </div>
+      <div class="kpi-val">{{ metrics().grossSalesPeriodFormatted }}</div>
+      <div class="kpi-sub">GMV across all merchant tiers</div>
+    </div>
+
+    <!-- Default Commission -->
+    <div class="kpi-card card-amber">
+      <div class="kpi-top">
+        <span class="kpi-label">Default Commission</span>
+        <span class="kpi-badge badge-neutral">Base Rate</span>
+      </div>
+      <div class="kpi-val text-amber">{{ metrics().defaultCommissionRate }}</div>
+      <div class="kpi-sub">{{ metrics().defaultCommissionRateSub }}</div>
+    </div>
+
+    <!-- Active Plans -->
+    <div class="kpi-card card-cyan">
+      <div class="kpi-top">
+        <span class="kpi-label">Active Plans</span>
+        <span class="kpi-badge badge-cyan">SaaS Tier</span>
+      </div>
+      <div class="kpi-val text-cyan">{{ metrics().activeSubscriptionPlans }}</div>
+      <div class="kpi-sub">{{ metrics().activeSubscriptionPlansSub }}</div>
+    </div>
+
+    <!-- Merchants on Plans -->
+    <div class="kpi-card card-emerald">
+      <div class="kpi-top">
+        <span class="kpi-label">Merchants on Plans</span>
+        <span class="kpi-badge badge-green">{{ metrics().merchantsOnPlansDelta }}</span>
+      </div>
+      <div class="kpi-val text-emerald">{{ metrics().merchantsOnPlans | number }}</div>
+      <div class="kpi-sub">Active merchant enrollments</div>
+    </div>
+
+    <!-- Plan Renewals -->
+    <div class="kpi-card card-rose">
+      <div class="kpi-top">
+        <span class="kpi-label">Plan Renewals</span>
+        <span class="kpi-badge badge-rose">30 Days</span>
+      </div>
+      <div class="kpi-val text-rose">{{ metrics().planRenewals30Days | number }}</div>
+      <div class="kpi-sub">{{ metrics().planRenewals30DaysSub }}</div>
+    </div>
+
+    <!-- Collection Rate -->
+    <div class="kpi-card card-teal">
+      <div class="kpi-top">
+        <span class="kpi-label">Collection Rate</span>
+        <span class="kpi-badge badge-green">Healthy</span>
+      </div>
+      <div class="kpi-val text-teal">{{ metrics().collectionRate }}</div>
+      <div class="kpi-sub">{{ metrics().collectionRateSub }}</div>
+    </div>
+  </section>
+
+  <!-- Navigation Subtabs Bar -->
+  <div class="tabs-bar">
+    <button
+      type="button"
+      class="tab-btn"
+      [class.active]="activeSubTab() === 'RULES'"
+      (click)="setSubTab('RULES')">
+      Commission Rules
+    </button>
+    <button
+      type="button"
+      class="tab-btn"
+      [class.active]="activeSubTab() === 'PLANS'"
+      (click)="setSubTab('PLANS')">
+      Subscription Plans
+    </button>
+    <button
+      type="button"
+      class="tab-btn"
+      [class.active]="activeSubTab() === 'ASSIGNMENTS'"
+      (click)="setSubTab('ASSIGNMENTS')">
+      Plan Assignments
+    </button>
+    <button
+      type="button"
+      class="tab-btn"
+      [class.active]="activeSubTab() === 'OVERRIDES'"
+      (click)="setSubTab('OVERRIDES')">
+      Overrides & Exceptions
+    </button>
+  </div>
+
+  <!-- VIEW 1: Commission Rules Workspace -->
+  @if (activeSubTab() === 'RULES') {
+    <!-- Search & Filters Toolbar -->
+    <div class="filter-toolbar">
+      <div class="search-box">
+        <svg class="search-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <circle cx="11" cy="11" r="8"></circle>
+          <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+        </svg>
+        <input
+          type="text"
+          placeholder="Search rule, category, plan..."
+          [(ngModel)]="searchQuery" />
+      </div>
+
+      <div class="filter-group">
+        <div class="select-wrap">
+          <label>City:</label>
+          <select [(ngModel)]="selectedCity">
+            <option value="ALL">All Cities</option>
+            <option value="Pune">Pune</option>
+            <option value="Nagpur">Nagpur</option>
+            <option value="Akola">Akola</option>
+            <option value="Amravati">Amravati</option>
+          </select>
+        </div>
+
+        <div class="select-wrap">
+          <label>Category:</label>
+          <select [(ngModel)]="selectedCategory">
+            <option value="ALL">All Categories</option>
+            <option value="Grocery">Grocery, Daily Needs</option>
+            <option value="Fruits">Fruits & Vegetables</option>
+            <option value="Pharmacy">Pharmacy & Wellness</option>
+          </select>
+        </div>
+
+        <div class="select-wrap">
+          <label>Status:</label>
+          <select [(ngModel)]="selectedStatus">
+            <option value="ALL">All Status</option>
+            <option value="ACTIVE">Active</option>
+            <option value="INACTIVE">Inactive</option>
+          </select>
+        </div>
+
+        <button type="button" class="btn btn-primary btn-sm" (click)="openAddRuleModal()">
+          + Add Commission Rule
+        </button>
+      </div>
+    </div>
+
+    <!-- Master-Detail 2-Column Split Workspace -->
+    <div class="workspace-layout">
+      <!-- Master Rules Table -->
+      <div class="table-container">
+        <table class="rules-table">
+          <thead>
+            <tr>
+              <th class="col-check">
+                <input
+                  type="checkbox"
+                  (change)="toggleAll($event)"
+                  [checked]="selectedRows().size > 0 && selectedRows().size === filteredRules().length" />
+              </th>
+              <th class="col-num">#</th>
+              <th>Rule Name</th>
+              <th>Applies To</th>
+              <th>Category Scope</th>
+              <th>Commission Rate</th>
+              <th>Priority</th>
+              <th>Status</th>
+              <th>Valid Period</th>
+              <th class="col-actions">Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (rule of filteredRules(); track rule.id; let i = $index) {
+              <tr
+                [class.selected]="selectedRule()?.id === rule.id"
+                (click)="selectRule(rule)">
+                <td class="col-check" (click)="$event.stopPropagation()">
+                  <input
+                    type="checkbox"
+                    [checked]="selectedRows().has(rule.id)"
+                    (change)="toggleRow(rule.id, $event)" />
+                </td>
+                <td class="col-num text-muted">{{ i + 1 }}</td>
+                <td class="col-name font-semibold text-dark">{{ rule.name }}</td>
+                <td class="col-applies">
+                  <span class="badge-applies">{{ rule.appliesTo }}</span>
+                </td>
+                <td class="col-scope text-muted">{{ rule.categoryScope }}</td>
+                <td class="col-rate font-bold text-purple">{{ rule.commissionRateFormatted }}</td>
+                <td class="col-priority font-mono text-center">{{ rule.priority }}</td>
+                <td class="col-status">
+                  <span class="status-pill active">
+                    <span class="dot">●</span> Active
+                  </span>
+                </td>
+                <td class="col-period text-muted">{{ rule.validPeriod }}</td>
+                <td class="col-actions" (click)="$event.stopPropagation()">
+                  <button type="button" class="btn-icon-action" (click)="selectRule(rule)">
+                    Edit
+                  </button>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+
+      <!-- Right Column: Rule Details Drawer -->
+      @if (selectedRule(); as rule) {
+        <aside class="detail-drawer">
+          <div class="drawer-header">
+            <div class="drawer-title-group">
+              <h3 class="drawer-title">Rule Details</h3>
+              <span class="drawer-sub font-mono">{{ rule.id }}</span>
+            </div>
+            <button type="button" class="btn-close" (click)="selectedRule.set(null)">✕</button>
+          </div>
+
+          <div class="drawer-body">
+            <!-- Rule Highlight Box -->
+            <div class="rule-highlight-card">
+              <div class="rule-type-badge">{{ rule.appliesTo }} Rule</div>
+              <h4 class="rule-title">{{ rule.name }}</h4>
+              <div class="rate-large-display">
+                <span class="rate-num">{{ rule.commissionRateFormatted }}</span>
+                <span class="rate-label">Effective Platform Commission</span>
+              </div>
+            </div>
+
+            <!-- Parameters Grid -->
+            <div class="meta-grid">
+              <div class="meta-item">
+                <span class="meta-label">Applies To:</span>
+                <span class="meta-val">{{ rule.appliesTo }}</span>
+              </div>
+              <div class="meta-item">
+                <span class="meta-label">Category Scope:</span>
+                <span class="meta-val">{{ rule.categoryScope }}</span>
+              </div>
+              <div class="meta-item">
+                <span class="meta-label">Priority Weight:</span>
+                <span class="meta-val font-mono">{{ rule.priority }} (Higher executes first)</span>
+              </div>
+              <div class="meta-item">
+                <span class="meta-label">Valid Period:</span>
+                <span class="meta-val">{{ rule.validPeriod }}</span>
+              </div>
+              <div class="meta-item">
+                <span class="meta-label">Created On:</span>
+                <span class="meta-val text-muted">{{ rule.createdOn }}</span>
+              </div>
+              <div class="meta-item">
+                <span class="meta-label">Last Updated:</span>
+                <span class="meta-val text-muted">{{ rule.updatedOn }}</span>
+              </div>
+            </div>
+
+            <!-- Category GMV Take-Rate Distribution Widget -->
+            <div class="category-breakdown-card">
+              <h5 class="breakdown-title">Commission by Category (GMV %)</h5>
+              <div class="cat-list">
+                @for (c of categoriesDistribution(); track c.category) {
+                  <div class="cat-row">
+                    <div class="cat-info">
+                      <span class="cat-name">{{ c.category }}</span>
+                      <span class="cat-rate text-purple">{{ c.commissionRate }}</span>
+                    </div>
+                    <div class="progress-bar-wrap">
+                      <div class="progress-bar-fill" [style.width.%]="c.gmvPct * 3"></div>
+                      <span class="progress-pct">{{ c.gmvPct }}%</span>
+                    </div>
+                  </div>
+                }
+              </div>
+            </div>
+          </div>
+
+          <div class="drawer-footer">
+            <button type="button" class="btn btn-outline btn-sm">
+              Edit Rule
+            </button>
+            <button type="button" class="btn btn-outline btn-sm">
+              Deactivate
+            </button>
+            <button type="button" class="btn btn-danger btn-sm">
+              Delete Rule
+            </button>
+          </div>
+        </aside>
+      }
+    </div>
+  }
+
+  <!-- VIEW 2: Subscription Plans Workspace -->
+  @if (activeSubTab() === 'PLANS') {
+    <div class="plans-workspace">
+      <div class="plans-overview-bar">
+        <div class="bar-stat">
+          <span class="stat-num">2,948</span>
+          <span class="stat-lbl">On Active Plans</span>
+        </div>
+        <div class="bar-stat">
+          <span class="stat-num text-emerald">186</span>
+          <span class="stat-lbl">Plan Upgrades</span>
+        </div>
+        <div class="bar-stat">
+          <span class="stat-num text-amber">312</span>
+          <span class="stat-lbl">Renewals (30 Days)</span>
+        </div>
+        <div class="bar-stat">
+          <span class="stat-num text-rose">48</span>
+          <span class="stat-lbl">Plan Downgrades</span>
+        </div>
+      </div>
+
+      <!-- 4 Authoritative Subscription Tiers Grid -->
+      <div class="pricing-tiers-grid">
+        <!-- Free / Starter Tier -->
+        <div class="tier-card">
+          <div class="tier-header">
+            <span class="tier-badge">Starter</span>
+            <span class="tier-tagline">For new & small merchants</span>
+          </div>
+          <div class="tier-pricing">
+            <span class="currency">₹</span>
+            <span class="price">0</span>
+            <span class="period">/ month</span>
+          </div>
+          <ul class="tier-features">
+            <li>✓ Standard marketplace listing</li>
+            <li>✓ 15% commission (default platform rate)</li>
+            <li>✓ Basic web order console</li>
+            <li>✓ Standard email support</li>
+          </ul>
+          <div class="tier-footer">
+            <span class="merchants-enrolled font-semibold">1,420 Merchants Active</span>
+            <button type="button" class="btn btn-outline btn-sm">Edit Plan</button>
+          </div>
+        </div>
+
+        <!-- Basic / Growth Tier -->
+        <div class="tier-card featured">
+          <div class="tier-header">
+            <span class="tier-badge popular">Growth Tier</span>
+            <span class="tier-tagline">Grow your local volume</span>
+          </div>
+          <div class="tier-pricing">
+            <span class="currency">₹</span>
+            <span class="price">499</span>
+            <span class="period">/ month</span>
+          </div>
+          <ul class="tier-features">
+            <li>✓ Priority search listing in locality</li>
+            <li>✓ 12% discounted commission rate</li>
+            <li>✓ Local promotion campaign eligibility</li>
+            <li>✓ Basic sales analytics reports</li>
+          </ul>
+          <div class="tier-footer">
+            <span class="merchants-enrolled font-semibold">962 Merchants Active</span>
+            <button type="button" class="btn btn-primary btn-sm">Edit Plan</button>
+          </div>
+        </div>
+
+        <!-- Pro / Business Tier -->
+        <div class="tier-card">
+          <div class="tier-header">
+            <span class="tier-badge">Business Pro</span>
+            <span class="tier-tagline">For high-volume merchants</span>
+          </div>
+          <div class="tier-pricing">
+            <span class="currency">₹</span>
+            <span class="price">999</span>
+            <span class="period">/ month</span>
+          </div>
+          <ul class="tier-features">
+            <li>✓ Featured category top placement</li>
+            <li>✓ 10% discounted commission rate</li>
+            <li>✓ Dedicated marketing push banners</li>
+            <li>✓ Advanced retention & cohort analytics</li>
+          </ul>
+          <div class="tier-footer">
+            <span class="merchants-enrolled font-semibold">478 Merchants Active</span>
+            <button type="button" class="btn btn-outline btn-sm">Edit Plan</button>
+          </div>
+        </div>
+
+        <!-- Enterprise Tier -->
+        <div class="tier-card">
+          <div class="tier-header">
+            <span class="tier-badge enterprise">Enterprise</span>
+            <span class="tier-tagline">For multi-outlet & large merchants</span>
+          </div>
+          <div class="tier-pricing">
+            <span class="currency">₹</span>
+            <span class="price">2,499</span>
+            <span class="period">/ month</span>
+          </div>
+          <ul class="tier-features">
+            <li>✓ Top featured city-wide placement</li>
+            <li>✓ Custom negotiated 8% - 10% commission</li>
+            <li>✓ Dedicated local territory account manager</li>
+            <li>✓ Full API & ERP integration support</li>
+          </ul>
+          <div class="tier-footer">
+            <span class="merchants-enrolled font-semibold">88 Merchants Active</span>
+            <button type="button" class="btn btn-outline btn-sm">Edit Plan</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  }
+</div>

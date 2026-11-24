@@ -1,399 +1,443 @@
-<div class="subscriptions-page-container">
-  <admin-page-header
-    [title]="'Merchant SaaS Subscriptions & Retention — ' + (sessionService.geoAssignment()?.cityName || (selectedCity() === 'ALL' ? 'Maharashtra Grid' : selectedCity()))"
-    subtitle="Manage merchant software tier entitlements, recurring billing cycles, dunning notices & promotional coupons"
-    breadcrumb="Console / Financials & Subscriptions">
-    <div actions>
-      <button type="button" class="admin-btn btn-secondary btn-sm" (click)="refresh()">↻ Refresh</button>
-      @if (activeSubTab() === 'ACTIVE_SUBS') {
-        <button type="button" class="admin-btn btn-secondary btn-sm" (click)="exportCsv()">Export CSV</button>
-      } @else if (activeSubTab() === 'DISCOUNTS_COUPONS') {
-        <button type="button" class="admin-btn btn-primary btn-sm" (click)="openCreateCouponModal()">+ Create Promo Coupon</button>
-      }
+<div class="subscriptions-dashboard-container">
+  <!-- Page Header -->
+  <header class="page-header">
+    <div class="header-left">
+      <div class="breadcrumb">
+        <a routerLink="/overview">Home</a>
+        <span class="sep">/</span>
+        <span class="current">Subscriptions & Plans</span>
+      </div>
+      <h1 class="page-title">Subscriptions & Growth Plans</h1>
+      <p class="page-subtitle">Merchant SaaS tiers, recurring software billing, feature allowances, automated dunning, and promo codes</p>
     </div>
-  </admin-page-header>
-
-  <!-- Notification Banner -->
-  @if (successNotice()) {
-    <div class="alert-banner success">
-      <span>✓ {{ successNotice() }}</span>
+    <div class="header-actions">
+      <button class="btn btn-secondary">
+        <svg class="btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3"/>
+        </svg>
+        Export Subscribers
+      </button>
+      <button class="btn btn-secondary">
+        <svg class="btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <line x1="12" y1="5" x2="12" y2="19"/>
+          <line x1="5" y1="12" x2="19" y2="12"/>
+        </svg>
+        Create Promo Code
+      </button>
+      <button class="btn btn-primary">
+        <svg class="btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/>
+        </svg>
+        Configure Plans
+      </button>
     </div>
-  }
+  </header>
 
-  <!-- Master Sub-Tabs Bar (Sprint 10 SaaS Suite) -->
-  <div class="saas-subtabs-bar">
-    <button
-      type="button"
-      class="subtab-btn"
-      [class.active]="activeSubTab() === 'ACTIVE_SUBS'"
-      (click)="switchSubTab('ACTIVE_SUBS')">
-      🔄 Active Store Subscriptions (#94, #98)
-    </button>
-    <button
-      type="button"
-      class="subtab-btn"
-      [class.active]="activeSubTab() === 'PAYMENTS_RECEIPTS'"
-      (click)="switchSubTab('PAYMENTS_RECEIPTS')">
-      💳 Payment Receipts Archive (#95)
-      <span class="tab-badge">{{ receipts().length }}</span>
-    </button>
-    <button
-      type="button"
-      class="subtab-btn"
-      [class.active]="activeSubTab() === 'RENEWALS_EXPIRY'"
-      (click)="switchSubTab('RENEWALS_EXPIRY')">
-      ⏳ Upcoming Renewals & Dunning (#96)
-      @if (renewals().length > 0) {
-        <span class="tab-badge amber">{{ renewals().length }}</span>
-      }
-    </button>
-    <button
-      type="button"
-      class="subtab-btn"
-      [class.active]="activeSubTab() === 'DISCOUNTS_COUPONS'"
-      (click)="switchSubTab('DISCOUNTS_COUPONS')">
-      🏷️ Discounts & Promo Codes (#97, #104)
-      <span class="tab-badge">{{ coupons().length }}</span>
-    </button>
-    <button
-      type="button"
-      class="subtab-btn"
-      [class.active]="activeSubTab() === 'CHURN_ANALYTICS'"
-      (click)="switchSubTab('CHURN_ANALYTICS')">
-      📈 SaaS Churn & Retention Analytics (#98)
-    </button>
+  <!-- Sub-Navigation Tabs -->
+  <nav class="sub-nav-tabs">
+    <a routerLink="/subscriptions" class="sub-nav-item active">
+      Overview & Subscribers
+    </a>
+    <a routerLink="/subscriptions" [queryParams]="{tab: 'plans'}" class="sub-nav-item">
+      Plan Tiers & Pricing
+    </a>
+    <a routerLink="/subscriptions" [queryParams]="{tab: 'renewals'}" class="sub-nav-item">
+      Renewals & Dunning
+    </a>
+    <a routerLink="/subscriptions" [queryParams]="{tab: 'coupons'}" class="sub-nav-item">
+      Promo Codes & Coupons
+    </a>
+    <a routerLink="/subscriptions" [queryParams]="{tab: 'analytics'}" class="sub-nav-item">
+      MRR & Retention Analytics
+    </a>
+  </nav>
+
+  <!-- 7 KPI Cards Grid -->
+  <section class="kpi-grid">
+    <div class="kpi-card">
+      <div class="kpi-header">
+        <span class="kpi-icon kpi-blue">👥</span>
+        <span class="kpi-badge badge-green">{{ metrics().activeSubscribersDelta }}</span>
+      </div>
+      <div class="kpi-value">{{ metrics().activeSubscribers }}</div>
+      <div class="kpi-label">Active Subscribers</div>
+    </div>
+
+    <div class="kpi-card">
+      <div class="kpi-header">
+        <span class="kpi-icon kpi-green">💰</span>
+        <span class="kpi-badge badge-green">{{ metrics().mrrDelta }}</span>
+      </div>
+      <div class="kpi-value text-green">{{ metrics().mrr }}</div>
+      <div class="kpi-label">Monthly Recurring (MRR)</div>
+    </div>
+
+    <div class="kpi-card">
+      <div class="kpi-header">
+        <span class="kpi-icon kpi-teal">📈</span>
+        <span class="kpi-badge badge-blue">Projected</span>
+      </div>
+      <div class="kpi-value">{{ metrics().arr }}</div>
+      <div class="kpi-label">Annual Run Rate (ARR)</div>
+    </div>
+
+    <div class="kpi-card">
+      <div class="kpi-header">
+        <span class="kpi-icon kpi-purple">🏢</span>
+        <span class="kpi-badge badge-purple">Chains</span>
+      </div>
+      <div class="kpi-value">{{ metrics().enterpriseTierCount }}</div>
+      <div class="kpi-label">Enterprise Tier</div>
+    </div>
+
+    <div class="kpi-card">
+      <div class="kpi-header">
+        <span class="kpi-icon kpi-orange">⭐</span>
+        <span class="kpi-badge badge-orange">Popular</span>
+      </div>
+      <div class="kpi-value text-orange">{{ metrics().proTierCount }}</div>
+      <div class="kpi-label">Pro Growth Tier</div>
+    </div>
+
+    <div class="kpi-card">
+      <div class="kpi-header">
+        <span class="kpi-icon kpi-gray">🌱</span>
+        <span class="kpi-badge badge-neutral">Onboarding</span>
+      </div>
+      <div class="kpi-value">{{ metrics().starterTierCount }}</div>
+      <div class="kpi-label">Starter Tier</div>
+    </div>
+
+    <div class="kpi-card">
+      <div class="kpi-header">
+        <span class="kpi-icon kpi-amber">🔄</span>
+        <span class="kpi-badge badge-green">&lt;2% churn</span>
+      </div>
+      <div class="kpi-value">{{ metrics().nrrPct }}</div>
+      <div class="kpi-label">Net Retention (NRR)</div>
+    </div>
+  </section>
+
+  <!-- Plan Tiers Feature Highlights -->
+  <section class="plan-cards-row">
+    <div class="plan-tier-card">
+      <div class="tier-badge">Starter Tier</div>
+      <div class="tier-price">₹499 <span class="period">/ month</span></div>
+      <p class="tier-desc">Essential tools for single standalone kirana stores and food stalls</p>
+      <ul class="tier-features">
+        <li>✓ Up to 500 catalog SKUs</li>
+        <li>✓ 1 single outlet location</li>
+        <li>✓ Standard regional order dispatch</li>
+        <li>✓ Standard email support</li>
+      </ul>
+    </div>
+
+    <div class="plan-tier-card popular">
+      <div class="popular-ribbon">Most Popular</div>
+      <div class="tier-badge badge-orange">Pro Growth Tier</div>
+      <div class="tier-price">₹1,499 <span class="period">/ month</span></div>
+      <p class="tier-desc">Designed for high-velocity local supermarkets and multi-aisle groceries</p>
+      <ul class="tier-features">
+        <li>✓ Up to 5,000 catalog SKUs</li>
+        <li>✓ Up to 3 physical store outlets</li>
+        <li>✓ Dedicated delivery rider prioritization</li>
+        <li>✓ Live real-time inventory telemetry</li>
+      </ul>
+    </div>
+
+    <div class="plan-tier-card">
+      <div class="tier-badge badge-purple">Enterprise Tier</div>
+      <div class="tier-price">₹3,999 <span class="period">/ month</span></div>
+      <p class="tier-desc">Multi-outlet supermarket chains and regional franchised distribution</p>
+      <ul class="tier-features">
+        <li>✓ Unlimited catalog SKUs</li>
+        <li>✓ 10+ branch network management</li>
+        <li>✓ ERP / POS inventory sync webhook APIs</li>
+        <li>✓ 24/7 dedicated account manager</li>
+      </ul>
+    </div>
+  </section>
+
+  <!-- Status Tabs -->
+  <div class="status-tabs-container">
+    <div class="status-tabs">
+      <button class="status-tab" [class.active]="activeTab() === 'ALL'" (click)="setTab('ALL')">
+        All Subscriptions <span class="tab-badge">{{ metrics().activeSubscribers }}</span>
+      </button>
+      <button class="status-tab" [class.active]="activeTab() === 'ACTIVE'" (click)="setTab('ACTIVE')">
+        Active <span class="tab-badge">272</span>
+      </button>
+      <button class="status-tab" [class.active]="activeTab() === 'EXPIRING_SOON'" (click)="setTab('EXPIRING_SOON')">
+        Expiring Soon <span class="tab-badge">10</span>
+      </button>
+      <button class="status-tab" [class.active]="activeTab() === 'GRACE_PERIOD'" (click)="setTab('GRACE_PERIOD')">
+        Grace Period <span class="tab-badge">4</span>
+      </button>
+      <button class="status-tab" [class.active]="activeTab() === 'CANCELLED'" (click)="setTab('CANCELLED')">
+        Cancelled <span class="tab-badge">12</span>
+      </button>
+    </div>
   </div>
 
-  <!-- City Scope Selection -->
-  @if (sessionService.isRoot() || sessionService.isSuperAdmin()) {
-    <div class="territory-filter-bar">
-      <span class="bar-lbl">Territory Filter:</span>
-      <div class="city-pills">
-        <button type="button" class="cpill" [class.active]="selectedCity() === 'ALL'" (click)="onCityChange('ALL')">All Maharashtra (Global)</button>
-        <button type="button" class="cpill" [class.active]="selectedCity() === 'Nagpur'" (click)="onCityChange('Nagpur')">📍 Nagpur</button>
-        <button type="button" class="cpill" [class.active]="selectedCity() === 'Akola'" (click)="onCityChange('Akola')">📍 Akola</button>
-        <button type="button" class="cpill" [class.active]="selectedCity() === 'Amravati'" (click)="onCityChange('Amravati')">📍 Amravati</button>
-        <button type="button" class="cpill" [class.active]="selectedCity() === 'Pune'" (click)="onCityChange('Pune')">📍 Pune</button>
-      </div>
-    </div>
-  } @else if (sessionService.geoAssignment()) {
-    <div class="geo-locked-banner">
-      <span>📍 Merchant SaaS subscriptions scoped strictly to <strong>{{ sessionService.geoAssignment()?.cityName }} Municipal Territory</strong></span>
-    </div>
-  }
-
-  <!-- TAB 1: ACTIVE STORE SUBSCRIPTIONS -->
-  @if (activeSubTab() === 'ACTIVE_SUBS') {
-    <!-- Summary Metric Chips -->
-    <div class="subscriptions-metrics-row">
-      <div class="smetric-chip green">
-        <span class="smetric-val">{{ mrrFormatted() }}</span>
-        <span class="smetric-lbl">Monthly Recurring Revenue (MRR)</span>
-      </div>
-      <div class="smetric-chip blue">
-        <span class="smetric-val">{{ activeStoresCount() }}</span>
-        <span class="smetric-lbl">Subscribed Merchants</span>
-      </div>
-      <div class="smetric-chip" [class.amber]="pastDueCount() > 0" [class.purple]="pastDueCount() === 0">
-        <span class="smetric-val">{{ pastDueCount() }}</span>
-        <span class="smetric-lbl">Past Due (In Grace Period)</span>
-      </div>
-      <div class="smetric-chip purple">
-        <span class="smetric-val">100%</span>
-        <span class="smetric-lbl">Collection Efficiency</span>
-      </div>
+  <!-- Filters Card -->
+  <div class="filters-card">
+    <div class="search-input-wrapper">
+      <svg class="search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <circle cx="11" cy="11" r="8"/>
+        <line x1="21" y1="21" x2="16.65" y2="16.65"/>
+      </svg>
+      <input
+        type="text"
+        placeholder="Search merchant name, plan, city, subscription ID..."
+        [(ngModel)]="searchQuery"
+        class="search-input"
+      />
     </div>
 
-    <!-- Operational Filter Toolbar -->
-    <div class="filter-toolbar">
-      <div class="status-tabs">
-        <button type="button" class="tab-btn" [class.active]="selectedStatus() === 'ALL'" (click)="onStatusChange('ALL')">
-          All Plans ({{ store.items().length }})
-        </button>
-        <button type="button" class="tab-btn" [class.active]="selectedStatus() === 'ACTIVE'" (click)="onStatusChange('ACTIVE')">
-          Active
-        </button>
-        <button type="button" class="tab-btn" [class.active]="selectedStatus() === 'TRIAL'" (click)="onStatusChange('TRIAL')">
-          Trial
-        </button>
-        <button type="button" class="tab-btn" [class.active]="selectedStatus() === 'PAST_DUE'" (click)="onStatusChange('PAST_DUE')">
-          Past Due
-        </button>
-        <button type="button" class="tab-btn" [class.active]="selectedStatus() === 'CANCELLED'" (click)="onStatusChange('CANCELLED')">
-          Cancelled
-        </button>
-      </div>
+    <div class="filter-dropdowns">
+      <select class="filter-select" [(ngModel)]="selectedPlan">
+        <option value="ALL">All Plans</option>
+        <option value="Starter">Starter Tier</option>
+        <option value="Growth">Growth Tier</option>
+        <option value="Enterprise">Enterprise Tier</option>
+      </select>
 
-      <div class="search-box">
-        <input
-          type="search"
-          placeholder="Filter by merchant name, plan tier, locality..."
-          [value]="searchQuery()"
-          (input)="onSearchChange($event)"
-          class="search-input" />
-      </div>
+      <select class="filter-select" [(ngModel)]="selectedCycle">
+        <option value="ALL">All Billing Cycles</option>
+        <option value="MONTHLY">Monthly</option>
+        <option value="ANNUAL">Annual</option>
+      </select>
+
+      <select class="filter-select" [(ngModel)]="selectedStatus">
+        <option value="ALL">All Status</option>
+        <option value="ACTIVE">Active</option>
+        <option value="EXPIRING_SOON">Expiring Soon</option>
+        <option value="GRACE_PERIOD">Grace Period</option>
+      </select>
     </div>
+  </div>
 
-    <!-- Data Table -->
-    <div class="table-container">
-      <admin-data-table
-        [columns]="tableColumns"
-        [data]="filteredSubscriptions()"
-        [totalCount]="filteredSubscriptions().length"
-        [loading]="store.loading()"
-        (rowClick)="onRowClick($event)">
-      </admin-data-table>
-    </div>
-  }
-
-  <!-- TAB 2: PAYMENT RECEIPTS ARCHIVE (Screen #95) -->
-  @if (activeSubTab() === 'PAYMENTS_RECEIPTS') {
-    <div class="tab-content-panel">
-      <div class="panel-header">
-        <div>
-          <h3>Merchant SaaS Billing Receipts & Tax Invoices (Screen #95)</h3>
-          <p class="panel-desc">Statutory subscription receipts generated for automated UPI mandates and card recurring debits.</p>
+  <!-- Master Table & Drawer -->
+  <div class="content-split-layout" [class.drawer-open]="selectedSubscription() !== null">
+    <section class="table-container">
+      @if (loading()) {
+        <div class="state-container">
+          <div class="spinner"></div>
+          <p>Loading merchant subscriptions from server...</p>
         </div>
-      </div>
-
-      <div class="table-container">
-        <table class="admin-table">
+      } @else if (filteredSubscriptions().length === 0) {
+        <div class="state-container empty-state">
+          <span class="empty-icon">🔍</span>
+          <h3>No subscriptions match criteria</h3>
+          <p>Try modifying your search or tier filters.</p>
+        </div>
+      } @else {
+        <table class="data-table">
           <thead>
             <tr>
-              <th>Receipt Ref</th>
-              <th>Merchant & Store</th>
-              <th>City</th>
-              <th>Subscribed Plan</th>
-              <th>Amount Billed</th>
-              <th>Payment Gateway / Method</th>
-              <th>Date Paid</th>
+              <th class="th-cb">
+                <input
+                  type="checkbox"
+                  [checked]="isAllSelected()"
+                  (change)="toggleSelectAll()"
+                />
+              </th>
+              <th>Merchant & City</th>
+              <th>Subscription Tier</th>
+              <th>Billing Rate</th>
+              <th>Billing Cycle</th>
+              <th>Next Renewal</th>
+              <th>Auto-Debit</th>
               <th>Status</th>
-              <th>Receipt</th>
+              <th class="th-actions">Actions</th>
             </tr>
           </thead>
           <tbody>
-            @for (rec of receipts(); track rec.id) {
-              <tr>
-                <td><span class="font-mono text-xs font-bold text-primary">{{ rec.receiptNumber }}</span></td>
-                <td><div class="font-semibold text-primary">{{ rec.merchantName }}</div></td>
-                <td><span class="city-tag">📍 {{ rec.city }}</span></td>
-                <td><span class="plan-tag">{{ rec.planName }}</span></td>
-                <td><strong class="text-green-600 font-bold">₹{{ rec.amountRupees.toLocaleString('en-IN') }}</strong></td>
-                <td><span class="method-chip">{{ rec.paymentMethod }}</span></td>
-                <td><span class="text-xs text-muted">{{ rec.paidAt | date:'medium' }}</span></td>
-                <td><admin-badge variant="success">{{ rec.status }}</admin-badge></td>
-                <td>
-                  <a [href]="rec.invoiceUrl" class="admin-btn btn-secondary btn-xs" target="_blank" download>
-                    📄 Receipt
-                  </a>
+            @for (sub of filteredSubscriptions(); track sub.id) {
+              <tr
+                [class.selected-row]="selectedSubscription()?.id === sub.id"
+                [class.checked-row]="isRowSelected(sub.id)"
+                (click)="selectSubscription(sub)"
+              >
+                <td class="td-cb" (click)="$event.stopPropagation()">
+                  <input
+                    type="checkbox"
+                    [checked]="isRowSelected(sub.id)"
+                    (change)="toggleSelectRow(sub.id, $event)"
+                  />
+                </td>
+                <td class="td-merchant">
+                  <div class="m-cell">
+                    <span class="m-avatar">🏪</span>
+                    <div>
+                      <div class="m-name">{{ sub.merchantName }}</div>
+                      <div class="m-city">{{ sub.locality }}, {{ sub.city }}</div>
+                    </div>
+                  </div>
+                </td>
+                <td class="td-plan">
+                  <span class="plan-pill" [class.plan-ent]="sub.planId.includes('enterprise')">
+                    {{ sub.planName }}
+                  </span>
+                </td>
+                <td class="td-price">
+                  <strong class="price-val">{{ sub.mrrFormatted }}</strong>
+                </td>
+                <td class="td-cycle">
+                  <span class="cycle-tag">{{ sub.billingCycle }}</span>
+                </td>
+                <td class="td-renewal">
+                  <span class="renewal-date">{{ sub.nextBillingDate | date:'mediumDate' }}</span>
+                </td>
+                <td class="td-autodebit">
+                  <span class="autodebit-badge" [class.badge-active]="sub.autoDebit">
+                    {{ sub.autoDebit ? 'Active' : 'Manual' }}
+                  </span>
+                </td>
+                <td class="td-status">
+                  <span
+                    class="status-badge"
+                    [class.badge-active]="sub.status === 'ACTIVE'"
+                    [class.badge-low-stock]="sub.status === 'EXPIRING_SOON'"
+                    [class.badge-out-of-stock]="sub.status === 'GRACE_PERIOD'"
+                  >
+                    {{ sub.status }}
+                  </span>
+                </td>
+                <td class="td-actions" (click)="$event.stopPropagation()">
+                  <button class="action-btn" (click)="openGraceModal(sub)" title="Extend Grace Period">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                      <circle cx="12" cy="12" r="10"/>
+                      <polyline points="12 6 12 12 16 14"/>
+                    </svg>
+                  </button>
+                  <button class="action-btn" (click)="selectSubscription(sub)" title="View Details">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                      <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/>
+                      <circle cx="12" cy="12" r="3"/>
+                    </svg>
+                  </button>
                 </td>
               </tr>
             }
           </tbody>
         </table>
-      </div>
-    </div>
-  }
 
-  <!-- TAB 3: UPCOMING RENEWALS & DUNNING (Screen #96) -->
-  @if (activeSubTab() === 'RENEWALS_EXPIRY') {
-    <div class="tab-content-panel">
-      <div class="panel-header">
-        <div>
-          <h3>Subscription Renewal Velocity & Dunning Triage (Screen #96)</h3>
-          <p class="panel-desc">Monitoring merchant plans expiring in the next 14 days, auto-debit readiness, and dunning notices.</p>
+        <!-- Table Pagination Footer -->
+        <div class="table-pagination">
+          <div class="page-info">
+            Showing 1 to {{ filteredSubscriptions().length }} of {{ metrics().activeSubscribers }} subscribers
+          </div>
+          <div class="pagination-controls">
+            <button class="page-btn" disabled>Previous</button>
+            <button class="page-btn page-num active">1</button>
+            <button class="page-btn page-num">2</button>
+            <button class="page-btn page-num">3</button>
+            <button class="page-btn">Next</button>
+          </div>
         </div>
-      </div>
+      }
+    </section>
 
-      <div class="table-container">
-        <table class="admin-table">
-          <thead>
-            <tr>
-              <th>Renewal ID</th>
-              <th>Merchant</th>
-              <th>City</th>
-              <th>Plan Tier</th>
-              <th>Expiry Timestamp</th>
-              <th>Days Left</th>
-              <th>Auto-Debit Mandate</th>
-              <th>Dunning Alert</th>
-              <th>Risk Tier</th>
-            </tr>
-          </thead>
-          <tbody>
-            @for (ren of renewals(); track ren.id) {
-              <tr>
-                <td><span class="font-mono text-xs">{{ ren.id }}</span></td>
-                <td><strong>{{ ren.merchantName }}</strong></td>
-                <td><span class="city-tag">📍 {{ ren.city }}</span></td>
-                <td><span class="plan-tag">{{ ren.planName }}</span></td>
-                <td><span class="text-xs">{{ ren.expiryDate | date:'mediumDate' }}</span></td>
-                <td>
-                  <strong [class.text-red-600]="ren.daysRemaining <= 3" [class.text-amber-600]="ren.daysRemaining > 3">
-                    {{ ren.daysRemaining }} day(s)
-                  </strong>
-                </td>
-                <td>
-                  @if (ren.autoDebitEnabled) {
-                    <span class="text-xs text-green-600 font-semibold">✓ Active Mandate</span>
-                  } @else {
-                    <span class="text-xs text-red-500 font-semibold">⚠ Manual Transfer</span>
-                  }
-                </td>
-                <td>
-                  @if (ren.dunningNoticeSent) {
-                    <span class="status-pill text-xs amber">Dispatched</span>
-                  } @else {
-                    <span class="text-xs text-muted">Not Required</span>
-                  }
-                </td>
-                <td>
-                  <admin-badge [variant]="ren.riskLevel === 'NORMAL' ? 'success' : (ren.riskLevel === 'EXPIRING_SOON' ? 'warning' : 'danger')">
-                    {{ ren.riskLevel }}
-                  </admin-badge>
-                </td>
-              </tr>
-            }
-          </tbody>
-        </table>
-      </div>
-    </div>
-  }
-
-  <!-- TAB 4: DISCOUNTS & PROMO COUPONS (Screen #97 / #104) -->
-  @if (activeSubTab() === 'DISCOUNTS_COUPONS') {
-    <div class="tab-content-panel">
-      <div class="panel-header">
-        <div>
-          <h3>Merchant Onboarding Promo Codes & Subscription Vouchers (Screens #97 & #104)</h3>
-          <p class="panel-desc">Create and manage marketing incentive vouchers for initial merchant onboarding.</p>
+    <!-- Right Drawer -->
+    @if (selectedSubscription(); as cur) {
+      <aside class="detail-drawer">
+        <div class="drawer-header">
+          <div class="drawer-header-left">
+            <span class="drawer-badge" [class.badge-active]="cur.status === 'ACTIVE'">{{ cur.status }}</span>
+            <h2 class="drawer-title">{{ cur.merchantName }}</h2>
+            <div class="drawer-sub">Plan: {{ cur.planName }} &bull; {{ cur.city }}</div>
+          </div>
+          <button class="close-drawer-btn" (click)="closeDrawer()" title="Close details">✕</button>
         </div>
-        <button type="button" class="admin-btn btn-primary btn-sm" (click)="openCreateCouponModal()">
-          + Create Promo Coupon
-        </button>
-      </div>
 
-      <div class="coupons-grid">
-        @for (cpn of coupons(); track cpn.id) {
-          <div class="coupon-card">
-            <div class="coupon-header">
-              <span class="coupon-code">{{ cpn.code }}</span>
-              <admin-badge [variant]="cpn.status === 'ACTIVE' ? 'success' : 'neutral'">{{ cpn.status }}</admin-badge>
-            </div>
-            <div class="coupon-benefit">
-              @if (cpn.discountPercent) {
-                <span class="benefit-val">{{ cpn.discountPercent }}% OFF</span>
-              } @else if (cpn.discountPaise) {
-                <span class="benefit-val">₹{{ cpn.discountPaise / 100 }} OFF</span>
-              }
-              <span class="benefit-desc">{{ cpn.description }}</span>
-            </div>
-            <div class="coupon-meta">
-              <div>Valid until: <strong>{{ cpn.validUntil | date:'mediumDate' }}</strong></div>
-              <div>Redemptions: <strong>{{ cpn.redemptionCount }} / {{ cpn.maxRedemptions }}</strong></div>
+        <div class="drawer-body">
+          <!-- Subscription Summary -->
+          <div class="info-card">
+            <h4>Billing Specification</h4>
+            <div class="info-grid">
+              <div class="grid-item">
+                <span class="item-label">Monthly Rate</span>
+                <span class="item-val">{{ cur.mrrFormatted }}</span>
+              </div>
+              <div class="grid-item">
+                <span class="item-label">Billing Cycle</span>
+                <span class="item-val">{{ cur.billingCycle }}</span>
+              </div>
+              <div class="grid-item">
+                <span class="item-label">Next Renewal</span>
+                <span class="item-val">{{ cur.nextBillingDate | date:'mediumDate' }}</span>
+              </div>
+              <div class="grid-item">
+                <span class="item-label">Grace Period</span>
+                <span class="item-val text-green">{{ cur.gracePeriodDays }} Days</span>
+              </div>
             </div>
           </div>
-        }
-      </div>
-    </div>
-  }
 
-  <!-- TAB 5: SAAS CHURN & RETENTION ANALYTICS (Screen #98) -->
-  @if (activeSubTab() === 'CHURN_ANALYTICS') {
-    @if (churnAnalytics(); as a) {
-      <div class="tab-content-panel">
-        <div class="panel-header">
-          <div>
-            <h3>SaaS Subscription Growth, Retention Cohorts & Churn (Screen #98)</h3>
-            <p class="panel-desc">Real-time telemetry measuring Net MRR movement, subscriber longevity, and plan distribution.</p>
+          <!-- Feature Entitlements -->
+          <div class="info-card mt-3">
+            <h4>Plan Feature Entitlements</h4>
+            <ul class="entitlements-list">
+              <li>✓ Live Catalog Listing Enabled</li>
+              <li>✓ Automated SMS / Push Order Dispatches</li>
+              <li>✓ Regional Escrow Settlement Engine</li>
+              <li>✓ Customer Rating & Feedback Triage</li>
+            </ul>
           </div>
-        </div>
 
-        <div class="analytics-kpi-grid">
-          <div class="akpi-card">
-            <span class="akpi-title">Current MRR</span>
-            <span class="akpi-value text-green-600">₹{{ a.currentMrrRupees.toLocaleString('en-IN') }}</span>
-            <span class="akpi-delta">+{{ a.mrrGrowthMoMPct }}% MoM Growth</span>
-          </div>
-          <div class="akpi-card">
-            <span class="akpi-title">Active Subscribed Stores</span>
-            <span class="akpi-value">{{ a.activeSubscribers }}</span>
-            <span class="akpi-subtext">+{{ a.newSubscribersMTD }} new stores this month</span>
-          </div>
-          <div class="akpi-card">
-            <span class="akpi-title">Monthly Churn Rate</span>
-            <span class="akpi-value text-amber-600">{{ a.churnRatePct }}%</span>
-            <span class="akpi-subtext">{{ a.churnedSubscribersMTD }} store cancellation</span>
-          </div>
-          <div class="akpi-card">
-            <span class="akpi-title">Average Revenue Per Store (ARPU)</span>
-            <span class="akpi-value">₹{{ a.averageRevenuePerStoreRupees.toFixed(2) }}</span>
-            <span class="akpi-subtext">Across all active tiers</span>
-          </div>
-        </div>
-
-        <div class="retention-section">
-          <h4>Merchant Cohort Retention Table (3-Month Trajectory)</h4>
-          <div class="table-container">
-            <table class="admin-table">
-              <thead>
-                <tr>
-                  <th>Cohort Month</th>
-                  <th>New Stores Joined</th>
-                  <th>Month 1 Retention</th>
-                  <th>Month 2 Retention</th>
-                  <th>Month 3 Retention</th>
-                </tr>
-              </thead>
-              <tbody>
-                @for (c of a.cohortRetention; track c.cohort) {
-                  <tr>
-                    <td><strong>{{ c.cohort }}</strong></td>
-                    <td>{{ c.initialCount }} stores</td>
-                    <td><strong class="text-green-600">{{ c.month1RetentionPct }}%</strong></td>
-                    <td><strong class="text-green-600">{{ c.month2RetentionPct }}%</strong></td>
-                    <td><strong class="text-green-600">{{ c.month3RetentionPct }}%</strong></td>
-                  </tr>
+          <!-- Billing History Invoices -->
+          <div class="info-card mt-3">
+            <h4>Recent Invoices</h4>
+            @if (cur.invoices && cur.invoices.length > 0) {
+              <div class="invoices-list">
+                @for (inv of cur.invoices; track inv.id) {
+                  <div class="inv-item">
+                    <div>
+                      <div class="inv-id">{{ inv.id }}</div>
+                      <div class="inv-date">{{ inv.date }}</div>
+                    </div>
+                    <div class="inv-amount">
+                      <strong>{{ inv.amount }}</strong>
+                      <span class="status-badge badge-active">{{ inv.status }}</span>
+                    </div>
+                  </div>
                 }
-              </tbody>
-            </table>
+              </div>
+            } @else {
+              <p class="empty-invoices">No historical invoices generated yet.</p>
+            }
           </div>
         </div>
-      </div>
-    }
-  }
 
-  <!-- MODAL: CREATE PROMO COUPON -->
-  @if (showCreateCouponModal()) {
-    <div class="admin-modal-backdrop" (click)="closeCreateCouponModal()">
-      <div class="admin-modal-card" (click)="$event.stopPropagation()">
+        <div class="drawer-footer">
+          <button class="btn btn-secondary" (click)="openGraceModal(cur)">Extend Grace</button>
+          <button class="btn btn-secondary">Change Plan</button>
+          <button class="btn btn-primary" (click)="closeDrawer()">Audit OK</button>
+        </div>
+      </aside>
+    }
+  </div>
+
+  <!-- Extend Grace Modal -->
+  @if (isGraceModalOpen()) {
+    <div class="modal-backdrop" (click)="isGraceModalOpen.set(false)">
+      <div class="modal-card" (click)="$event.stopPropagation()">
         <div class="modal-header">
-          <h3>Create Merchant Subscription Promo Coupon</h3>
-          <button type="button" class="btn-close" (click)="closeCreateCouponModal()">✕</button>
+          <h3>Extend Subscription Grace Period</h3>
+          <button class="modal-close" (click)="isGraceModalOpen.set(false)">✕</button>
         </div>
         <div class="modal-body">
-          <div class="form-group">
-            <label>Coupon Code (e.g. FESTIVE30)</label>
-            <input type="text" class="admin-input font-mono uppercase" [(ngModel)]="newCouponCode" placeholder="Enter coupon code" />
+          <p>Merchant: <strong>{{ selectedSubscription()?.merchantName }}</strong></p>
+          <div class="form-group mt-3">
+            <label>Additional Grace Days</label>
+            <input type="number" [(ngModel)]="graceDays" class="form-input" min="1" max="30" />
           </div>
-          <div class="form-group">
-            <label>Discount Percentage (%)</label>
-            <input type="number" class="admin-input" [(ngModel)]="newCouponDiscount" min="5" max="100" />
-          </div>
-          <div class="form-group">
-            <label>Max Redemptions Allowed</label>
-            <input type="number" class="admin-input" [(ngModel)]="newCouponMaxRedemptions" min="1" max="1000" />
-          </div>
-          <div class="form-group">
-            <label>Description / Promotional Purpose</label>
-            <textarea class="admin-input" [(ngModel)]="newCouponDesc" placeholder="e.g. Special festive discount for Vidarbha stores"></textarea>
-          </div>
+          <p class="hint-text mt-2">During grace period, merchant storefront remains live without interruption.</p>
         </div>
         <div class="modal-footer">
-          <button type="button" class="admin-btn btn-secondary btn-sm" (click)="closeCreateCouponModal()">Cancel</button>
-          <button type="button" class="admin-btn btn-primary btn-sm" [disabled]="!newCouponCode.trim()" (click)="submitCreateCoupon()">
-            ✓ Issue Coupon
-          </button>
+          <button class="btn btn-secondary" (click)="isGraceModalOpen.set(false)">Cancel</button>
+          <button class="btn btn-primary" (click)="confirmExtendGrace()">Apply Extension</button>
         </div>
       </div>
     </div>

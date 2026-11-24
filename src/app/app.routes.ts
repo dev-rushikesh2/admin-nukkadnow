@@ -84,6 +84,21 @@ export const routes: Routes = [
           ),
       },
       {
+        path: 'catalog/variants',
+        redirectTo: 'catalogue-moderation/variants',
+        pathMatch: 'full',
+      },
+      {
+        path: 'catalog/attributes',
+        redirectTo: 'catalogue-moderation/attributes',
+        pathMatch: 'full',
+      },
+      {
+        path: 'catalog/import',
+        redirectTo: 'catalogue-moderation/import',
+        pathMatch: 'full',
+      },
+      {
         path: 'inventory-monitoring',
         canActivate: [adminPermissionGuard],
         data: { requiredPermissions: [AdminPermissions.CATALOG_READ] },

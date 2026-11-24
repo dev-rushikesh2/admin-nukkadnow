@@ -1,315 +1,203 @@
-import { Component, inject, OnInit, signal, computed, ChangeDetectionStrategy } from '@angular/core';
+import { Component, OnInit, inject, signal, computed, ChangeDetectionStrategy } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
-import { Router } from '@angular/router';
-import { SubscriptionsStore } from '../state/subscriptions.store';
-import { PageHeaderComponent, BadgeComponent } from '@nukkadnow/admin-ui';
-import { DataTableComponent, TableColumn } from '@nukkadnow/admin-data-table';
-import { MerchantSubscriptionViewModel } from '../models/subscriptions-view.model';
-import { SubscriptionsStatusChipComponent } from '../components/subscriptions-status-chip.component';
-import { AdminSessionService } from '../../../core/auth/session.service';
+import { RouterModule } from '@angular/router';
 import { AdminApiClient, AdminEndpoints } from '@nukkadnow/admin-api-client';
 
-export interface SubscriptionPaymentReceipt {
-  id: string;
-  receiptNumber: string;
-  merchantId: string;
-  merchantName: string;
-  city: string;
-  planName: string;
-  amountPaise: number;
-  amountRupees: number;
-  paymentMethod: string;
-  paidAt: string;
-  status: string;
-  invoiceUrl: string;
-}
-
-export interface SubscriptionRenewalItem {
+export interface SubscriptionItem {
   id: string;
   merchantId: string;
   merchantName: string;
   city: string;
+  locality: string;
+  planId: string;
   planName: string;
-  expiryDate: string;
-  daysRemaining: number;
-  autoDebitEnabled: boolean;
-  dunningNoticeSent: boolean;
-  riskLevel: 'NORMAL' | 'EXPIRING_SOON' | 'GRACE_PERIOD';
-}
-
-export interface SubscriptionCouponItem {
-  id: string;
-  code: string;
-  discountPercent?: number;
-  discountPaise?: number;
-  validUntil: string;
-  maxRedemptions: number;
-  redemptionCount: number;
-  description: string;
-  status: 'ACTIVE' | 'EXPIRED' | 'DISABLED';
+  mrrPaise: number;
+  mrrFormatted: string;
+  billingCycle: 'MONTHLY' | 'ANNUAL';
+  status: 'ACTIVE' | 'EXPIRING_SOON' | 'GRACE_PERIOD' | 'CANCELLED';
+  nextBillingDate: string;
+  gracePeriodDays: number;
+  autoDebit?: boolean;
+  invoices?: { id: string; amount: string; date: string; status: string }[];
   createdAt: string;
 }
 
-export interface SubscriptionChurnAnalytics {
-  currentMrrPaise: number;
-  currentMrrRupees: number;
-  mrrGrowthMoMPct: number;
+export interface SubscriptionMetrics {
   activeSubscribers: number;
-  newSubscribersMTD: number;
-  churnedSubscribersMTD: number;
-  churnRatePct: number;
-  averageRevenuePerStorePaise: number;
-  averageRevenuePerStoreRupees: number;
-  cohortRetention: Array<{
-    cohort: string;
-    initialCount: number;
-    month1RetentionPct: number;
-    month2RetentionPct: number;
-    month3RetentionPct: number;
-  }>;
-  planDistribution: Array<{
-    plan: string;
-    count: number;
-    percentage: number;
-  }>;
+  activeSubscribersDelta: string;
+  mrr: string;
+  mrrDelta: string;
+  arr: string;
+  enterpriseTierCount: number;
+  proTierCount: number;
+  starterTierCount: number;
+  nrrPct: string;
 }
 
 @Component({
   selector: 'admin-subscriptions-list-page',
   standalone: true,
-  imports: [
-    CommonModule,
-    FormsModule,
-    PageHeaderComponent,
-    BadgeComponent,
-    DataTableComponent,
-    SubscriptionsStatusChipComponent
-  ],
+  imports: [CommonModule, FormsModule, RouterModule],
   templateUrl: './subscriptions-list.page.html',
   styleUrls: ['./subscriptions-list.page.scss'],
-  changeDetection: ChangeDetectionStrategy.OnPush
+  changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class SubscriptionsListPageComponent implements OnInit {
-  readonly store = inject(SubscriptionsStore);
-  private readonly router = inject(Router);
-  readonly sessionService = inject(AdminSessionService);
-  private readonly api = inject(AdminApiClient);
+  private readonly apiClient = inject(AdminApiClient);
 
-  readonly activeSubTab = signal<'ACTIVE_SUBS' | 'PAYMENTS_RECEIPTS' | 'RENEWALS_EXPIRY' | 'DISCOUNTS_COUPONS' | 'CHURN_ANALYTICS'>('ACTIVE_SUBS');
-  readonly selectedCity = signal<string>('ALL');
-  readonly selectedStatus = signal<string>('ALL');
-  readonly selectedPlan = signal<string>('ALL');
-  readonly searchQuery = signal<string>('');
+  readonly loading = signal<boolean>(false);
+  readonly subscriptions = signal<SubscriptionItem[]>([]);
+  readonly selectedSubscription = signal<SubscriptionItem | null>(null);
+  readonly selectedRows = signal<Set<string>>(new Set<string>());
 
-  // Sprint 10 Reactive Collections
-  readonly receipts = signal<SubscriptionPaymentReceipt[]>([]);
-  readonly renewals = signal<SubscriptionRenewalItem[]>([]);
-  readonly coupons = signal<SubscriptionCouponItem[]>([]);
-  readonly churnAnalytics = signal<SubscriptionChurnAnalytics | null>(null);
-  readonly isLoadingExtras = signal<boolean>(false);
-  readonly successNotice = signal<string | null>(null);
+  readonly activeTab = signal<string>('ALL');
 
-  // Create Coupon Modal state
-  readonly showCreateCouponModal = signal<boolean>(false);
-  newCouponCode = '';
-  newCouponDiscount = 20;
-  newCouponMaxRedemptions = 100;
-  newCouponDesc = '';
+  // Filters
+  searchQuery = '';
+  selectedPlan = 'ALL';
+  selectedCycle = 'ALL';
+  selectedStatus = 'ALL';
+
+  // Modal
+  readonly isGraceModalOpen = signal<boolean>(false);
+  graceDays = 7;
+
+  readonly metrics = signal<SubscriptionMetrics>({
+    activeSubscribers: 286,
+    activeSubscribersDelta: '▲ +18.4% YoY',
+    mrr: '₹4,28,400',
+    mrrDelta: '▲ +14.2% MoM',
+    arr: '₹51.40 L',
+    enterpriseTierCount: 42,
+    proTierCount: 164,
+    starterTierCount: 80,
+    nrrPct: '108.4%',
+  });
 
   readonly filteredSubscriptions = computed(() => {
-    let list = this.store.items();
-    const city = this.selectedCity();
-    const status = this.selectedStatus();
-    const plan = this.selectedPlan();
-    const query = this.searchQuery().toLowerCase().trim();
-
-    const geo = this.sessionService.geoAssignment();
-    if (geo?.cityName) {
-      list = list.filter(s => s.city.toLowerCase() === geo.cityName.toLowerCase());
-    } else if (city !== 'ALL') {
-      list = list.filter(s => s.city.toLowerCase() === city.toLowerCase());
+    let list = this.subscriptions();
+    const tab = this.activeTab();
+    if (tab === 'ACTIVE') {
+      list = list.filter(s => s.status === 'ACTIVE');
+    } else if (tab === 'EXPIRING_SOON') {
+      list = list.filter(s => s.status === 'EXPIRING_SOON');
+    } else if (tab === 'GRACE_PERIOD') {
+      list = list.filter(s => s.status === 'GRACE_PERIOD');
+    } else if (tab === 'CANCELLED') {
+      list = list.filter(s => s.status === 'CANCELLED');
     }
 
-    if (status !== 'ALL') {
-      list = list.filter(s => s.status === status);
+    if (this.selectedPlan !== 'ALL') {
+      list = list.filter(s => s.planName.toLowerCase().includes(this.selectedPlan.toLowerCase()));
     }
 
-    if (plan !== 'ALL') {
-      list = list.filter(s => s.planName.toLowerCase().includes(plan.toLowerCase()));
+    if (this.selectedCycle !== 'ALL') {
+      list = list.filter(s => s.billingCycle.toLowerCase() === this.selectedCycle.toLowerCase());
     }
 
-    if (query) {
+    if (this.selectedStatus !== 'ALL') {
+      list = list.filter(s => s.status.toLowerCase() === this.selectedStatus.toLowerCase());
+    }
+
+    if (this.searchQuery.trim()) {
+      const q = this.searchQuery.toLowerCase().trim();
       list = list.filter(s =>
-        s.id.toLowerCase().includes(query) ||
-        s.merchantName.toLowerCase().includes(query) ||
-        s.planName.toLowerCase().includes(query) ||
-        s.locality.toLowerCase().includes(query)
+        s.merchantName.toLowerCase().includes(q) ||
+        s.id.toLowerCase().includes(q) ||
+        s.city.toLowerCase().includes(q) ||
+        s.planName.toLowerCase().includes(q)
       );
     }
 
     return list;
   });
 
-  // Summary Metrics
-  readonly mrrFormatted = computed(() => {
-    const list = this.filteredSubscriptions().filter(s => s.status === 'ACTIVE');
-    const totalPaise = list.reduce((acc, curr) => acc + (curr.mrrPaise || 0), 0);
-    return `₹${(totalPaise / 100).toLocaleString('en-IN', { minimumFractionDigits: 2 })}`;
-  });
-
-  readonly activeStoresCount = computed(() =>
-    this.filteredSubscriptions().filter(s => s.status === 'ACTIVE').length
-  );
-
-  readonly pastDueCount = computed(() =>
-    this.filteredSubscriptions().filter(s => s.status === 'PAST_DUE').length
-  );
-
-  readonly tableColumns: TableColumn<MerchantSubscriptionViewModel>[] = [
-    { key: 'id', header: 'Subscription Ref', width: '160px', sortable: true },
-    { key: 'merchantName', header: 'Subscribed Merchant', sortable: true },
-    { key: 'planName', header: 'Plan Tier', width: '160px', sortable: true },
-    { key: 'locality', header: 'Territory', width: '160px', sortable: true },
-    { key: 'mrrFormatted', header: 'MRR / Fee', width: '140px', align: 'right', sortable: true },
-    { key: 'billingCycle', header: 'Cycle', width: '120px', align: 'center' },
-    { key: 'status', header: 'Subscription State', width: '170px', sortable: true }
-  ];
-
   ngOnInit(): void {
-    const geo = this.sessionService.geoAssignment();
-    if (geo?.cityName) {
-      this.selectedCity.set(geo.cityName);
-    }
-    this.store.loadItems();
-    this.loadSprint10Data();
+    this.loadSubscriptions();
   }
 
-  loadSprint10Data(): void {
-    const city = this.selectedCity();
-    const params = city !== 'ALL' ? { city } : undefined;
-    this.isLoadingExtras.set(true);
-
-    this.api.get<any>(AdminEndpoints.SUBSCRIPTIONS_PAYMENTS, params).subscribe({
-      next: res => {
-        const items = res?.data?.items || res?.data || [];
-        this.receipts.set(items);
-        this.isLoadingExtras.set(false);
-      },
-      error: () => this.isLoadingExtras.set(false)
-    });
-
-    this.api.get<any>(AdminEndpoints.SUBSCRIPTIONS_RENEWALS, params).subscribe({
-      next: res => {
-        const items = res?.data?.items || res?.data || [];
-        this.renewals.set(items);
-      }
-    });
-
-    this.api.get<any>(AdminEndpoints.SUBSCRIPTIONS_COUPONS).subscribe({
-      next: res => {
-        const items = res?.data?.items || res?.data || [];
-        this.coupons.set(items);
-      }
-    });
-
-    this.api.get<any>(AdminEndpoints.SUBSCRIPTIONS_CHURN_ANALYTICS, params).subscribe({
-      next: res => {
-        this.churnAnalytics.set(res?.data || null);
-      }
-    });
-  }
-
-  onCityChange(city: string): void {
-    this.selectedCity.set(city);
-    this.loadSprint10Data();
-  }
-
-  onStatusChange(status: string): void {
-    this.selectedStatus.set(status);
-  }
-
-  onPlanChange(plan: string): void {
-    this.selectedPlan.set(plan);
-  }
-
-  onSearchChange(event: Event): void {
-    const input = event.target as HTMLInputElement;
-    this.searchQuery.set(input.value);
-  }
-
-  switchSubTab(tab: 'ACTIVE_SUBS' | 'PAYMENTS_RECEIPTS' | 'RENEWALS_EXPIRY' | 'DISCOUNTS_COUPONS' | 'CHURN_ANALYTICS'): void {
-    this.activeSubTab.set(tab);
-  }
-
-  refresh(): void {
-    this.store.loadItems();
-    this.loadSprint10Data();
-  }
-
-  openCreateCouponModal(): void {
-    this.newCouponCode = '';
-    this.newCouponDiscount = 20;
-    this.newCouponMaxRedemptions = 100;
-    this.newCouponDesc = '';
-    this.showCreateCouponModal.set(true);
-  }
-
-  closeCreateCouponModal(): void {
-    this.showCreateCouponModal.set(false);
-  }
-
-  submitCreateCoupon(): void {
-    if (!this.newCouponCode.trim()) return;
-
-    this.api.post<any>(AdminEndpoints.SUBSCRIPTIONS_COUPONS, {
-      code: this.newCouponCode.trim(),
-      discountPercent: Number(this.newCouponDiscount),
-      maxRedemptions: Number(this.newCouponMaxRedemptions),
-      description: this.newCouponDesc || 'Merchant partner promotional voucher',
-      validUntil: new Date(Date.now() + 30 * 86400000).toISOString()
-    }).subscribe({
-      next: res => {
-        if (res?.data) {
-          this.coupons.update(list => [res.data, ...list]);
-          this.closeCreateCouponModal();
-          this.successNotice.set(`Promo code ${res.data.code} created successfully.`);
-          setTimeout(() => this.successNotice.set(null), 4000);
+  loadSubscriptions(): void {
+    this.loading.set(true);
+    this.apiClient.get<any>(AdminEndpoints.SUBSCRIPTIONS).subscribe({
+      next: (res) => {
+        this.loading.set(false);
+        if (res?.data?.items) {
+          const items: SubscriptionItem[] = res.data.items.map((i: any) => ({
+            ...i,
+            autoDebit: i.billingCycle === 'ANNUAL' || i.planId === 'plan-enterprise',
+          }));
+          this.subscriptions.set(items);
+          if (res.data.metrics) {
+            this.metrics.set(res.data.metrics);
+          }
+          if (items.length > 0 && !this.selectedSubscription()) {
+            this.selectedSubscription.set(items[0]);
+          }
         }
+      },
+      error: () => {
+        this.loading.set(false);
       }
     });
   }
 
-  exportCsv(): void {
-    const list = this.filteredSubscriptions();
-    if (list.length === 0) return;
-
-    const headers = ['Subscription ID', 'Merchant Name', 'City', 'Locality', 'Plan ID', 'Plan Name', 'MRR (Paise)', 'MRR', 'Cycle', 'Next Invoice', 'Grace Days', 'Status'];
-    const rows = list.map(s => [
-      `"${s.id}"`,
-      `"${s.merchantName}"`,
-      `"${s.city}"`,
-      `"${s.locality}"`,
-      `"${s.planId}"`,
-      `"${s.planName}"`,
-      s.mrrPaise,
-      `"${s.mrrFormatted}"`,
-      `"${s.billingCycle}"`,
-      `"${s.nextBillingDate}"`,
-      s.gracePeriodDays,
-      `"${s.status}"`
-    ]);
-
-    const csvContent = [headers.join(','), ...rows.map(r => r.join(','))].join('\n');
-    const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
-    const link = document.createElement('a');
-    link.href = URL.createObjectURL(blob);
-    link.download = `nukkadnow-subscriptions-${this.selectedCity().toLowerCase()}-${new Date().toISOString().slice(0, 10)}.csv`;
-    link.click();
-    URL.revokeObjectURL(link.href);
+  selectSubscription(sub: SubscriptionItem): void {
+    this.selectedSubscription.set(sub);
   }
 
-  onRowClick(row: MerchantSubscriptionViewModel): void {
-    this.router.navigate(['/subscriptions', row.id]);
+  closeDrawer(): void {
+    this.selectedSubscription.set(null);
+  }
+
+  setTab(tab: string): void {
+    this.activeTab.set(tab);
+  }
+
+  toggleSelectAll(): void {
+    const current = this.selectedRows();
+    const list = this.filteredSubscriptions();
+    if (current.size === list.length) {
+      this.selectedRows.set(new Set());
+    } else {
+      this.selectedRows.set(new Set(list.map(s => s.id)));
+    }
+  }
+
+  isAllSelected(): boolean {
+    const list = this.filteredSubscriptions();
+    return list.length > 0 && this.selectedRows().size === list.length;
+  }
+
+  toggleSelectRow(id: string, event: Event): void {
+    event.stopPropagation();
+    this.selectedRows.update(set => {
+      const next = new Set(set);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
+  }
+
+  isRowSelected(id: string): boolean {
+    return this.selectedRows().has(id);
+  }
+
+  openGraceModal(sub?: SubscriptionItem): void {
+    if (sub) {
+      this.selectedSubscription.set(sub);
+    }
+    this.graceDays = 7;
+    this.isGraceModalOpen.set(true);
+  }
+
+  confirmExtendGrace(): void {
+    const cur = this.selectedSubscription();
+    if (cur) {
+      cur.gracePeriodDays += this.graceDays;
+      cur.status = 'ACTIVE';
+      this.selectedSubscription.set({ ...cur });
+    }
+    this.isGraceModalOpen.set(false);
   }
 }

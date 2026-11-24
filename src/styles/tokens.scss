@@ -30,10 +30,11 @@
   --admin-text-muted: #64748b;       /* Slate 500 - De-emphasized hints */
   --admin-text-inverse: #ffffff;
 
-  /* Primary Accent & Brand */
-  --admin-primary: #2563eb;          /* Blue 600 */
-  --admin-primary-hover: #1d4ed8;    /* Blue 700 */
-  --admin-primary-light: rgba(37, 99, 235, 0.08);
+  /* Primary Accent & Brand (NukkadNow Signature Orange) */
+  --admin-primary: #ea580c;          /* Orange 600 */
+  --admin-primary-hover: #c2410c;    /* Orange 700 */
+  --admin-primary-light: rgba(234, 88, 12, 0.08);
+  --admin-color-primary: #ea580c;
 
   /* Status Colors (Optimized for light backgrounds) */
   --admin-success: #16a34a;          /* Green 600 */
@@ -103,10 +104,11 @@
   --admin-text-muted: #64748b;
   --admin-text-inverse: #090d16;
 
-  /* Primary Accent & Brand */
-  --admin-primary: #3b82f6;
-  --admin-primary-hover: #2563eb;
-  --admin-primary-light: rgba(59, 130, 246, 0.15);
+  /* Primary Accent & Brand (NukkadNow Signature Orange) */
+  --admin-primary: #f97316;
+  --admin-primary-hover: #ea580c;
+  --admin-primary-light: rgba(249, 115, 22, 0.2);
+  --admin-color-primary: #f97316;
 
   /* Status Colors */
   --admin-success: #10b981;

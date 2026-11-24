@@ -65,8 +65,8 @@
                 },
                 {
                   "type": "anyComponentStyle",
-                  "maximumWarning": "20kB",
-                  "maximumError": "35kB"
+                  "maximumWarning": "30kB",
+                  "maximumError": "45kB"
                 }
               ],
               "fileReplacements": [

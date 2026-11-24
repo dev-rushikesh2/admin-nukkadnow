@@ -1,221 +1,347 @@
-<div class="analytics-container">
-  <admin-page-header
-    [title]="'Enterprise Financial & Business Analytics — ' + activeCityName()"
-    subtitle="Audited GMV metrics, statutory tax split, take-rate commission, and micro-market locality revenues."
-    breadcrumb="Console / Governance / Business Analytics">
-    <div actions class="header-actions">
-      <button class="admin-btn btn-secondary btn-sm" (click)="fetchData()">
-        ↻ Refresh
+<div class="analytics-dashboard-container">
+  <!-- Page Header -->
+  <header class="page-header">
+    <div class="header-left">
+      <div class="breadcrumb">
+        <a routerLink="/overview">Home</a>
+        <span class="sep">/</span>
+        <span class="current">Analytics & Reports</span>
+      </div>
+      <h1 class="page-title">Analytics & Executive Intelligence</h1>
+      <p class="page-subtitle">GMV trajectory, customer retention curves, category basket affinity, rider performance, and unit economics</p>
+    </div>
+    <div class="header-actions">
+      <!-- Timeframe Toggle -->
+      <div class="range-pills">
+        <button class="range-btn" [class.active]="selectedRange() === '7D'" (click)="setRange('7D')">7 Days</button>
+        <button class="range-btn" [class.active]="selectedRange() === '30D'" (click)="setRange('30D')">30 Days</button>
+        <button class="range-btn" [class.active]="selectedRange() === '90D'" (click)="setRange('90D')">90 Days</button>
+        <button class="range-btn" [class.active]="selectedRange() === '1Y'" (click)="setRange('1Y')">1 Year</button>
+      </div>
+
+      <button class="btn btn-secondary" (click)="exportReport()">
+        <svg class="btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3"/>
+        </svg>
+        Export Report
       </button>
-      <button class="admin-btn btn-primary btn-sm" (click)="exportFinancialReport()">
-        📊 Export Audited Financial Report (CSV)
+      <button class="btn btn-primary" (click)="exportReport()">
+        <svg class="btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
+          <polyline points="14 2 14 8 20 8"/>
+          <line x1="16" y1="13" x2="8" y2="13"/>
+          <line x1="16" y1="17" x2="8" y2="17"/>
+        </svg>
+        Download CSV
       </button>
     </div>
-  </admin-page-header>
+  </header>
 
-  <!-- Filter & Timeframe Toolbar -->
-  <div class="filter-toolbar">
-    <!-- City Territory Scope Selector (Global Admins only) -->
-    @if (sessionService.isRoot() || sessionService.isSuperAdmin()) {
-      <div class="city-selector-group">
-        <label class="toolbar-label">Territory Scope:</label>
-        <div class="pill-buttons">
-          <button
-            type="button"
-            class="filter-pill"
-            [class.active]="selectedCity === 'ALL'"
-            (click)="onCityFilterChange('ALL')">
-            🌐 Multi-City Network
-          </button>
-          <button
-            type="button"
-            class="filter-pill"
-            [class.active]="selectedCity === 'Nagpur'"
-            (click)="onCityFilterChange('Nagpur')">
-            📍 Nagpur
-          </button>
-          <button
-            type="button"
-            class="filter-pill"
-            [class.active]="selectedCity === 'Akola'"
-            (click)="onCityFilterChange('Akola')">
-            📍 Akola
-          </button>
-          <button
-            type="button"
-            class="filter-pill"
-            [class.active]="selectedCity === 'Amravati'"
-            (click)="onCityFilterChange('Amravati')">
-            📍 Amravati
-          </button>
-          <button
-            type="button"
-            class="filter-pill"
-            [class.active]="selectedCity === 'Pune'"
-            (click)="onCityFilterChange('Pune')">
-            📍 Pune
-          </button>
-        </div>
-      </div>
-    } @else if (sessionService.geoAssignment()) {
-      <div class="city-locked-badge">
-        <span class="icon">📍</span>
-        <span>Scoped to Municipal Jurisdiction: <strong>{{ sessionService.geoAssignment()?.cityName }}</strong></span>
-      </div>
-    }
+  <!-- Sub-Navigation Tabs -->
+  <nav class="sub-nav-tabs">
+    <button class="sub-nav-item" [class.active]="activeSubTab() === 'OVERVIEW'" (click)="setSubTab('OVERVIEW')">
+      Overview & GMV
+    </button>
+    <button class="sub-nav-item" [class.active]="activeSubTab() === 'UNIT_ECONOMICS'" (click)="setSubTab('UNIT_ECONOMICS')">
+      Revenue & Unit Economics
+    </button>
+    <button class="sub-nav-item" [class.active]="activeSubTab() === 'COHORTS'" (click)="setSubTab('COHORTS')">
+      Customer Cohorts
+    </button>
+    <button class="sub-nav-item" [class.active]="activeSubTab() === 'MERCHANTS'" (click)="setSubTab('MERCHANTS')">
+      Merchant Performance
+    </button>
+    <button class="sub-nav-item" [class.active]="activeSubTab() === 'LOGISTICS'" (click)="setSubTab('LOGISTICS')">
+      Delivery & Logistics
+    </button>
+    <button class="sub-nav-item" [class.active]="activeSubTab() === 'CATEGORIES'" (click)="setSubTab('CATEGORIES')">
+      Category Basket Affinity
+    </button>
+  </nav>
 
-    <!-- Timeframe Selector -->
-    <div class="timeframe-group">
-      <label class="toolbar-label">Period:</label>
-      <div class="timeframe-buttons">
-        <button
-          type="button"
-          class="tf-btn"
-          [class.active]="selectedRange === 'TODAY'"
-          (click)="onRangeChange('TODAY')">
-          Today
-        </button>
-        <button
-          type="button"
-          class="tf-btn"
-          [class.active]="selectedRange === '7D'"
-          (click)="onRangeChange('7D')">
-          Last 7 Days
-        </button>
-        <button
-          type="button"
-          class="tf-btn"
-          [class.active]="selectedRange === 'MTD'"
-          (click)="onRangeChange('MTD')">
-          Month to Date (MTD)
-        </button>
-        <button
-          type="button"
-          class="tf-btn"
-          [class.active]="selectedRange === 'CUSTOM'"
-          (click)="onRangeChange('CUSTOM')">
-          Quarter
-        </button>
+  <!-- 8 KPI Cards Grid -->
+  <section class="kpi-grid">
+    <div class="kpi-card">
+      <div class="kpi-header">
+        <span class="kpi-icon kpi-blue">💰</span>
+        <span class="kpi-badge badge-green">{{ metrics().gmvDelta }}</span>
       </div>
-    </div>
-  </div>
-
-  @if (store.metrics(); as data) {
-    <!-- Primary Financial KPI Cards -->
-    <div class="financial-kpi-grid">
-      <div class="fin-card primary">
-        <div class="card-icon">💰</div>
-        <div class="card-content">
-          <span class="card-label">Gross Merchandise Value (GMV)</span>
-          <span class="card-val">{{ data.todayGmvPaise | inrCurrency }}</span>
-          <span class="card-hint">Total consumer spend across stores</span>
-        </div>
-      </div>
-
-      <div class="fin-card success">
-        <div class="card-icon">📈</div>
-        <div class="card-content">
-          <span class="card-label">Platform Net Commission</span>
-          <span class="card-val text-accent">{{ data.commissionEarnedPaise | inrCurrency }}</span>
-          <span class="card-hint">Average take rate: ~6.5%</span>
-        </div>
-      </div>
-
-      <div class="fin-card info">
-        <div class="card-icon">🏦</div>
-        <div class="card-content">
-          <span class="card-label">Merchant Net Settlements</span>
-          <span class="card-val">{{ data.merchantPayoutsPaise | inrCurrency }}</span>
-          <span class="card-hint">Released via automated penny-drop escrow</span>
-        </div>
-      </div>
-
-      <div class="fin-card neutral">
-        <div class="card-icon">🛍️</div>
-        <div class="card-content">
-          <span class="card-label">Orders & Avg Basket Value</span>
-          <span class="card-val">{{ data.totalOrders }} <small class="unit-text">orders</small></span>
-          <span class="card-hint">AOV: {{ data.averageOrderValuePaise | inrCurrency }}</span>
-        </div>
-      </div>
+      <div class="kpi-value">{{ metrics().gmvFormatted }}</div>
+      <div class="kpi-label">Gross Merchandise (GMV)</div>
     </div>
 
-    <!-- Analytics Double Column Layout -->
-    <div class="analytics-layout-grid">
-      <!-- Locality Revenue Contribution Breakdown -->
-      <div class="data-panel-card">
-        <div class="panel-header">
-          <div class="title-group">
-            <h3>Micro-Market Locality Revenues</h3>
-            <p>Geographic fulfillment volume and gross margin distribution</p>
-          </div>
-          <span class="badge badge-info">Audited Ledger</span>
-        </div>
+    <div class="kpi-card">
+      <div class="kpi-header">
+        <span class="kpi-icon kpi-orange">🏷️</span>
+        <span class="kpi-badge badge-orange">{{ metrics().takeRate }} take</span>
+      </div>
+      <div class="kpi-value text-orange">{{ metrics().revenueFormatted }}</div>
+      <div class="kpi-label">Net Platform Revenue</div>
+    </div>
 
-        <div class="locality-table-wrapper">
-          <table class="metrics-table">
-            <thead>
-              <tr>
-                <th>Locality / Micro-Market</th>
-                <th class="text-right">Orders</th>
-                <th class="text-right">Gross GMV</th>
-                <th style="width: 140px;">Share</th>
-              </tr>
-            </thead>
-            <tbody>
-              @for (loc of data.localityBreakdown; track loc.locality) {
-                <tr>
-                  <td>
-                    <strong>{{ loc.locality }}</strong>
-                  </td>
-                  <td class="text-right font-mono">{{ loc.ordersCount | number }}</td>
-                  <td class="text-right font-mono font-bold">{{ loc.gmvPaise | inrCurrency }}</td>
-                  <td>
-                    <div class="share-cell">
-                      <div class="share-bar">
-                        <div class="bar-fill" [style.width.%]="loc.sharePercent"></div>
-                      </div>
-                      <span class="share-text font-mono">{{ loc.sharePercent }}%</span>
-                    </div>
-                  </td>
-                </tr>
-              }
-            </tbody>
-          </table>
+    <div class="kpi-card">
+      <div class="kpi-header">
+        <span class="kpi-icon kpi-green">📦</span>
+        <span class="kpi-badge badge-green">{{ metrics().ordersDelta }}</span>
+      </div>
+      <div class="kpi-value">{{ metrics().totalOrders | number }}</div>
+      <div class="kpi-label">Total Fulfilled Orders</div>
+    </div>
+
+    <div class="kpi-card">
+      <div class="kpi-header">
+        <span class="kpi-icon kpi-teal">🛍️</span>
+        <span class="kpi-badge badge-green">{{ metrics().aovDelta }}</span>
+      </div>
+      <div class="kpi-value">{{ metrics().aovFormatted }}</div>
+      <div class="kpi-label">Average Order Value (AOV)</div>
+    </div>
+
+    <div class="kpi-card">
+      <div class="kpi-header">
+        <span class="kpi-icon kpi-purple">👥</span>
+        <span class="kpi-badge badge-purple">{{ metrics().repeatUserPct }} repeat</span>
+      </div>
+      <div class="kpi-value">{{ metrics().activeUsers | number }}</div>
+      <div class="kpi-label">Transacting Users</div>
+    </div>
+
+    <div class="kpi-card">
+      <div class="kpi-header">
+        <span class="kpi-icon kpi-green">🎯</span>
+        <span class="kpi-badge badge-green">{{ metrics().cacDelta }}</span>
+      </div>
+      <div class="kpi-value">{{ metrics().cacFormatted }}</div>
+      <div class="kpi-label">Customer Acquisition (CAC)</div>
+    </div>
+
+    <div class="kpi-card">
+      <div class="kpi-header">
+        <span class="kpi-icon kpi-amber">⚡</span>
+        <span class="kpi-badge badge-green">{{ metrics().deliveryTimeDelta }}</span>
+      </div>
+      <div class="kpi-value">{{ metrics().avgDeliveryTime }}</div>
+      <div class="kpi-label">Avg Delivery Speed</div>
+    </div>
+
+    <div class="kpi-card">
+      <div class="kpi-header">
+        <span class="kpi-icon kpi-teal">📉</span>
+        <span class="kpi-badge badge-green">&lt;3% limit</span>
+      </div>
+      <div class="kpi-value">{{ metrics().cancellationRate }}</div>
+      <div class="kpi-label">Order Cancellation Rate</div>
+    </div>
+  </section>
+
+  <!-- Middle Charts Row -->
+  <section class="charts-row">
+    <!-- Chart 1: Platform Revenue & Order Velocity -->
+    <div class="chart-card revenue-chart">
+      <div class="chart-header">
+        <div>
+          <h3 class="chart-title">Platform Revenue & Order Velocity (30 Days)</h3>
+          <p class="chart-subtitle">Daily aggregate order volume vs net take-rate platform earnings</p>
+        </div>
+        <div class="chart-legend">
+          <span class="legend-item"><span class="legend-dot dot-orange"></span> Net Revenue (₹)</span>
+          <span class="legend-item"><span class="legend-dot dot-blue"></span> Fulfilled Orders</span>
+        </div>
+      </div>
+      <div class="chart-body">
+        <svg viewBox="0 0 550 180" class="spline-chart-svg">
+          <defs>
+            <linearGradient id="anaRevGrad" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="#ea580c" stop-opacity="0.3"/>
+              <stop offset="100%" stop-color="#ea580c" stop-opacity="0.0"/>
+            </linearGradient>
+            <linearGradient id="anaOrdGrad" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="#2563eb" stop-opacity="0.2"/>
+              <stop offset="100%" stop-color="#2563eb" stop-opacity="0.0"/>
+            </linearGradient>
+          </defs>
+          <line x1="40" y1="20" x2="540" y2="20" stroke="#f1f5f9" stroke-width="1"/>
+          <line x1="40" y1="65" x2="540" y2="65" stroke="#f1f5f9" stroke-width="1"/>
+          <line x1="40" y1="110" x2="540" y2="110" stroke="#f1f5f9" stroke-width="1"/>
+          <line x1="40" y1="155" x2="540" y2="155" stroke="#e2e8f0" stroke-width="1"/>
+
+          <!-- Area Revenue -->
+          <path d="M 40 140 Q 110 90, 180 110 T 320 65 T 440 40 T 540 25 L 540 155 L 40 155 Z" fill="url(#anaRevGrad)"/>
+          <path d="M 40 140 Q 110 90, 180 110 T 320 65 T 440 40 T 540 25" fill="none" stroke="#ea580c" stroke-width="3"/>
+
+          <!-- Area Orders -->
+          <path d="M 40 150 Q 110 120, 180 130 T 320 95 T 440 75 T 540 60 L 540 155 L 40 155 Z" fill="url(#anaOrdGrad)"/>
+          <path d="M 40 150 Q 110 120, 180 130 T 320 95 T 440 75 T 540 60" fill="none" stroke="#2563eb" stroke-width="2.5"/>
+
+          <text x="40" y="172" fill="#94a3b8" font-size="10">Oct 24</text>
+          <text x="160" y="172" fill="#94a3b8" font-size="10">Nov 01</text>
+          <text x="290" y="172" fill="#94a3b8" font-size="10">Nov 08</text>
+          <text x="420" y="172" fill="#94a3b8" font-size="10">Nov 15</text>
+          <text x="515" y="172" fill="#94a3b8" font-size="10">Today</text>
+        </svg>
+      </div>
+    </div>
+
+    <!-- Chart 2: Category Distribution -->
+    <div class="chart-card category-chart">
+      <div class="chart-header">
+        <h3 class="chart-title">Category GMV Distribution</h3>
+        <span class="badge-pill">₹84.20 L Total</span>
+      </div>
+      <div class="donut-content-flex">
+        <div class="donut-wrapper">
+          <svg viewBox="0 0 100 100" class="donut-svg">
+            <circle cx="50" cy="50" r="40" fill="transparent" stroke="#f1f5f9" stroke-width="14"/>
+            <!-- Grocery 42% -->
+            <circle cx="50" cy="50" r="40" fill="transparent" stroke="#ea580c" stroke-width="14"
+                    stroke-dasharray="105.5 251" stroke-dashoffset="0"/>
+            <!-- Fresh 28% -->
+            <circle cx="50" cy="50" r="40" fill="transparent" stroke="#10b981" stroke-width="14"
+                    stroke-dasharray="70.3 251" stroke-dashoffset="-105.5"/>
+            <!-- Dairy 16% -->
+            <circle cx="50" cy="50" r="40" fill="transparent" stroke="#2563eb" stroke-width="14"
+                    stroke-dasharray="40.2 251" stroke-dashoffset="-175.8"/>
+            <!-- Snacks 10% -->
+            <circle cx="50" cy="50" r="40" fill="transparent" stroke="#f59e0b" stroke-width="14"
+                    stroke-dasharray="25.1 251" stroke-dashoffset="-216"/>
+            <!-- Others 4% -->
+            <circle cx="50" cy="50" r="40" fill="transparent" stroke="#8b5cf6" stroke-width="14"
+                    stroke-dasharray="10 251" stroke-dashoffset="-241.1"/>
+          </svg>
+          <div class="donut-center-text">
+            <span class="pct">42%</span>
+            <span class="sub">Groceries</span>
+          </div>
+        </div>
+        <div class="cat-breakdown-list">
+          <div class="cat-row">
+            <span class="dot dot-orange"></span>
+            <span class="label">Grocery & Staples</span>
+            <strong>42% (₹35.36 L)</strong>
+          </div>
+          <div class="cat-row">
+            <span class="dot dot-green"></span>
+            <span class="label">Fruits & Vegetables</span>
+            <strong>28% (₹23.57 L)</strong>
+          </div>
+          <div class="cat-row">
+            <span class="dot dot-blue"></span>
+            <span class="label">Dairy, Bread & Eggs</span>
+            <strong>16% (₹13.47 L)</strong>
+          </div>
+          <div class="cat-row">
+            <span class="dot dot-amber"></span>
+            <span class="label">Bakery & Snacks</span>
+            <strong>10% (₹8.42 L)</strong>
+          </div>
+          <div class="cat-row">
+            <span class="dot dot-purple"></span>
+            <span class="label">Personal & Home</span>
+            <strong>4% (₹3.36 L)</strong>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Lower Section: Locality Performance Table & Logistics -->
+  <section class="performance-split-row">
+    <!-- Left Table: Locality Breakdown -->
+    <div class="table-container">
+      <div class="section-table-head">
+        <div>
+          <h3 class="table-title">Micro-Market Locality Performance</h3>
+          <p class="table-sub">Order density, GMV realization, and market penetration across top city clusters</p>
+        </div>
+        <div class="city-selector-pills">
+          <button class="cpill" [class.active]="selectedCity() === 'ALL'" (click)="setCity('ALL')">All Cities</button>
+          <button class="cpill" [class.active]="selectedCity() === 'Pune'" (click)="setCity('Pune')">Pune</button>
+          <button class="cpill" [class.active]="selectedCity() === 'Nagpur'" (click)="setCity('Nagpur')">Nagpur</button>
         </div>
       </div>
 
-      <!-- Top Performing Merchants Leaderboard -->
-      <div class="data-panel-card">
-        <div class="panel-header">
-          <div class="title-group">
-            <h3>Top Performing Storefronts</h3>
-            <p>Highest order velocity and fulfillment reliability</p>
-          </div>
-          <span class="badge badge-success">Top Tier</span>
-        </div>
-
-        <div class="merchants-leaderboard">
-          @for (merchant of data.topMerchants; track merchant.id; let idx = $index) {
-            <div class="merchant-rank-row">
-              <div class="rank-badge" [class.gold]="idx === 0" [class.silver]="idx === 1" [class.bronze]="idx === 2">
-                #{{ idx + 1 }}
-              </div>
-              <div class="merchant-info">
-                <span class="merchant-name">{{ merchant.name }}</span>
-                <span class="merchant-city">📍 {{ merchant.city }} • {{ merchant.orders }} fulfilled orders</span>
-              </div>
-              <div class="merchant-gmv">
-                <span class="gmv-val">{{ merchant.gmvPaise | inrCurrency }}</span>
-              </div>
-            </div>
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th>Locality & City</th>
+            <th>Active Stores</th>
+            <th>Orders Fulfilled</th>
+            <th>Total GMV</th>
+            <th>AOV</th>
+            <th>Growth Rate</th>
+            <th>Market Share</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (loc of localities(); track loc.locality) {
+            <tr>
+              <td class="td-loc">
+                <span class="loc-pin">📍</span>
+                <div>
+                  <strong class="loc-name">{{ loc.locality }}</strong>
+                  <div class="loc-city">{{ loc.city }}</div>
+                </div>
+              </td>
+              <td>{{ loc.merchantsCount }} outlets</td>
+              <td><strong>{{ loc.ordersCount | number }}</strong></td>
+              <td class="td-gmv">{{ loc.gmvFormatted }}</td>
+              <td>{{ loc.aovFormatted }}</td>
+              <td class="td-growth">
+                <span class="growth-badge">{{ loc.growthPct }}</span>
+              </td>
+              <td>
+                <div class="share-cell">
+                  <div class="share-bar-wrap">
+                    <div class="share-bar" [style.width.%]="loc.sharePercent"></div>
+                  </div>
+                  <span>{{ loc.sharePercent }}%</span>
+                </div>
+              </td>
+            </tr>
           }
-        </div>
+        </tbody>
+      </table>
+    </div>
 
-        <div class="panel-footer-note">
-          <span>* Minimum 98% counter pickup compliance required to retain Top Tier platform placement.</span>
+    <!-- Right Operations Card -->
+    <div class="operations-card">
+      <h3 class="card-title">Delivery Operations & SLAs</h3>
+      <p class="card-sub">Last-mile rider dispatch telemetry</p>
+
+      <div class="ops-kpis">
+        <div class="ops-item">
+          <span class="ops-val text-green">94.8%</span>
+          <span class="ops-lbl">On-Time Delivery Rate</span>
+        </div>
+        <div class="ops-item">
+          <span class="ops-val">2.4 km</span>
+          <span class="ops-lbl">Average Trip Radius</span>
+        </div>
+        <div class="ops-item">
+          <span class="ops-val text-orange">6 PM - 9 PM</span>
+          <span class="ops-lbl">Peak Evening Surge</span>
+        </div>
+        <div class="ops-item">
+          <span class="ops-val">4.8 ★</span>
+          <span class="ops-lbl">Rider Service Rating</span>
+        </div>
+      </div>
+
+      <div class="fleet-split mt-4">
+        <h4>Fulfillment Fleet Mix</h4>
+        <div class="fleet-row">
+          <span>In-House Merchant Fleet</span>
+          <strong>68%</strong>
+        </div>
+        <div class="fleet-row">
+          <span>Shadowfax Regional</span>
+          <strong>22%</strong>
+        </div>
+        <div class="fleet-row">
+          <span>Dunzo Local Direct</span>
+          <strong>10%</strong>
         </div>
       </div>
     </div>
-  }
+  </section>
 </div>

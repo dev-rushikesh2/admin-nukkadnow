@@ -1,521 +1,557 @@
-<div class="overview-dashboard-container">
-  <!-- Header with Live System Status -->
-  <admin-page-header
-    title="Platform Operations Command Center"
-    subtitle="Real-time multi-city commerce telemetry, order tracking & safety governance"
-    breadcrumb="Console / Command Center">
-    <div actions>
-      <div class="system-status-indicator">
-        <span class="pulse-dot"></span>
-        <span class="status-text">All Gateway Nodes Operational</span>
-      </div>
-      <button class="admin-btn btn-secondary btn-sm" (click)="refreshMetrics()">
-        ↻ Refresh
-      </button>
+<div class="overview-dashboard-wrapper">
+  <!-- Top Greeting Header & Live Coverage Badge -->
+  <div class="overview-header-row">
+    <div class="greeting-box">
+      <h1 class="greeting-title">Good evening, {{ operatorGreetingName() }} 👋</h1>
+      <p class="greeting-subtitle">Here's what's happening on NukkadNow across all your locations.</p>
     </div>
-  </admin-page-header>
 
-  <!-- Persona Dashboard Navigation (Screens #1, #2, #3, #4, #5) -->
-  <div class="persona-tabs-bar">
-    <button
-      type="button"
-      class="persona-tab"
-      [class.active]="activePersona() === 'GLOBAL'"
-      (click)="setPersona('GLOBAL')">
-      🌐 Global Operations (Super Admin)
-    </button>
-    <button
-      type="button"
-      class="persona-tab"
-      [class.active]="activePersona() === 'ROOT'"
-      (click)="setPersona('ROOT')">
-      👑 Root Admin Executive
-    </button>
-    <button
-      type="button"
-      class="persona-tab"
-      [class.active]="activePersona() === 'CITY_OPS'"
-      (click)="setPersona('CITY_OPS')">
-      🏙️ City Operations ({{ activeCityScopeName() }})
-    </button>
-    <button
-      type="button"
-      class="persona-tab"
-      [class.active]="activePersona() === 'VERIFICATION'"
-      (click)="setPersona('VERIFICATION')">
-      🛡️ Verification Triage
-    </button>
-    <button
-      type="button"
-      class="persona-tab"
-      [class.active]="activePersona() === 'SUPPORT'"
-      (click)="setPersona('SUPPORT')">
-      🎧 Support & Helpdesk
-    </button>
+    <!-- Live Coverage Widget Card -->
+    <div class="live-coverage-card" routerLink="/localities/city-coverage" title="View Municipal Live Coverage">
+      <div class="live-coverage-icon">
+        <svg viewBox="0 0 24 24" fill="none" stroke="#16a34a" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"></path>
+          <circle cx="12" cy="10" r="3"></circle>
+        </svg>
+      </div>
+      <div class="live-coverage-details">
+        <div class="live-coverage-tag">Live Coverage</div>
+        <div class="live-coverage-numbers">
+          <strong>{{ metrics().liveCoverage?.cities || 5 }} Cities</strong>
+          <span class="coverage-sep">|</span>
+          <span>{{ metrics().liveCoverage?.localities || 23 }} Localities</span>
+          <span class="coverage-sep">|</span>
+          <span>{{ metrics().liveCoverage?.activeMerchants || 342 }} Active Merchants</span>
+        </div>
+      </div>
+    </div>
   </div>
 
-  <!-- PERSONA VIEW 1: ROOT ADMIN EXECUTIVE DASHBOARD (Screen #1) -->
-  @if (activePersona() === 'ROOT') {
-    <div class="persona-content animate-fade-in">
-      <div class="metrics-grid">
-        <admin-metric-card
-          title="All-City Gross GMV"
-          [value]="personaData()?.rootAdmin?.globalGmvRupees ? '₹ ' + (personaData()?.rootAdmin?.globalGmvRupees / 100).toLocaleString('en-IN') : '₹ 52,458.00'"
-          delta="+28.4% MoM"
-          deltaType="positive"
-          period="across 4 cities"
-          icon="💰"
-          [highlight]="true">
-        </admin-metric-card>
-        <admin-metric-card
-          title="Platform Take Rate"
-          [value]="(personaData()?.rootAdmin?.platformTakeRatePct || 3.8) + '%'"
-          delta="+0.4% QoQ"
-          deltaType="positive"
-          period="commission blend"
-          icon="📈">
-        </admin-metric-card>
-        <admin-metric-card
-          title="Gross Margin (EBITDA)"
-          [value]="(personaData()?.rootAdmin?.investorGrossMarginPct || 78.4) + '%'"
-          delta="Unit Economics"
-          deltaType="positive"
-          period="healthy profit"
-          icon="💎">
-        </admin-metric-card>
-        <admin-metric-card
-          title="Cloud Infra Costs"
-          [value]="personaData()?.rootAdmin?.cloudInfraCostRupees ? '₹ ' + (personaData()?.rootAdmin?.cloudInfraCostRupees / 100).toLocaleString('en-IN') : '₹ 428.00'"
-          delta="11 Microservices"
-          deltaType="neutral"
-          period="AWS & DigitalOcean"
-          icon="☁️">
-        </admin-metric-card>
+  <!-- Row 1: 4 Primary High-Density Stat Cards -->
+  <div class="metrics-cards-grid">
+    <!-- Card 1: GMV -->
+    <div class="kpi-card kpi-gmv">
+      <div class="kpi-icon-container bg-orange-soft">
+        <svg class="kpi-svg text-orange" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"></path>
+          <line x1="3" y1="6" x2="21" y2="6"></line>
+          <path d="M16 10a4 4 0 0 1-8 0"></path>
+        </svg>
       </div>
-
-      <!-- Multi-City Expansion Waterfall Table -->
-      <div class="dashboard-card mt-3">
-        <div class="card-title-bar">
-          <h3>📊 Municipal Territories Performance & Growth Waterfall</h3>
-          <span class="badge badge-info">Authoritative Multi-City GMV</span>
+      <div class="kpi-content">
+        <span class="kpi-label">GMV (Gross Merchandise Value)</span>
+        <div class="kpi-value-row">
+          <span class="kpi-value">{{ metrics().todayGmv }}</span>
+          <span class="kpi-badge badge-positive">{{ metrics().todayGmvDelta }}</span>
         </div>
-        <div class="card-body p-0">
-          <table class="admin-table">
-            <thead>
-              <tr>
-                <th>Municipal City</th>
-                <th>Gross GMV (Rupees)</th>
-                <th>MoM Growth Rate</th>
-                <th>Active Storefronts</th>
-                <th>Performance Status</th>
-              </tr>
-            </thead>
-            <tbody>
-              @for (city of personaData()?.rootAdmin?.activeCities || []; track city.city) {
-                <tr>
-                  <td class="font-bold">📍 {{ city.city }}</td>
-                  <td class="font-mono font-medium">₹ {{ (city.gmvRupees / 100).toLocaleString('en-IN') }}</td>
-                  <td class="text-success font-semibold">{{ city.growthPct }}</td>
-                  <td>{{ city.activeMerchants }} Outlets</td>
-                  <td><span class="status-badge success">Strong Traction</span></td>
-                </tr>
-              }
-            </tbody>
-          </table>
-        </div>
+        <span class="kpi-subtext">{{ metrics().todayGmvPeriod || 'vs previous 30 days' }}</span>
       </div>
     </div>
-  }
 
-  <!-- PERSONA VIEW 2: CITY OPERATIONS MANAGER DASHBOARD (Screen #3) -->
-  @if (activePersona() === 'CITY_OPS') {
-    <div class="persona-content animate-fade-in">
-      <div class="metrics-grid">
-        <admin-metric-card
-          [title]="activeCityScopeName() + ' Delayed Pickups'"
-          [value]="(personaData()?.cityOps?.delayedPickupsCount || 3).toString()"
-          delta="Action Required"
-          deltaType="negative"
-          period="> 15m past ready"
-          icon="⚠️"
-          [highlight]="true">
-        </admin-metric-card>
-        <admin-metric-card
-          title="Merchant Online Ratio"
-          [value]="personaData()?.cityOps?.merchantOnlineRatio || '94.2%'"
-          delta="High Availability"
-          deltaType="positive"
-          period="active operating hours"
-          icon="🏬">
-        </admin-metric-card>
-        <admin-metric-card
-          title="Active Couriers on Road"
-          [value]="(personaData()?.cityOps?.activeCouriersOnRoad || 26).toString()"
-          delta="Nagpur Fleet"
-          deltaType="positive"
-          period="last-mile delivery"
-          icon="🛵">
-        </admin-metric-card>
+    <!-- Card 2: Total Orders -->
+    <div class="kpi-card kpi-orders">
+      <div class="kpi-icon-container bg-green-soft">
+        <svg class="kpi-svg text-green" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="9" cy="21" r="1"></circle>
+          <circle cx="20" cy="21" r="1"></circle>
+          <path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"></path>
+        </svg>
       </div>
-
-      <div class="dashboard-card mt-3">
-        <div class="card-title-bar">
-          <h3>📍 Micro-Market Locality Load & Congestion Breakdown ({{ activeCityScopeName() }})</h3>
-          <span class="badge badge-warning">Live Fleet Routing</span>
+      <div class="kpi-content">
+        <span class="kpi-label">Total Orders</span>
+        <div class="kpi-value-row">
+          <span class="kpi-value">{{ metrics().totalOrdersFormatted || (metrics().totalOrders | number) }}</span>
+          <span class="kpi-badge badge-positive">{{ metrics().totalOrdersDelta }}</span>
         </div>
-        <div class="locality-breakdown-list">
-          @for (loc of personaData()?.cityOps?.localityPressure || []; track loc.locality) {
-            <div class="locality-row">
-              <div class="locality-info">
-                <span class="locality-name">{{ loc.locality }}</span>
-                <span class="locality-stats">{{ loc.activeOrders }} Active Orders Stream</span>
-              </div>
-              <div class="pressure-bar-container">
-                <div class="pressure-fill" [ngClass]="loc.status.toLowerCase()" [style.width.%]="loc.loadPct"></div>
-              </div>
-              <span class="pressure-label" [ngClass]="{ warning: loc.loadPct > 65 }">
-                {{ loc.status }} ({{ loc.loadPct }}%)
-              </span>
-            </div>
-          }
-        </div>
+        <span class="kpi-subtext">{{ metrics().totalOrdersPeriod || 'vs previous 30 days' }}</span>
       </div>
     </div>
-  }
 
-  <!-- PERSONA VIEW 3: VERIFICATION STAFF DASHBOARD (Screen #4) -->
-  @if (activePersona() === 'VERIFICATION') {
-    <div class="persona-content animate-fade-in">
-      <div class="metrics-grid">
-        <admin-metric-card
-          title="Pending KYC Queue"
-          [value]="(personaData()?.verificationStaff?.pendingQueueCount || 5).toString()"
-          delta="Active Triage"
-          deltaType="neutral"
-          period="awaiting review"
-          icon="🛡️"
-          [highlight]="true">
-        </admin-metric-card>
-        <admin-metric-card
-          title="Urgent SLA Breaches"
-          [value]="(personaData()?.verificationStaff?.slaUrgentCount || 2).toString()"
-          delta="< 2 hours left"
-          deltaType="negative"
-          period="expedite review"
-          icon="⏰">
-        </admin-metric-card>
-        <admin-metric-card
-          title="Verified This Week"
-          [value]="(personaData()?.verificationStaff?.verifiedThisWeekCount || 18).toString()"
-          delta="+4 vs last week"
-          deltaType="positive"
-          period="approved partners"
-          icon="✅">
-        </admin-metric-card>
-        <admin-metric-card
-          title="Rejection Rate"
-          [value]="(personaData()?.verificationStaff?.rejectionRatePct || 8.4) + '%'"
-          delta="Mainly blurry FSSAI"
-          deltaType="neutral"
-          period="regulatory audit"
-          icon="📋">
-        </admin-metric-card>
+    <!-- Card 3: Active Merchants -->
+    <div class="kpi-card kpi-merchants">
+      <div class="kpi-icon-container bg-purple-soft">
+        <svg class="kpi-svg text-purple" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M3 21h18"></path>
+          <path d="M5 21V10.85a3 3 0 0 0-.8-2.1L3.3 7.7a1 1 0 0 1-.3-.7V4a1 1 0 0 1 1-1h16a1 1 0 0 1 1 1v3a1 1 0 0 1-.3.7l-.9.95a3 3 0 0 0-.8 2.2V21"></path>
+          <path d="M9 10a3 3 0 0 0 6 0"></path>
+        </svg>
       </div>
+      <div class="kpi-content">
+        <span class="kpi-label">Active Merchants</span>
+        <div class="kpi-value-row">
+          <span class="kpi-value">{{ metrics().activeMerchants }}</span>
+          <span class="kpi-badge badge-positive">{{ metrics().activeMerchantsDelta }}</span>
+        </div>
+        <span class="kpi-subtext">{{ metrics().activeMerchantsPeriod || 'vs previous 30 days' }}</span>
+      </div>
+    </div>
 
-      <div class="dashboard-card mt-3">
-        <div class="card-title-bar">
-          <h3>🛡️ Merchant Onboarding Verification Funnel</h3>
-          <button type="button" class="admin-btn btn-primary btn-sm" (click)="navigateTo('/merchant-verification')">
-            Open Full Verification Queue →
+    <!-- Card 4: Customers -->
+    <div class="kpi-card kpi-customers">
+      <div class="kpi-icon-container bg-blue-soft">
+        <svg class="kpi-svg text-blue" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path>
+          <circle cx="9" cy="7" r="4"></circle>
+          <path d="M23 21v-2a4 4 0 0 0-3-3.87"></path>
+          <path d="M16 3.13a4 4 0 0 1 0 7.75"></path>
+        </svg>
+      </div>
+      <div class="kpi-content">
+        <span class="kpi-label">Customers</span>
+        <div class="kpi-value-row">
+          <span class="kpi-value">{{ metrics().totalCustomersFormatted || (metrics().totalCustomers | number) }}</span>
+          <span class="kpi-badge badge-positive">{{ metrics().totalCustomersDelta }}</span>
+        </div>
+        <span class="kpi-subtext">{{ metrics().totalCustomersPeriod || 'vs previous 30 days' }}</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Row 2: Platform Performance (65%) + Operational Alerts (35%) -->
+  <div class="overview-split-row">
+    <!-- Left: Platform Performance Chart Card -->
+    <div class="overview-card performance-chart-card">
+      <div class="card-header-bar">
+        <div class="card-title-group">
+          <div class="header-icon-box orange">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <line x1="18" y1="20" x2="18" y2="10"></line>
+              <line x1="12" y1="20" x2="12" y2="4"></line>
+              <line x1="6" y1="20" x2="6" y2="14"></line>
+            </svg>
+          </div>
+          <div>
+            <h3 class="card-main-title">Platform Performance</h3>
+            <span class="card-sub-title">GMV and Orders trend over time</span>
+          </div>
+        </div>
+
+        <!-- Range Buttons -->
+        <div class="time-range-pills">
+          <button
+            type="button"
+            class="range-pill-btn"
+            [class.active]="selectedTimeRange() === '7D'"
+            (click)="setTimeRange('7D')">
+            7 Days
+          </button>
+          <button
+            type="button"
+            class="range-pill-btn"
+            [class.active]="selectedTimeRange() === '30D'"
+            (click)="setTimeRange('30D')">
+            30 Days
+          </button>
+          <button
+            type="button"
+            class="range-pill-btn"
+            [class.active]="selectedTimeRange() === '90D'"
+            (click)="setTimeRange('90D')">
+            90 Days
           </button>
         </div>
-        <div class="card-body p-0">
-          <table class="admin-table">
-            <thead>
-              <tr>
-                <th>Verification Funnel Stage</th>
-                <th>Queued Applications</th>
-                <th>Compliance SLA</th>
-                <th>Action</th>
-              </tr>
-            </thead>
-            <tbody>
-              @for (stg of personaData()?.verificationStaff?.stagesBreakdown || []; track stg.stage) {
-                <tr>
-                  <td class="font-bold">{{ stg.stage }}</td>
-                  <td class="font-mono font-medium">{{ stg.count }} Merchants</td>
-                  <td><span class="badge badge-warning">24h SLA</span></td>
-                  <td>
-                    <button type="button" class="admin-btn btn-secondary btn-sm" (click)="navigateTo('/merchant-verification')">
-                      Review Next
-                    </button>
-                  </td>
-                </tr>
+      </div>
+
+      <!-- Dual Series Graph -->
+      <div class="chart-viewport-box">
+        <!-- Dual Y-Axis Labels & SVG Canvas Container -->
+        <div class="graph-canvas-row">
+          <!-- Left Y-Axis: GMV -->
+          <div class="y-axis y-axis-left">
+            <span>₹3.0 L</span>
+            <span>₹2.5 L</span>
+            <span>₹2.0 L</span>
+            <span>₹1.5 L</span>
+            <span>₹1.0 L</span>
+            <span>₹0.5 L</span>
+            <span>₹0</span>
+          </div>
+
+          <!-- Main SVG Canvas with Guide Lines -->
+          <div class="svg-stage">
+            <svg viewBox="0 0 600 150" class="performance-svg" preserveAspectRatio="none">
+              <defs>
+                <linearGradient id="gmvGradient" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0%" stop-color="#ea580c" stop-opacity="0.22" />
+                  <stop offset="100%" stop-color="#ea580c" stop-opacity="0.0" />
+                </linearGradient>
+                <linearGradient id="ordersGradient" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0%" stop-color="#16a34a" stop-opacity="0.18" />
+                  <stop offset="100%" stop-color="#16a34a" stop-opacity="0.0" />
+                </linearGradient>
+              </defs>
+
+              <!-- Subtle Horizontal Grid Lines -->
+              <line x1="0" y1="10" x2="600" y2="10" stroke="#f1f5f9" stroke-dasharray="3,3" />
+              <line x1="0" y1="32" x2="600" y2="32" stroke="#f1f5f9" stroke-dasharray="3,3" />
+              <line x1="0" y1="55" x2="600" y2="55" stroke="#f1f5f9" stroke-dasharray="3,3" />
+              <line x1="0" y1="77" x2="600" y2="77" stroke="#f1f5f9" stroke-dasharray="3,3" />
+              <line x1="0" y1="100" x2="600" y2="100" stroke="#f1f5f9" stroke-dasharray="3,3" />
+              <line x1="0" y1="122" x2="600" y2="122" stroke="#f1f5f9" stroke-dasharray="3,3" />
+              <line x1="0" y1="145" x2="600" y2="145" stroke="#e2e8f0" stroke-width="1.5" />
+
+              <!-- GMV Area Fill (Orange) -->
+              <polygon [attr.points]="getGmvPolygon()" fill="url(#gmvGradient)" />
+
+              <!-- Orders Area Fill (Green) -->
+              <polygon [attr.points]="getOrdersPolygon()" fill="url(#ordersGradient)" />
+
+              <!-- GMV Curve (Orange) -->
+              <polyline
+                [attr.points]="getGmvPolyline()"
+                fill="none"
+                stroke="#ea580c"
+                stroke-width="2.5"
+                stroke-linecap="round"
+                stroke-linejoin="round" />
+
+              <!-- Orders Curve (Green) -->
+              <polyline
+                [attr.points]="getOrdersPolyline()"
+                fill="none"
+                stroke="#16a34a"
+                stroke-width="2.5"
+                stroke-linecap="round"
+                stroke-linejoin="round" />
+
+              <!-- GMV Data Points (Orange Dots) -->
+              @for (point of currentChartPoints(); track point.label; let idx = $index) {
+                <circle
+                  [attr.cx]="getX(idx, currentChartPoints().length)"
+                  [attr.cy]="getGmvY(point.gmv)"
+                  r="3.5"
+                  fill="#ea580c"
+                  stroke="#ffffff"
+                  stroke-width="1.5"
+                  class="chart-dot" />
               }
-            </tbody>
-          </table>
-        </div>
-      </div>
-    </div>
-  }
 
-  <!-- PERSONA VIEW 4: SUPPORT STAFF DASHBOARD (Screen #5) -->
-  @if (activePersona() === 'SUPPORT') {
-    <div class="persona-content animate-fade-in">
-      <div class="metrics-grid">
-        <admin-metric-card
-          title="Open Support Backlog"
-          [value]="(personaData()?.supportStaff?.openTicketsCount || 7).toString()"
-          delta="Active Queue"
-          deltaType="neutral"
-          period="customers & merchants"
-          icon="🎧"
-          [highlight]="true">
-        </admin-metric-card>
-        <admin-metric-card
-          title="Urgent P1 Blockers"
-          [value]="(personaData()?.supportStaff?.urgentP1TicketsCount || 2).toString()"
-          delta="Immediate Response"
-          deltaType="negative"
-          period="order fulfillment issues"
-          icon="🚨">
-        </admin-metric-card>
-        <admin-metric-card
-          title="Avg First Response Time"
-          [value]="(personaData()?.supportStaff?.avgFirstResponseTimeMinutes || 1.8) + ' mins'"
-          delta="Ultra Fast SLA"
-          deltaType="positive"
-          period="live chat & tickets"
-          icon="⚡">
-        </admin-metric-card>
-        <admin-metric-card
-          title="CSAT Satisfaction"
-          [value]="(personaData()?.supportStaff?.csatScore || 4.8) + ' / 5.0'"
-          delta="★ 98% Positive"
-          deltaType="positive"
-          period="customer ratings"
-          icon="⭐">
-        </admin-metric-card>
-      </div>
+              <!-- Orders Data Points (Green Dots) -->
+              @for (point of currentChartPoints(); track point.label; let idx = $index) {
+                <circle
+                  [attr.cx]="getX(idx, currentChartPoints().length)"
+                  [attr.cy]="getOrdersY(point.orders)"
+                  r="3.5"
+                  fill="#16a34a"
+                  stroke="#ffffff"
+                  stroke-width="1.5"
+                  class="chart-dot" />
+              }
+            </svg>
 
-      <div class="dashboard-card mt-3">
-        <div class="card-title-bar">
-          <h3>🎧 Support Queue Priority Distribution</h3>
-          <button type="button" class="admin-btn btn-primary btn-sm" (click)="navigateTo('/support-tickets')">
-            Open Support Tickets Queue →
-          </button>
+            <!-- X-Axis Date Labels -->
+            <div class="x-axis-dates">
+              @for (point of currentChartPoints(); track point.label) {
+                <span class="x-date-label">{{ point.label }}</span>
+              }
+            </div>
+          </div>
+
+          <!-- Right Y-Axis: Orders -->
+          <div class="y-axis y-axis-right">
+            <span>300</span>
+            <span>250</span>
+            <span>200</span>
+            <span>150</span>
+            <span>100</span>
+            <span>50</span>
+            <span>0</span>
+          </div>
         </div>
-        <div class="card-body">
-          <div class="priority-badges-row">
-            <div class="priority-card urgent">
-              <span class="p-count">{{ personaData()?.supportStaff?.ticketsByPriority?.urgent || 2 }}</span>
-              <span class="p-lbl">P1 Urgent SLA</span>
-            </div>
-            <div class="priority-card high">
-              <span class="p-count">{{ personaData()?.supportStaff?.ticketsByPriority?.high || 3 }}</span>
-              <span class="p-lbl">P2 High Priority</span>
-            </div>
-            <div class="priority-card normal">
-              <span class="p-count">{{ personaData()?.supportStaff?.ticketsByPriority?.normal || 2 }}</span>
-              <span class="p-lbl">P3 Normal Support</span>
-            </div>
+
+        <!-- Legend at Bottom of Chart -->
+        <div class="chart-legend-row">
+          <div class="legend-chip">
+            <span class="dot-indicator bg-orange"></span>
+            <span class="legend-text">GMV (₹)</span>
+          </div>
+          <div class="legend-chip">
+            <span class="dot-indicator bg-green"></span>
+            <span class="legend-text">Orders</span>
           </div>
         </div>
       </div>
     </div>
-  }
 
-  <!-- PERSONA VIEW 5: GLOBAL OPERATIONS (Screen #2) -->
-  @if (activePersona() === 'GLOBAL') {
-    <!-- City Scope Filter Toolbar (Root & Super Admin can switch; City Manager is locked) -->
-    @if (sessionService.isRoot() || sessionService.isSuperAdmin()) {
-      <div class="city-filter-toolbar">
-        <span class="filter-label">Municipal Jurisdiction:</span>
-        <div class="filter-pills">
-          <button 
-            type="button" 
-            class="city-pill" 
-            [class.active]="selectedCityFilter() === 'ALL'" 
-            (click)="setCityFilter('ALL')">
-            🌐 All Cities (Global Command)
-          </button>
-          <button 
-            type="button" 
-            class="city-pill" 
-            [class.active]="selectedCityFilter() === 'Nagpur'" 
-            (click)="setCityFilter('Nagpur')">
-            📍 Nagpur
-          </button>
-          <button 
-            type="button" 
-            class="city-pill" 
-            [class.active]="selectedCityFilter() === 'Akola'" 
-            (click)="setCityFilter('Akola')">
-            📍 Akola
-          </button>
-          <button 
-            type="button" 
-            class="city-pill" 
-            [class.active]="selectedCityFilter() === 'Amravati'" 
-            (click)="setCityFilter('Amravati')">
-            📍 Amravati
-          </button>
-          <button 
-            type="button" 
-            class="city-pill" 
-            [class.active]="selectedCityFilter() === 'Pune'" 
-            (click)="setCityFilter('Pune')">
-            📍 Pune
-          </button>
+    <!-- Right: Operational Alerts Card -->
+    <div class="overview-card alerts-card">
+      <div class="card-header-bar">
+        <div class="card-title-group">
+          <div class="header-icon-box orange">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"></path>
+              <path d="M13.73 21a2 2 0 0 1-3.46 0"></path>
+            </svg>
+          </div>
+          <div>
+            <h3 class="card-main-title">Operational Alerts</h3>
+            <span class="card-sub-title">Action required items</span>
+          </div>
         </div>
       </div>
-    } @else if (sessionService.geoAssignment()) {
-      <div class="assigned-city-banner">
-        <span class="banner-icon">📍</span>
-        <span>Operating under <strong>{{ sessionService.geoAssignment()?.cityName }} Municipal Territory</strong> ({{ sessionService.geoAssignment()?.state }}) · Cross-city access isolated</span>
+
+      <!-- 4 Stacked Alert Rows strictly matching screenshot -->
+      <div class="alerts-list">
+        @for (alert of operationalAlerts(); track alert.id) {
+          <div class="alert-row-item" (click)="navigateTo(alert.route)">
+            <!-- Icon -->
+            <div class="alert-icon-box" [ngClass]="alert.type">
+              <ng-container [ngSwitch]="alert.type">
+                <svg *ngSwitchCase="'merchant'" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M3 21h18"></path>
+                  <path d="M5 21V10.85a3 3 0 0 0-.8-2.1L3.3 7.7a1 1 0 0 1-.3-.7V4a1 1 0 0 1 1-1h16a1 1 0 0 1 1 1v3a1 1 0 0 1-.3.7l-.9.95a3 3 0 0 0-.8 2.2V21"></path>
+                  <path d="M9 10a3 3 0 0 0 6 0"></path>
+                </svg>
+                <svg *ngSwitchCase="'refund'" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <polyline points="23 4 23 10 17 10"></polyline>
+                  <polyline points="1 20 1 14 7 14"></polyline>
+                  <path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"></path>
+                </svg>
+                <svg *ngSwitchCase="'support'" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M3 18v-6a9 9 0 0 1 18 0v6"></path>
+                  <path d="M21 19a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h3zM3 19a2 2 0 0 0 2 2h1a2 2 0 0 0 2-2v-3a2 2 0 0 0-2-2H3z"></path>
+                </svg>
+                <svg *ngSwitchCase="'payment'" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <rect x="1" y="4" width="22" height="16" rx="2" ry="2"></rect>
+                  <line x1="1" y1="10" x2="23" y2="10"></line>
+                </svg>
+              </ng-container>
+            </div>
+
+            <!-- Counter Badge -->
+            <div class="alert-count-badge" [ngClass]="alert.severity">
+              {{ alert.count }}
+            </div>
+
+            <!-- Text Content -->
+            <div class="alert-content">
+              <span class="alert-title">{{ alert.title }}</span>
+              <span class="alert-subtitle">{{ alert.subtitle }}</span>
+            </div>
+
+            <!-- Right Chevron -->
+            <span class="alert-chevron">›</span>
+          </div>
+        }
       </div>
-    }
+    </div>
+  </div>
 
-    <!-- High-Level KPI Metric Tiles -->
-    <div class="metrics-grid">
-      <admin-metric-card
-        [title]="'Today\'s GMV (' + activeCityScopeName() + ')'"
-        [value]="metrics()?.todayGmv || '₹ 0.00'"
-        [delta]="metrics()?.todayGmvDelta || '+0%'"
-        deltaType="positive"
-        period="vs yesterday"
-        icon="💰"
-        [highlight]="true">
-      </admin-metric-card>
+  <!-- Row 3: City Performance (60%) + Marketplace Mix (40%) -->
+  <div class="overview-split-row">
+    <!-- Left: City Performance Table Card -->
+    <div class="overview-card city-performance-card">
+      <div class="card-header-bar">
+        <div class="card-title-group">
+          <div class="header-icon-box orange">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"></path>
+              <circle cx="12" cy="10" r="3"></circle>
+            </svg>
+          </div>
+          <div>
+            <h3 class="card-main-title">City Performance</h3>
+            <span class="card-sub-title">Business overview by city</span>
+          </div>
+        </div>
 
-      <admin-metric-card
-        title="Active Merchants"
-        [value]="(metrics()?.activeMerchants ?? 0).toString()"
-        [delta]="metrics()?.activeMerchantsDelta || '0 onboarding'"
-        deltaType="positive"
-        period="this week"
-        icon="🏬">
-      </admin-metric-card>
+        <a routerLink="/localities/city-coverage" class="card-action-link green-link">
+          View All Cities →
+        </a>
+      </div>
 
-      <admin-metric-card
-        title="In-Flight Orders"
-        [value]="(metrics()?.inFlightOrders ?? 0).toString()"
-        [delta]="metrics()?.inFlightOrdersAdherence || 'Adherence'"
-        deltaType="positive"
-        period="pickup adherence"
-        icon="🛍️">
-      </admin-metric-card>
-
-      <admin-metric-card
-        title="KYC Verification Queue"
-        [value]="(metrics()?.kycVerificationQueue ?? 0).toString()"
-        [delta]="metrics()?.kycQueueSla || 'SLA'"
-        deltaType="neutral"
-        period="compliance queue"
-        icon="🛡️">
-      </admin-metric-card>
-
-      <admin-metric-card
-        title="Pending Refunds"
-        [value]="(metrics()?.pendingRefunds ?? 0).toString()"
-        [delta]="metrics()?.pendingRefundsAmount || '₹ 0 total'"
-        deltaType="negative"
-        period="requires dual-sign"
-        icon="↩️">
-      </admin-metric-card>
-
-      <admin-metric-card
-        title="System Mesh P95 Latency"
-        [value]="metrics()?.meshLatency || '42 ms'"
-        [delta]="metrics()?.meshLatencyHealth || 'Healthy'"
-        deltaType="positive"
-        period="microservices"
-        icon="⚡">
-      </admin-metric-card>
+      <!-- City Performance Table -->
+      <div class="table-responsive">
+        <table class="overview-data-table">
+          <thead>
+            <tr>
+              <th class="col-num">#</th>
+              <th>City</th>
+              <th class="text-right">Active Merchants</th>
+              <th class="text-right">Orders</th>
+              <th class="text-right">GMV</th>
+              <th class="text-right">Growth (GMV)</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (city of cityPerformance(); track city.id) {
+              <tr class="table-row">
+                <td class="col-num text-muted font-bold">{{ city.id }}</td>
+                <td class="font-bold">
+                  <span class="city-dot">●</span>
+                  <span class="city-name">{{ city.city }}</span>
+                </td>
+                <td class="text-right font-medium">{{ city.activeMerchants }}</td>
+                <td class="text-right font-medium">{{ city.orders | number }}</td>
+                <td class="text-right font-bold">{{ city.gmv }}</td>
+                <td class="text-right">
+                  <span class="growth-pill">▲ {{ city.growth }}</span>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
     </div>
 
-    <!-- Operational Focus Layout: 2 Columns -->
-    <div class="dashboard-split-grid">
-      <!-- Left Column: Locality Performance & Queue Pressure -->
-      <div class="dashboard-card">
-        <div class="card-title-bar">
-          <h3>📍 Locality Fulfillment Pressure ({{ activeCityScopeName() }})</h3>
-          <span class="badge badge-info">Live Stream</span>
+    <!-- Right: Marketplace Mix Card -->
+    <div class="overview-card marketplace-mix-card">
+      <div class="card-header-bar">
+        <div class="card-title-group">
+          <div class="header-icon-box orange">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="3" y="3" width="7" height="7"></rect>
+              <rect x="14" y="3" width="7" height="7"></rect>
+              <rect x="14" y="14" width="7" height="7"></rect>
+              <rect x="3" y="14" width="7" height="7"></rect>
+            </svg>
+          </div>
+          <div>
+            <h3 class="card-main-title">Marketplace Mix</h3>
+            <span class="card-sub-title">Platform user distribution (total: {{ marketplaceMix().totalUsers | number }})</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Donut Chart & Breakdown -->
+      <div class="marketplace-mix-body">
+        <!-- SVG Donut Chart with Cutout Center -->
+        <div class="donut-chart-box">
+          <svg viewBox="0 0 160 160" class="donut-svg">
+            <!-- Background Ring -->
+            <circle cx="80" cy="80" r="62" fill="none" stroke="#f1f5f9" stroke-width="18" />
+
+            <!-- Purple Segment (Staff: 2.6%) -->
+            <circle
+              cx="80"
+              cy="80"
+              r="62"
+              fill="none"
+              stroke="#8B5CF6"
+              stroke-width="18"
+              stroke-dasharray="10 379"
+              stroke-dashoffset="0" />
+
+            <!-- Green Segment (Merchants: 2.5%) -->
+            <circle
+              cx="80"
+              cy="80"
+              r="62"
+              fill="none"
+              stroke="#10B981"
+              stroke-width="18"
+              stroke-dasharray="10 379"
+              stroke-dashoffset="-10" />
+
+            <!-- Orange Segment (Customers: 94.9%) -->
+            <circle
+              cx="80"
+              cy="80"
+              r="62"
+              fill="none"
+              stroke="#EA580C"
+              stroke-width="18"
+              stroke-dasharray="369 389"
+              stroke-dashoffset="-20" />
+          </svg>
+
+          <!-- Cutout Center Label -->
+          <div class="donut-center-label">
+            <span class="center-value">{{ marketplaceMix().totalUsers | number }}</span>
+            <span class="center-subtext">Total Users</span>
+          </div>
         </div>
 
-        <div class="locality-breakdown-list">
-          @if (localityFulfillment().length === 0) {
-            <div class="empty-state-hint">
-              <span>No localized fulfillment pressure reported in current jurisdiction.</span>
+        <!-- Breakdown List matching screenshot -->
+        <div class="mix-legend-list">
+          @for (segment of marketplaceMix().segments; track segment.label) {
+            <div class="mix-legend-row">
+              <div class="legend-label-col">
+                <span class="mix-dot" [style.background-color]="segment.color"></span>
+                <span class="mix-label">{{ segment.label }}</span>
+              </div>
+              <span class="mix-count font-bold">{{ segment.count | number }}</span>
+              <span class="mix-pct text-muted">{{ segment.percentage }}%</span>
             </div>
-          } @else {
-            @for (loc of localityFulfillment(); track loc.name) {
-              <div class="locality-row">
-                <div class="locality-info">
-                  <span class="locality-name">{{ loc.name }}</span>
-                  <span class="locality-stats">{{ loc.outlets }} Outlets · {{ loc.activeBatches }} Active Batches</span>
-                </div>
-                <div class="pressure-bar-container">
-                  <div class="pressure-fill" [ngClass]="loc.status" [style.width.%]="loc.pressure"></div>
-                </div>
-                <span class="pressure-label" [ngClass]="{ warning: loc.status === 'high' }">
-                  {{ loc.status | titlecase }} ({{ loc.pressure }}%)
+          }
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Row 4: Recent Merchant Applications (Full Width) -->
+  <div class="overview-card recent-applications-card">
+    <div class="card-header-bar">
+      <div class="card-title-group">
+        <div class="header-icon-box orange">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M3 21h18"></path>
+            <path d="M5 21V10.85a3 3 0 0 0-.8-2.1L3.3 7.7a1 1 0 0 1-.3-.7V4a1 1 0 0 1 1-1h16a1 1 0 0 1 1 1v3a1 1 0 0 1-.3.7l-.9.95a3 3 0 0 0-.8 2.2V21"></path>
+            <path d="M9 10a3 3 0 0 0 6 0"></path>
+          </svg>
+        </div>
+        <div>
+          <h3 class="card-main-title">Recent Merchant Applications</h3>
+          <span class="card-sub-title">Latest merchant registration requests</span>
+        </div>
+      </div>
+
+      <a routerLink="/merchant-verification" class="card-action-link green-link">
+        View All Applications →
+      </a>
+    </div>
+
+    <!-- Merchant Applications Table -->
+    <div class="table-responsive">
+      <table class="overview-data-table">
+        <thead>
+          <tr>
+            <th class="col-num">#</th>
+            <th>Merchant / Business Name</th>
+            <th>Category</th>
+            <th>City</th>
+            <th>Submitted On</th>
+            <th>Status</th>
+            <th class="text-right">Action</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (app of recentApplications(); track app.id) {
+            <tr class="table-row">
+              <td class="col-num text-muted font-bold">{{ app.id }}</td>
+              <td class="font-bold business-name-cell">
+                <span class="store-icon-mini">🏪</span>
+                <span>{{ app.businessName }}</span>
+              </td>
+              <td>
+                <span class="category-pill" [ngClass]="app.categoryColor">
+                  {{ app.category }}
                 </span>
-              </div>
-            }
-          }
-        </div>
-      </div>
-
-      <!-- Right Column: Priority Security & Operations Log -->
-      <div class="dashboard-card">
-        <div class="card-title-bar">
-          <h3>🚨 Priority Action Triage</h3>
-          <span class="badge badge-warning">Operator Action Required</span>
-        </div>
-
-        <div class="action-triage-list">
-          @if (actionTriage().length === 0) {
-            <div class="empty-state-hint">
-              <span>✓ No urgent operational blockers. System operating normally.</span>
-            </div>
-          } @else {
-            @for (item of actionTriage(); track item.id) {
-              <div class="triage-item" [ngClass]="item.severity">
-                <div class="triage-icon">
-                  {{ item.type === 'KYC' ? '🛡️' : item.type === 'REFUND' ? '↩️' : '📦' }}
-                </div>
-                <div class="triage-content">
-                  <span class="triage-title">{{ item.title }}</span>
-                  <span class="triage-meta">{{ item.meta }}</span>
-                </div>
-                <button 
+              </td>
+              <td class="city-cell">
+                <span class="city-pin">📍</span>
+                <span>{{ app.city }}</span>
+              </td>
+              <td class="text-muted text-sm font-medium">{{ app.submittedOn }}</td>
+              <td>
+                <span class="app-status-badge" [ngClass]="app.statusType">
+                  <span class="status-icon">{{ app.statusType === 'danger' ? '⚠️' : '🕒' }}</span>
+                  <span>{{ app.status }}</span>
+                </span>
+              </td>
+              <td class="text-right">
+                <button
                   type="button"
-                  class="admin-btn btn-sm" 
-                  [ngClass]="item.severity === 'danger' ? 'btn-danger' : 'btn-secondary'" 
-                  (click)="navigateTo(item.route)">
-                  {{ item.type === 'KYC' ? 'Review' : item.type === 'REFUND' ? 'Authorize' : 'Inspect' }}
+                  class="view-action-btn"
+                  routerLink="/merchant-verification"
+                  title="View Merchant Application">
+                  <span class="eye-icon">👁</span> View
                 </button>
-              </div>
-            }
+              </td>
+            </tr>
           }
-        </div>
-      </div>
+        </tbody>
+      </table>
     </div>
-
-    <!-- Live Orders Inspection Table -->
-    <div class="dashboard-card recent-orders-section">
-      <div class="card-title-bar">
-        <h3>⚡ Real-Time Live Orders Stream ({{ activeCityScopeName() }})</h3>
-        <button type="button" class="admin-btn btn-secondary btn-sm" (click)="navigateTo('/orders')">View All Orders →</button>
-      </div>
-
-      <admin-data-table
-        [columns]="orderTableColumns"
-        [data]="recentOrders()"
-        [totalCount]="recentOrders().length"
-        (rowClick)="onOrderRowClick($event)">
-      </admin-data-table>
-    </div>
-  }
+  </div>
 </div>

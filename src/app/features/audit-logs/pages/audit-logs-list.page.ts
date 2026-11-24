@@ -1,4 +1,4 @@
-import { Component, OnInit, signal, inject, ChangeDetectionStrategy, ChangeDetectorRef } from '@angular/core';
+import { Component, OnInit, signal, computed, inject, ChangeDetectionStrategy, ChangeDetectorRef } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
@@ -17,110 +17,17 @@ export interface AuditTrailRow {
   justification: string;
   correlationId?: string;
   timestamp: string;
+  metadata?: Record<string, any>;
+  previousHash?: string;
+  recordHash?: string;
 }
 
 @Component({
   selector: 'admin-audit-logs-list-page',
   standalone: true,
   imports: [CommonModule, FormsModule, PageHeaderComponent, DataTableComponent],
-  template: `
-    <div class="audit-page-container">
-      <admin-page-header
-        title="Administrative Audit & Security Trail"
-        subtitle="Immutable append-only log of high-privilege interventions and PII access."
-        breadcrumb="Console / Governance / Audit Trail">
-        <div actions class="header-actions">
-          <button class="admin-btn btn-secondary btn-sm" (click)="loadLogs()">↻ Refresh</button>
-          <button class="admin-btn btn-outline btn-sm" (click)="exportRecords()">📥 Export Audited CSV</button>
-        </div>
-      </admin-page-header>
-
-      <!-- Filter Controls Bar -->
-      <div class="audit-filter-bar">
-        <div class="search-box">
-          <input
-            type="text"
-            class="admin-input"
-            placeholder="Search by action, operator, target ID, or reason code..."
-            [(ngModel)]="searchQuery"
-            (ngModelChange)="applyFilter()">
-        </div>
-
-        <div class="category-pills">
-          <button
-            type="button"
-            class="cat-pill"
-            [class.active]="selectedCat === ''"
-            (click)="setCategory('')">
-            All Events
-          </button>
-          <button
-            type="button"
-            class="cat-pill"
-            [class.active]="selectedCat === 'PII'"
-            (click)="setCategory('PII')">
-            PII Unmasks
-          </button>
-          <button
-            type="button"
-            class="cat-pill"
-            [class.active]="selectedCat === 'FINANCIAL'"
-            (click)="setCategory('FINANCIAL')">
-            Financial & Refunds
-          </button>
-          <button
-            type="button"
-            class="cat-pill"
-            [class.active]="selectedCat === 'SUSPENSION'"
-            (click)="setCategory('SUSPENSION')">
-            Suspensions
-          </button>
-        </div>
-      </div>
-
-      <!-- Audit Records Table -->
-      <div class="table-card">
-        <admin-data-table
-          [columns]="tableColumns"
-          [data]="filteredLogs()"
-          [totalCount]="filteredLogs().length"
-          [loading]="loading()"
-          (rowClick)="onRowClick($event)">
-        </admin-data-table>
-      </div>
-    </div>
-  `,
-  styles: [`
-    .audit-page-container { display: flex; flex-direction: column; gap: 16px; }
-    .header-actions { display: flex; gap: 10px; align-items: center; }
-    .audit-filter-bar {
-      display: flex; justify-content: space-between; align-items: center; gap: 16px;
-      background: var(--admin-bg-surface); border: 1px solid var(--admin-border-subtle);
-      border-radius: var(--admin-radius-md); padding: 12px 16px; flex-wrap: wrap;
-      box-shadow: var(--admin-shadow-sm);
-    }
-    .search-box { display: flex; align-items: center; gap: 8px; flex: 1; min-width: 260px; }
-    .category-pills { display: flex; gap: 8px; flex-wrap: wrap; }
-    .cat-pill {
-      background: var(--admin-bg-subtle); border: 1px solid var(--admin-border-default);
-      color: var(--admin-text-secondary); padding: 6px 12px; border-radius: var(--admin-radius-sm);
-      font-size: 0.75rem; font-weight: 500; cursor: pointer; transition: all 0.15s ease;
-      &:hover { background: var(--admin-bg-hover); color: var(--admin-text-primary); }
-      &.active {
-        background: var(--admin-primary-light);
-        color: var(--admin-primary);
-        border-color: var(--admin-primary);
-        font-weight: 600;
-      }
-    }
-    .table-card {
-      background: var(--admin-bg-surface);
-      border: 1px solid var(--admin-border-subtle);
-      border-radius: var(--admin-radius-md);
-      overflow: hidden;
-      box-shadow: var(--admin-shadow-sm);
-    }
-  `],
+  templateUrl: './audit-logs-list.page.html',
+  styleUrls: ['./audit-logs-list.page.scss'],
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class AuditLogsListPageComponent implements OnInit {
@@ -128,21 +35,109 @@ export class AuditLogsListPageComponent implements OnInit {
   private readonly cdr = inject(ChangeDetectorRef);
   private readonly router = inject(Router);
 
-  private rawLogs: AuditTrailRow[] = [];
-  filteredLogs = signal<AuditTrailRow[]>([]);
-  loading = signal<boolean>(false);
+  readonly rawLogs = signal<AuditTrailRow[]>([]);
+  readonly loading = signal<boolean>(false);
+  readonly hasError = signal<boolean>(false);
+  readonly errorMessage = signal<string>('');
 
-  searchQuery = '';
-  selectedCat = '';
+  // Filters
+  readonly searchQuery = signal<string>('');
+  readonly selectedCategoryTab = signal<'ALL' | 'MUTATING' | 'SECURITY' | 'HIGH_RISK'>('ALL');
+  readonly selectedEntityFilter = signal<string>('ALL');
+  readonly selectedTimeWindow = signal<string>('30D');
+
+  // Selected Log for Slide-over Drawer
+  readonly inspectingLog = signal<AuditTrailRow | null>(null);
+
+  // Derived Metrics
+  readonly totalCount = computed(() => this.rawLogs().length);
+  readonly mutatingCount = computed(() => 
+    this.rawLogs().filter(l => 
+      l.action.includes('CREATE') || 
+      l.action.includes('UPDATE') || 
+      l.action.includes('SUSPEND') || 
+      l.action.includes('APPROVE') || 
+      l.action.includes('REJECT') || 
+      l.action.includes('CANCEL')
+    ).length
+  );
+  readonly securityCount = computed(() => 
+    this.rawLogs().filter(l => 
+      l.action.includes('AUTH') || 
+      l.action.includes('MFA') || 
+      l.action.includes('STEP_UP') || 
+      l.action.includes('LOGIN')
+    ).length
+  );
+  readonly highRiskCount = computed(() => 
+    this.rawLogs().filter(l => 
+      l.action.includes('PII') || 
+      l.action.includes('SUSPEND') || 
+      l.action.includes('FORCE_CANCEL') || 
+      l.action.includes('FLAG')
+    ).length
+  );
+
+  // Filtered Logs
+  readonly filteredLogs = computed(() => {
+    let list = this.rawLogs();
+    const tab = this.selectedCategoryTab();
+    const entity = this.selectedEntityFilter();
+    const q = this.searchQuery().toLowerCase().trim();
+
+    if (tab === 'MUTATING') {
+      list = list.filter(l => 
+        l.action.includes('CREATE') || 
+        l.action.includes('UPDATE') || 
+        l.action.includes('SUSPEND') || 
+        l.action.includes('APPROVE') || 
+        l.action.includes('REJECT') || 
+        l.action.includes('CANCEL')
+      );
+    } else if (tab === 'SECURITY') {
+      list = list.filter(l => 
+        l.action.includes('AUTH') || 
+        l.action.includes('MFA') || 
+        l.action.includes('STEP_UP') || 
+        l.action.includes('LOGIN')
+      );
+    } else if (tab === 'HIGH_RISK') {
+      list = list.filter(l => 
+        l.action.includes('PII') || 
+        l.action.includes('SUSPEND') || 
+        l.action.includes('FORCE_CANCEL') || 
+        l.action.includes('FLAG')
+      );
+    }
+
+    if (entity !== 'ALL') {
+      list = list.filter(l => l.targetEntity?.toLowerCase() === entity.toLowerCase());
+    }
+
+    if (q) {
+      list = list.filter(l => 
+        l.id.toLowerCase().includes(q) ||
+        l.action.toLowerCase().includes(q) ||
+        l.operatorName.toLowerCase().includes(q) ||
+        l.targetEntity?.toLowerCase().includes(q) ||
+        l.targetId?.toLowerCase().includes(q) ||
+        l.reasonCode?.toLowerCase().includes(q) ||
+        l.justification?.toLowerCase().includes(q)
+      );
+    }
+
+    return list;
+  });
 
   readonly tableColumns: TableColumn<AuditTrailRow>[] = [
-    { key: 'timestamp', header: 'Timestamp', width: '170px', sortable: true },
+    { key: 'id', header: 'Event Ref', width: '130px', sortable: true },
+    { key: 'timestamp', header: 'Timestamp', width: '160px', sortable: true },
     { key: 'action', header: 'Security Action', width: '220px', sortable: true },
-    { key: 'targetEntity', header: 'Entity', width: '130px' },
+    { key: 'targetEntity', header: 'Entity', width: '140px' },
     { key: 'targetId', header: 'Target ID', width: '140px', sortable: true },
-    { key: 'operatorName', header: 'Operator', width: '180px' },
-    { key: 'reasonCode', header: 'Reason Code', width: '180px' },
-    { key: 'justification', header: 'Justification / Context' },
+    { key: 'operatorName', header: 'Actor / Operator', width: '180px' },
+    { key: 'reasonCode', header: 'Audit Reason Code', width: '180px' },
+    { key: 'justification', header: 'Context & Justification' },
   ];
 
   ngOnInit(): void {
@@ -151,36 +146,78 @@ export class AuditLogsListPageComponent implements OnInit {
 
   loadLogs(): void {
     this.loading.set(true);
+    this.hasError.set(false);
+    this.errorMessage.set('');
+
     this.api.getPaginated<AuditTrailRow>(AdminEndpoints.AUDIT_LOGS, {
-      search: this.searchQuery || undefined,
+      search: this.searchQuery() || undefined,
     }).subscribe({
       next: (res) => {
-        this.rawLogs = res.data?.items || [];
-        this.applyFilter();
+        const items = res.data?.items || [];
+        this.rawLogs.set(items);
         this.loading.set(false);
         this.cdr.markForCheck();
       },
-      error: () => {
+      error: (err) => {
         this.loading.set(false);
+        this.hasError.set(true);
+        this.errorMessage.set(err?.message || 'Failed to retrieve immutable audit ledger.');
         this.cdr.markForCheck();
       },
     });
   }
 
-  setCategory(cat: string): void {
-    this.selectedCat = cat;
-    this.applyFilter();
+  setCategoryTab(tab: 'ALL' | 'MUTATING' | 'SECURITY' | 'HIGH_RISK'): void {
+    this.selectedCategoryTab.set(tab);
   }
 
-  onRowClick(row: AuditTrailRow): void {
-    this.router.navigate(['/audit-logs', row.id]);
+  setEntityFilter(entity: string): void {
+    this.selectedEntityFilter.set(entity);
+  }
+
+  setTimeWindow(window: string): void {
+    this.selectedTimeWindow.set(window);
+  }
+
+  inspectRow(row: AuditTrailRow): void {
+    this.inspectingLog.set(row);
+  }
+
+  closeDrawer(): void {
+    this.inspectingLog.set(null);
+  }
+
+  navigateToDetails(id: string): void {
+    this.router.navigate(['/audit-logs', id]);
+  }
+
+  getInitials(name: string): string {
+    if (!name) return 'OP';
+    const parts = name.trim().split(' ');
+    if (parts.length >= 2) {
+      return `${parts[0][0]}${parts[1][0]}`.toUpperCase();
+    }
+    return name.slice(0, 2).toUpperCase();
+  }
+
+  getActionBadgeClass(action: string): string {
+    if (action.includes('SUSPEND') || action.includes('REJECT') || action.includes('CANCEL')) {
+      return 'badge-danger';
+    }
+    if (action.includes('APPROVE') || action.includes('ACTIVATE') || action.includes('VERIFIED')) {
+      return 'badge-success';
+    }
+    if (action.includes('PII') || action.includes('STEP_UP')) {
+      return 'badge-warning';
+    }
+    return 'badge-info';
   }
 
   exportRecords(): void {
     const logs = this.filteredLogs();
     if (!logs.length) return;
 
-    const headers = ['ID', 'Timestamp', 'Action', 'Entity', 'TargetID', 'Operator', 'ReasonCode', 'Justification'];
+    const headers = ['EventID', 'Timestamp', 'Action', 'TargetEntity', 'TargetID', 'OperatorName', 'OperatorID', 'ReasonCode', 'Justification'];
     const rows = logs.map(l => [
       l.id,
       l.timestamp,
@@ -188,6 +225,7 @@ export class AuditLogsListPageComponent implements OnInit {
       l.targetEntity,
       l.targetId,
       `"${l.operatorName.replace(/"/g, '""')}"`,
+      l.operatorId,
       l.reasonCode,
       `"${l.justification.replace(/"/g, '""')}"`,
     ]);
@@ -196,33 +234,9 @@ export class AuditLogsListPageComponent implements OnInit {
     const encodedUri = encodeURI(csvContent);
     const link = document.createElement('a');
     link.setAttribute('href', encodedUri);
-    link.setAttribute('download', `nukkadnow-audit-trail-${new Date().toISOString().slice(0, 10)}.csv`);
+    link.setAttribute('download', `nukkadnow-audit-ledger-${new Date().toISOString().slice(0, 10)}.csv`);
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);
-  }
-
-  applyFilter(): void {
-    let result = [...this.rawLogs];
-
-    if (this.selectedCat === 'PII') {
-      result = result.filter((l) => l.action.includes('PII'));
-    } else if (this.selectedCat === 'FINANCIAL') {
-      result = result.filter((l) => l.action.includes('REFUND') || l.action.includes('PAYMENT'));
-    } else if (this.selectedCat === 'SUSPENSION') {
-      result = result.filter((l) => l.action.includes('SUSPEND'));
-    }
-
-    if (this.searchQuery) {
-      const q = this.searchQuery.toLowerCase();
-      result = result.filter((l) =>
-        l.action.toLowerCase().includes(q) ||
-        l.operatorName.toLowerCase().includes(q) ||
-        l.targetId.toLowerCase().includes(q) ||
-        l.reasonCode.toLowerCase().includes(q)
-      );
-    }
-
-    this.filteredLogs.set(result);
   }
 }

@@ -1,0 +1,639 @@
+<div class="area-mapping-viewport">
+  <!-- Page Header -->
+  <admin-page-header
+    title="Area Mapping (Map Explorer)"
+    subtitle="Create, edit and manage city, locality and serviceable area boundaries on the map."
+    breadcrumb="Home / Geography & Locations / Area Mapping">
+    <div actions class="header-actions-group">
+      <button type="button" class="btn-action-outline" (click)="isGeoJsonImportOpen.set(true)">
+        <span class="btn-ico">📥</span> Import GeoJSON
+      </button>
+      <button type="button" class="btn-action-outline" (click)="exportGeoJson()">
+        <span class="btn-ico">📤</span> Export
+      </button>
+      <button type="button" class="btn-action-primary" (click)="isDrawModeActive.set(!isDrawModeActive())">
+        <span class="btn-ico">+</span> {{ isDrawModeActive() ? 'Exit Draw Mode' : 'Draw Area ⌄' }}
+      </button>
+    </div>
+  </admin-page-header>
+
+  <!-- Top 6 Stat Cards -->
+  <div class="kpi-stat-grid-6">
+    <!-- Card 1: City Status -->
+    <div class="kpi-card">
+      <div class="kpi-icon-wrap bg-purple-subtle text-purple">
+        <span class="kpi-icon">🏛️</span>
+      </div>
+      <div class="kpi-content">
+        <div class="kpi-val">{{ metrics().cityName }}</div>
+        <div class="kpi-sub-badge text-green font-bold">● Live • Serviceable</div>
+      </div>
+    </div>
+
+    <!-- Card 2: Total Localities -->
+    <div class="kpi-card">
+      <div class="kpi-icon-wrap bg-purple-subtle text-purple">
+        <span class="kpi-icon">🗂️</span>
+      </div>
+      <div class="kpi-content">
+        <div class="kpi-val">{{ metrics().totalLocalities }}</div>
+        <div class="kpi-title">Total Localities</div>
+      </div>
+    </div>
+
+    <!-- Card 3: Serviceable Areas -->
+    <div class="kpi-card">
+      <div class="kpi-icon-wrap bg-green-subtle text-green">
+        <span class="kpi-icon">📍</span>
+      </div>
+      <div class="kpi-content">
+        <div class="kpi-val">{{ metrics().serviceableAreas }}</div>
+        <div class="kpi-title">Serviceable Areas</div>
+      </div>
+    </div>
+
+    <!-- Card 4: Non-Serviceable -->
+    <div class="kpi-card">
+      <div class="kpi-icon-wrap bg-red-subtle text-red">
+        <span class="kpi-icon">📍</span>
+      </div>
+      <div class="kpi-content">
+        <div class="kpi-val">{{ metrics().nonServiceableAreas }}</div>
+        <div class="kpi-title">Non-Serviceable</div>
+      </div>
+    </div>
+
+    <!-- Card 5: City Area -->
+    <div class="kpi-card">
+      <div class="kpi-icon-wrap bg-blue-subtle text-blue">
+        <span class="kpi-icon">🗺️</span>
+      </div>
+      <div class="kpi-content">
+        <div class="kpi-val">{{ metrics().cityAreaKm2 }} km²</div>
+        <div class="kpi-title">City Area</div>
+      </div>
+    </div>
+
+    <!-- Card 6: Serviceable Area -->
+    <div class="kpi-card">
+      <div class="kpi-icon-wrap bg-orange-subtle text-orange">
+        <span class="kpi-icon">🎯</span>
+      </div>
+      <div class="kpi-content">
+        <div class="kpi-val">{{ metrics().serviceableAreaKm2 }} km²</div>
+        <div class="kpi-title">Serviceable ({{ metrics().coveragePercent }}%)</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Loading & Error -->
+  @if (isLoading()) {
+    <div class="loading-state-card">
+      <div class="spinner"></div>
+      <p>Rendering GIS polygon geometries and territory vector layers...</p>
+    </div>
+  } @else if (errorMessage()) {
+    <div class="error-banner">
+      <span class="error-ico">⚠️</span>
+      <div class="error-txt">{{ errorMessage() }}</div>
+      <button type="button" class="btn-retry" (click)="fetchAreaMappingData()">Retry</button>
+    </div>
+  } @else {
+    <!-- Main Interactive Map Canvas Workspace -->
+    <div class="map-explorer-workspace">
+      <!-- Floating Left Panel: Layers & Controls -->
+      <div class="map-floating-left-card">
+        <div class="card-tabs-row">
+          <button
+            type="button"
+            class="c-tab-btn"
+            [class.active]="activeMapControlTab() === 'LAYERS'"
+            (click)="activeMapControlTab.set('LAYERS')">
+            🗂️ Layers
+          </button>
+          <button
+            type="button"
+            class="c-tab-btn"
+            [class.active]="activeMapControlTab() === 'TOOLS'"
+            (click)="activeMapControlTab.set('TOOLS')">
+            🛠️ Tools
+          </button>
+        </div>
+
+        <div class="layers-section">
+          <div class="section-label">Map Layers</div>
+          <div class="toggles-list">
+            <label class="layer-switch-row">
+              <span class="l-sq purple"></span>
+              <span class="l-lbl">City Boundary</span>
+              <input
+                type="checkbox"
+                [checked]="layerCityBoundary()"
+                (change)="layerCityBoundary.set(!layerCityBoundary())" />
+            </label>
+            <label class="layer-switch-row">
+              <span class="l-sq violet"></span>
+              <span class="l-lbl">Locality Boundaries</span>
+              <input
+                type="checkbox"
+                [checked]="layerLocalityBoundaries()"
+                (change)="layerLocalityBoundaries.set(!layerLocalityBoundaries())" />
+            </label>
+            <label class="layer-switch-row">
+              <span class="l-sq green"></span>
+              <span class="l-lbl">Serviceable Areas</span>
+              <input
+                type="checkbox"
+                [checked]="layerServiceableAreas()"
+                (change)="layerServiceableAreas.set(!layerServiceableAreas())" />
+            </label>
+            <label class="layer-switch-row">
+              <span class="l-sq pink"></span>
+              <span class="l-lbl">Non-Serviceable Areas</span>
+              <input
+                type="checkbox"
+                [checked]="layerNonServiceableAreas()"
+                (change)="layerNonServiceableAreas.set(!layerNonServiceableAreas())" />
+            </label>
+            <label class="layer-switch-row">
+              <span class="l-ico">🏪</span>
+              <span class="l-lbl">Merchant Locations</span>
+              <input
+                type="checkbox"
+                [checked]="layerMerchantLocations()"
+                (change)="layerMerchantLocations.set(!layerMerchantLocations())" />
+            </label>
+            <label class="layer-switch-row">
+              <span class="l-ico">🔥</span>
+              <span class="l-lbl">Order Heatmap</span>
+              <input
+                type="checkbox"
+                [checked]="layerOrderHeatmap()"
+                (change)="layerOrderHeatmap.set(!layerOrderHeatmap())" />
+            </label>
+            <label class="layer-switch-row">
+              <span class="l-ico">⭕</span>
+              <span class="l-lbl">Coverage Radius</span>
+              <input
+                type="checkbox"
+                [checked]="layerCoverageRadius()"
+                (change)="layerCoverageRadius.set(!layerCoverageRadius())" />
+            </label>
+          </div>
+        </div>
+
+        <div class="legend-section">
+          <div class="section-label">Map Legend</div>
+          <div class="legend-items-list">
+            <div class="leg-row"><span class="box-leg purple"></span> City Boundary</div>
+            <div class="leg-row"><span class="box-leg green"></span> Serviceable Area (42)</div>
+            <div class="leg-row"><span class="box-leg pink"></span> Non-Serviceable Area (12)</div>
+            <div class="leg-row"><span class="box-leg outline-purple"></span> Locality Boundary</div>
+            <div class="leg-row"><span class="icon-leg text-blue">🏪</span> Merchant (342)</div>
+            <div class="leg-row"><span class="icon-leg text-green">📍</span> Active Locality</div>
+            <div class="leg-row"><span class="icon-leg text-red">📍</span> Inactive Locality</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Center Map Canvas View -->
+      <div class="map-canvas-container">
+        <!-- Overlay Navigation Bar -->
+        <div class="map-nav-toolbar">
+          <div class="map-tools-group">
+            <button type="button" class="btn-mtool" title="Zoom In">+</button>
+            <button type="button" class="btn-mtool" title="Zoom Out">-</button>
+            <button type="button" class="btn-mtool" title="Center City">🎯</button>
+            <button type="button" class="btn-mtool" title="Layers">🗂️</button>
+            <button type="button" class="btn-mtool" title="Fullscreen">⤢</button>
+          </div>
+        </div>
+
+        <!-- Vector SVG GIS OpenStreetMap Simulation -->
+        <svg viewBox="0 0 900 520" class="gis-interactive-map-svg">
+          <!-- Outer Terrain/Road Grid Layer -->
+          <line x1="0" y1="180" x2="900" y2="280" stroke="#E2E8F0" stroke-width="2" />
+          <line x1="200" y1="0" x2="600" y2="520" stroke="#E2E8F0" stroke-width="2" />
+          <line x1="800" y1="0" x2="400" y2="520" stroke="#E2E8F0" stroke-width="2" />
+
+          <!-- City Outer Boundary Polygon (Purple line) -->
+          @if (layerCityBoundary()) {
+            <polygon
+              points="150,110 320,60 580,70 780,140 850,280 810,430 630,480 380,450 210,400 110,290 120,180"
+              class="city-boundary-shape" />
+          }
+
+          <!-- Serviceable Polygons (Green fill) -->
+          @if (layerServiceableAreas()) {
+            <!-- Baner Polygon -->
+            <polygon
+              points="380,180 480,170 510,240 400,260"
+              class="zone-poly-serviceable"
+              [class.highlight-zone]="selectedLocality()?.name === 'Baner'"
+              (click)="selectedLocality.set(localities()[0])" />
+            <!-- Wakad Polygon -->
+            <polygon
+              points="480,140 600,130 620,200 500,220"
+              class="zone-poly-serviceable"
+              [class.highlight-zone]="selectedLocality()?.name === 'Wakad'"
+              (click)="selectedLocality.set(localities()[1])" />
+            <!-- Hinjawadi Polygon -->
+            <polygon
+              points="340,240 450,230 460,330 350,320"
+              class="zone-poly-serviceable"
+              (click)="selectedLocality.set(localities()[2])" />
+            <!-- Balewadi Polygon -->
+            <polygon
+              points="310,180 400,170 410,240 320,240"
+              class="zone-poly-serviceable" />
+            <!-- Aundh Polygon -->
+            <polygon
+              points="420,110 520,110 540,170 440,170"
+              class="zone-poly-serviceable" />
+            <!-- Kothrud Polygon -->
+            <polygon
+              points="420,260 530,250 510,360 410,350"
+              class="zone-poly-serviceable" />
+            <!-- Kharadi Polygon -->
+            <polygon
+              points="660,180 770,190 750,280 640,270"
+              class="zone-poly-serviceable" />
+            <!-- Hadapsar Polygon -->
+            <polygon
+              points="600,270 730,280 700,380 580,360"
+              class="zone-poly-serviceable" />
+          }
+
+          <!-- Non-Serviceable Polygons (Pink fill) -->
+          @if (layerNonServiceableAreas()) {
+            <!-- Katraj Polygon -->
+            <polygon
+              points="480,360 600,370 580,450 470,440"
+              class="zone-poly-nonserviceable" />
+            <!-- Undri Polygon -->
+            <polygon
+              points="600,370 700,380 670,450 580,440"
+              class="zone-poly-nonserviceable" />
+          }
+
+          <!-- Inner Area Labels & Pins -->
+          <!-- Pune City Core Pin -->
+          <g class="city-core-pin" transform="translate(520, 260)">
+            <circle r="10" fill="#4F46E5" />
+            <circle r="4" fill="#FFFFFF" />
+            <text x="0" y="24" text-anchor="middle" class="lbl-city-center">Pune City</text>
+          </g>
+
+          <!-- Baner Pin -->
+          <g class="pin-group" transform="translate(450, 215)" (click)="selectedLocality.set(localities()[0])">
+            <circle r="8" fill="#10B981" />
+            <path d="M-3,-1 L-1,3 L3,-3" stroke="#FFFFFF" stroke-width="1.5" fill="none" />
+            <text x="12" y="4" class="map-loc-label">Baner</text>
+          </g>
+
+          <!-- Wakad Pin -->
+          <g class="pin-group" transform="translate(540, 165)" (click)="selectedLocality.set(localities()[1])">
+            <circle r="8" fill="#10B981" />
+            <path d="M-3,-1 L-1,3 L3,-3" stroke="#FFFFFF" stroke-width="1.5" fill="none" />
+            <text x="12" y="4" class="map-loc-label">Wakad</text>
+          </g>
+
+          <!-- Aundh Pin -->
+          <g class="pin-group" transform="translate(470, 135)">
+            <circle r="8" fill="#10B981" />
+            <path d="M-3,-1 L-1,3 L3,-3" stroke="#FFFFFF" stroke-width="1.5" fill="none" />
+            <text x="12" y="4" class="map-loc-label">Aundh</text>
+          </g>
+
+          <!-- Balewadi Pin -->
+          <g class="pin-group" transform="translate(360, 205)">
+            <circle r="8" fill="#10B981" />
+            <path d="M-3,-1 L-1,3 L3,-3" stroke="#FFFFFF" stroke-width="1.5" fill="none" />
+            <text x="12" y="4" class="map-loc-label">Balewadi</text>
+          </g>
+
+          <!-- Hinjawadi Pin -->
+          <g class="pin-group" transform="translate(400, 280)">
+            <circle r="8" fill="#10B981" />
+            <path d="M-3,-1 L-1,3 L3,-3" stroke="#FFFFFF" stroke-width="1.5" fill="none" />
+            <text x="12" y="4" class="map-loc-label">Hinjawadi</text>
+          </g>
+
+          <!-- Kothrud Pin -->
+          <g class="pin-group" transform="translate(470, 310)">
+            <circle r="8" fill="#10B981" />
+            <path d="M-3,-1 L-1,3 L3,-3" stroke="#FFFFFF" stroke-width="1.5" fill="none" />
+            <text x="12" y="4" class="map-loc-label">Kothrud</text>
+          </g>
+
+          <!-- Kharadi Pin -->
+          <g class="pin-group" transform="translate(710, 230)">
+            <circle r="8" fill="#10B981" />
+            <path d="M-3,-1 L-1,3 L3,-3" stroke="#FFFFFF" stroke-width="1.5" fill="none" />
+            <text x="12" y="4" class="map-loc-label">Kharadi</text>
+          </g>
+
+          <!-- Hadapsar Pin -->
+          <g class="pin-group" transform="translate(660, 325)">
+            <circle r="8" fill="#10B981" />
+            <path d="M-3,-1 L-1,3 L3,-3" stroke="#FFFFFF" stroke-width="1.5" fill="none" />
+            <text x="12" y="4" class="map-loc-label">Hadapsar</text>
+          </g>
+
+          <!-- Katraj Inactive Pin -->
+          <g class="pin-group" transform="translate(530, 410)">
+            <circle r="8" fill="#EF4444" />
+            <line x1="-3" y1="-3" x2="3" y2="3" stroke="#FFFFFF" stroke-width="1.5" />
+            <line x1="3" y1="-3" x2="-3" y2="3" stroke="#FFFFFF" stroke-width="1.5" />
+            <text x="12" y="4" class="map-loc-label text-red">Katraj</text>
+          </g>
+
+          <!-- Undri Inactive Pin -->
+          <g class="pin-group" transform="translate(640, 420)">
+            <circle r="8" fill="#EF4444" />
+            <line x1="-3" y1="-3" x2="3" y2="3" stroke="#FFFFFF" stroke-width="1.5" />
+            <line x1="3" y1="-3" x2="-3" y2="3" stroke="#FFFFFF" stroke-width="1.5" />
+            <text x="12" y="4" class="map-loc-label text-red">Undri</text>
+          </g>
+        </svg>
+
+        <!-- Scale Bar in Bottom Right -->
+        <div class="map-scale-meter">
+          <div class="scale-bar"></div>
+          <span class="scale-txt">5 km</span>
+        </div>
+      </div>
+
+      <!-- Floating Right Drawer: Selected Area Details -->
+      @if (selectedLocality(); as loc) {
+        <div class="map-floating-right-card">
+          <div class="drawer-head">
+            <div class="d-title-group">
+              <span class="loc-ico">📍</span>
+              <div class="d-name-meta">
+                <h3>{{ loc.name }}</h3>
+                <span class="d-sub">Locality • {{ loc.cityName }}</span>
+              </div>
+            </div>
+            <div class="d-head-actions">
+              <span class="badge-status-green">Serviceable</span>
+              <button type="button" class="btn-head-ico" title="Edit">✏️</button>
+              <button type="button" class="btn-head-ico" title="Delete">🗑️</button>
+              <button type="button" class="btn-head-ico" title="Close" (click)="selectedLocality.set(null)">✕</button>
+            </div>
+          </div>
+
+          <div class="drawer-tabs">
+            <button
+              type="button"
+              class="d-tab"
+              [class.active]="activeAreaDetailTab() === 'DETAILS'"
+              (click)="activeAreaDetailTab.set('DETAILS')">
+              📋 Details
+            </button>
+            <button
+              type="button"
+              class="d-tab"
+              [class.active]="activeAreaDetailTab() === 'COVERAGE'"
+              (click)="activeAreaDetailTab.set('COVERAGE')">
+              🎯 Coverage
+            </button>
+            <button
+              type="button"
+              class="d-tab"
+              [class.active]="activeAreaDetailTab() === 'STATS'"
+              (click)="activeAreaDetailTab.set('STATS')">
+              📊 Stats
+            </button>
+          </div>
+
+          <div class="drawer-details-body">
+            <div class="prop-item">
+              <span class="prop-lbl">Status</span>
+              <span class="pill-active-green">Active (Serviceable)</span>
+            </div>
+            <div class="prop-item">
+              <span class="prop-lbl">Service Types</span>
+              <div class="prop-val-row">
+                <span class="pill-badge purple">🛍️ Pickup</span>
+                <span class="pill-badge blue">🚚 Delivery</span>
+              </div>
+            </div>
+            <div class="prop-item">
+              <span class="prop-lbl">Area (Approx.)</span>
+              <span class="prop-val font-bold">{{ loc.boundaryAreaKm2 }} km²</span>
+            </div>
+            <div class="prop-item">
+              <span class="prop-lbl">Merchants</span>
+              <span class="prop-val font-bold">{{ loc.merchantsCount }}</span>
+            </div>
+            <div class="prop-item">
+              <span class="prop-lbl">Orders (30 days)</span>
+              <span class="prop-val font-bold">{{ loc.orders30d | number }}</span>
+            </div>
+            <div class="prop-item">
+              <span class="prop-lbl">Customers</span>
+              <span class="prop-val font-bold">{{ loc.customersCount | number }}</span>
+            </div>
+            <div class="prop-item">
+              <span class="prop-lbl">Last Updated</span>
+              <span class="prop-val text-muted">{{ loc.lastUpdated }}</span>
+            </div>
+          </div>
+
+          <div class="drawer-footer-actions">
+            <button type="button" class="btn-edit-boundary">
+              <span>✏️</span> Edit Boundary
+            </button>
+          </div>
+        </div>
+      }
+    </div>
+
+    <!-- Bottom Data Table Section -->
+    <div class="bottom-table-container">
+      <div class="table-top-header">
+        <div class="filter-pills-nav">
+          <button
+            type="button"
+            class="pill-tab"
+            [class.active]="activeTableFilterTab() === 'ALL_MAPPED'"
+            (click)="activeTableFilterTab.set('ALL_MAPPED')">
+            🗂️ Mapped Areas ({{ localities().length }})
+          </button>
+          <button
+            type="button"
+            class="pill-tab green"
+            [class.active]="activeTableFilterTab() === 'SERVICEABLE'"
+            (click)="activeTableFilterTab.set('SERVICEABLE')">
+            ✓ Serviceable ({{ metrics().serviceableAreas }})
+          </button>
+          <button
+            type="button"
+            class="pill-tab red"
+            [class.active]="activeTableFilterTab() === 'NON_SERVICEABLE'"
+            (click)="activeTableFilterTab.set('NON_SERVICEABLE')">
+            ⊘ Non-Serviceable ({{ metrics().nonServiceableAreas }})
+          </button>
+          <button
+            type="button"
+            class="pill-tab"
+            [class.active]="activeTableFilterTab() === 'ALL'"
+            (click)="activeTableFilterTab.set('ALL')">
+            All Localities
+          </button>
+        </div>
+
+        <div class="header-right-controls">
+          <div class="search-wrap">
+            <span class="s-ico">🔍</span>
+            <input
+              type="text"
+              class="s-input"
+              placeholder="Search locality / area..."
+              [ngModel]="searchQuery()"
+              (ngModelChange)="searchQuery.set($event)" />
+          </div>
+          <button type="button" class="btn-filters-outline">🎛️ Filters</button>
+          <button type="button" class="btn-action-primary" (click)="isAddLocalityModalOpen.set(true)">
+            + Add Locality
+          </button>
+        </div>
+      </div>
+
+      <!-- Data Table -->
+      <div class="table-responsive">
+        <table class="mapping-data-table">
+          <thead>
+            <tr>
+              <th class="th-cb">
+                <input
+                  type="checkbox"
+                  [checked]="isAllSelected()"
+                  (change)="toggleSelectAll()" />
+              </th>
+              <th class="th-num">#</th>
+              <th>Locality / Area ⇅</th>
+              <th>Boundary Area</th>
+              <th>Coverage Status</th>
+              <th>Service Types</th>
+              <th class="text-right">Merchants</th>
+              <th class="text-right">Orders (30d)</th>
+              <th class="text-right">Customers</th>
+              <th>Last Updated</th>
+              <th class="text-center">Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (loc of paginatedLocalities(); track loc.id; let idx = $index) {
+              <tr [class.selected-row]="selectedLocality()?.id === loc.id">
+                <td class="td-cb">
+                  <input
+                    type="checkbox"
+                    [checked]="isLocalitySelected(loc.id)"
+                    (change)="toggleSelectLocality(loc.id)" />
+                </td>
+                <td class="td-num">{{ (currentPage() - 1) * pageSize() + idx + 1 }}</td>
+                <td class="td-loc">
+                  <span class="loc-pin">📍</span>
+                  <span class="loc-name font-bold">{{ loc.name }}</span>
+                </td>
+                <td class="font-semibold">{{ loc.boundaryAreaKm2 }} km²</td>
+                <td>
+                  <span class="status-chip active">{{ loc.status === 'ACTIVE' ? 'Active' : 'Inactive' }}</span>
+                </td>
+                <td>
+                  <div class="svc-pills-row">
+                    @if (loc.serviceTypes.includes('PICKUP')) {
+                      <span class="pill-svc pickup">🛍️ Pickup</span>
+                    }
+                    @if (loc.serviceTypes.includes('DELIVERY')) {
+                      <span class="pill-svc delivery">🚚 Delivery</span>
+                    }
+                  </div>
+                </td>
+                <td class="text-right font-bold">{{ loc.merchantsCount }}</td>
+                <td class="text-right font-bold">{{ loc.orders30d | number }}</td>
+                <td class="text-right font-bold">{{ loc.customersCount | number }}</td>
+                <td class="text-sm text-muted">{{ loc.lastUpdated }}</td>
+                <td class="text-center">
+                  <div class="actions-group">
+                    <button type="button" class="btn-action-icon" title="Edit" (click)="selectLocality(loc)">✏️</button>
+                    <button type="button" class="btn-action-icon" title="View on Map" (click)="selectLocality(loc)">🗺️</button>
+                    <button type="button" class="btn-action-icon" title="Options">⋮</button>
+                  </div>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+
+      <!-- Pagination -->
+      <div class="table-pagination-footer">
+        <span class="pag-text">
+          Showing {{ paginatedLocalities().length > 0 ? (currentPage() - 1) * pageSize() + 1 : 0 }} –
+          {{ (currentPage() - 1) * pageSize() + paginatedLocalities().length }} of {{ filteredLocalities().length }} localities
+        </span>
+
+        <div class="pag-controls">
+          <button
+            type="button"
+            class="btn-p"
+            [disabled]="currentPage() === 1"
+            (click)="goToPage(currentPage() - 1)">
+            ←
+          </button>
+          @for (p of [1, 2, 3, 4, 5]; track p) {
+            @if (p <= totalPages()) {
+              <button
+                type="button"
+                class="btn-p"
+                [class.active]="currentPage() === p"
+                (click)="goToPage(p)">
+                {{ p }}
+              </button>
+            }
+          }
+          <button
+            type="button"
+            class="btn-p"
+            [disabled]="currentPage() === totalPages()"
+            (click)="goToPage(currentPage() + 1)">
+            →
+          </button>
+        </div>
+      </div>
+    </div>
+  }
+</div>
+
+<!-- Add Locality Modal -->
+@if (isAddLocalityModalOpen()) {
+  <div class="modal-backdrop" (click)="isAddLocalityModalOpen.set(false)">
+    <div class="modal-dialog-box" (click)="$event.stopPropagation()">
+      <div class="modal-header">
+        <h3>+ Add Locality to Mapping Explorer</h3>
+        <button type="button" class="modal-close-btn" (click)="isAddLocalityModalOpen.set(false)">✕</button>
+      </div>
+      <div class="modal-body">
+        <div class="form-group">
+          <label>Locality Name *</label>
+          <input type="text" class="form-control" placeholder="e.g. Viman Nagar, Kharadi" [(ngModel)]="newLocName" />
+        </div>
+        <div class="form-group">
+          <label>Postal Pincode *</label>
+          <input type="text" class="form-control" placeholder="e.g. 411014" [(ngModel)]="newLocPincode" />
+        </div>
+        <div class="form-group">
+          <label>Approximate Area (km²)</label>
+          <input type="number" class="form-control" min="1" max="50" [(ngModel)]="newLocAreaKm2" />
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn-cancel" (click)="isAddLocalityModalOpen.set(false)">Cancel</button>
+        <button type="button" class="btn-submit" (click)="submitNewLocality()">Save Locality</button>
+      </div>
+    </div>
+  </div>
+}
