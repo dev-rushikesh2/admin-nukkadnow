@@ -31,32 +31,32 @@ export class OrdersListPageComponent implements OnInit {
   private readonly cdr = inject(ChangeDetectorRef);
   readonly sessionService = inject(AdminSessionService);
 
-  // 8 High-Density KPI metrics strictly matching reference screenshot
+  // KPI metrics -- zero until API responds; loading state shown until populated.
   readonly metrics = signal<OrdersOverviewMetrics>({
-    totalOrders: 48276,
-    totalOrdersFormatted: '48,276',
-    totalOrdersDelta: '▲ +12.6%',
-    completed: 42860,
-    completedFormatted: '42,860',
-    completedPct: '88.8%',
-    inProgress: 1940,
-    inProgressFormatted: '1,940',
-    inProgressPct: '4.0%',
-    outForDelivery: 1260,
-    outForDeliveryFormatted: '1,260',
-    outForDeliveryPct: '2.6%',
-    cancelled: 1020,
-    cancelledFormatted: '1,020',
-    cancelledPct: '2.1%',
-    returned: 560,
-    returnedFormatted: '560',
-    returnedPct: '1.2%',
-    totalOrderValue: 12674320,
-    totalOrderValueFormatted: '₹1,26,74,320',
-    totalOrderValueDelta: '▲ +18.4%',
-    avgOrderValue: 2630,
-    avgOrderValueFormatted: '₹2,630',
-    avgOrderValueDelta: '▲ +5.2%',
+    totalOrders: 0,
+    totalOrdersFormatted: '—',
+    totalOrdersDelta: '',
+    completed: 0,
+    completedFormatted: '—',
+    completedPct: '—',
+    inProgress: 0,
+    inProgressFormatted: '—',
+    inProgressPct: '—',
+    outForDelivery: 0,
+    outForDeliveryFormatted: '—',
+    outForDeliveryPct: '—',
+    cancelled: 0,
+    cancelledFormatted: '—',
+    cancelledPct: '—',
+    returned: 0,
+    returnedFormatted: '—',
+    returnedPct: '—',
+    totalOrderValue: 0,
+    totalOrderValueFormatted: '—',
+    totalOrderValueDelta: '',
+    avgOrderValue: 0,
+    avgOrderValueFormatted: '—',
+    avgOrderValueDelta: '',
   });
 
   // Filter Tabs
@@ -74,7 +74,7 @@ export class OrdersListPageComponent implements OnInit {
   selectedStatusFilter = 'ALL';
   currentPage = signal<number>(1);
   pageSize = signal<number>(10);
-  totalOrdersCount = signal<number>(48276);
+  totalOrdersCount = signal<number>(0);
   loading = signal<boolean>(false);
 
   // Detail Drawer Sub-tab
@@ -157,7 +157,7 @@ export class OrdersListPageComponent implements OnInit {
       next: (res) => {
         const items = res.items || [];
         this.orders.set(items);
-        this.totalOrdersCount.set(res.total || items.length || 48276);
+        this.totalOrdersCount.set(res.total || items.length);
 
         // Pre-select first order if none selected
         if (!this.selectedOrder() && items.length > 0) {

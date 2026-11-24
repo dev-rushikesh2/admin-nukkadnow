@@ -29,21 +29,22 @@ export interface AreaMappingMetrics {
 export class AreaMappingPageComponent implements OnInit {
   private readonly apiClient = inject(AdminApiClient);
   readonly sessionService = inject(AdminSessionService);
+  readonly toastMessage = signal<string | null>(null);
 
   // State Signals
   readonly isLoading = signal<boolean>(true);
   readonly errorMessage = signal<string | null>(null);
 
   readonly metrics = signal<AreaMappingMetrics>({
-    cityName: 'Pune City',
+    cityName: '—',
     status: 'SERVICEABLE',
-    isLive: true,
-    totalLocalities: 54,
-    serviceableAreas: 42,
-    nonServiceableAreas: 12,
-    cityAreaKm2: 312.6,
-    serviceableAreaKm2: 244.8,
-    coveragePercent: 78,
+    isLive: false,
+    totalLocalities: 0,
+    serviceableAreas: 0,
+    nonServiceableAreas: 0,
+    cityAreaKm2: 0,
+    serviceableAreaKm2: 0,
+    coveragePercent: 0,
   });
 
   readonly selectedCity = signal<ServiceableCity | null>(null);
@@ -185,7 +186,7 @@ export class AreaMappingPageComponent implements OnInit {
 
   submitNewLocality(): void {
     if (!this.newLocName || !this.newLocPincode) {
-      alert('Please fill in Locality Name and Pincode.');
+      this.showToast('Please fill in Locality Name and Pincode.');
       return;
     }
 
@@ -214,7 +215,7 @@ export class AreaMappingPageComponent implements OnInit {
         }
       },
       error: (err) => {
-        alert('Failed to create zone: ' + (err?.message || 'Server error'));
+        this.showToast('Failed to create zone: ' + (err?.message || 'Server error'));
       }
     });
   }
@@ -248,5 +249,10 @@ export class AreaMappingPageComponent implements OnInit {
     a.download = `nukkadnow_mapping_${this.metrics().cityName.toLowerCase().replace(/\s+/g, '_')}.geojson`;
     a.click();
     window.URL.revokeObjectURL(url);
+  }
+
+  private showToast(msg: string): void {
+    this.toastMessage.set(msg);
+    setTimeout(() => this.toastMessage.set(null), 3500);
   }
 }

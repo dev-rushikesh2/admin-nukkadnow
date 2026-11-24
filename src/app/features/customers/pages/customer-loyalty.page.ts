@@ -71,32 +71,14 @@ interface RewardRedemption {
 })
 export class CustomerLoyaltyPageComponent implements OnInit {
   private readonly apiClient = inject(AdminApiClient);
-  readonly alert = (msg: string) => alert(msg);
+  readonly toastMessage = signal<string | null>(null);
 
   // Loading & Error states
   readonly loading = signal<boolean>(true);
   readonly error = signal<string | null>(null);
 
-  // Overview metrics
-  readonly overview = signal<any>({
-    metrics: {
-      loyaltyMembers: 118420,
-      loyaltyMembersDelta: '+14.2%',
-      pointsIssued: 1560,
-      pointsIssuedDelta: '+28.6%',
-      rewardsRedeemed: 1240,
-      rewardsRedeemedDelta: '+22.8%',
-      rewardValueFormatted: '₹4,86,320',
-      repeatPurchaseRatePct: 82.4,
-      repeatPurchaseRateDelta: '+6.8 pp',
-      loyaltyRoi: '5.8x',
-    },
-    counts: {
-      programs: 4,
-      rewards: 12,
-      activeRules: 5,
-    },
-  });
+  // Overview metrics -- null until API responds.
+  readonly overview = signal<any>(null);
 
   // Navigation tab
   readonly activeTab = signal<'PROGRAMS' | 'REWARDS' | 'RULES' | 'REDEMPTION' | 'CAMPAIGNS' | 'LEDGER' | 'EXPIRY' | 'REPORTS'>('PROGRAMS');
@@ -226,12 +208,12 @@ export class CustomerLoyaltyPageComponent implements OnInit {
 
   toggleProgramStatus(prog: LoyaltyProgram): void {
     prog.status = prog.status === 'Active' ? 'Inactive' : 'Active';
-    alert(`Program "${prog.name}" status changed to ${prog.status}.`);
+    this.showToast(`Program "${prog.name}" status changed to ${prog.status}.`);
   }
 
   submitCreateProgram(): void {
     if (!this.newProgram.name) {
-      alert('Please enter program name.');
+      this.showToast('Please enter program name.');
       return;
     }
 
@@ -256,11 +238,11 @@ export class CustomerLoyaltyPageComponent implements OnInit {
     this.programs.update((curr) => [...curr, created]);
     this.selectedProgramId.set(created.id);
     this.showCreateModal.set(false);
-    alert(`Loyalty program "${created.name}" created successfully!`);
+    this.showToast(`Loyalty program "${created.name}" created successfully!`);
   }
 
   submitSettings(): void {
-    alert('Loyalty point parameters & expiration rules updated successfully.');
+    this.showToast('Loyalty point parameters & expiration rules updated successfully.');
     this.showSettingsModal.set(false);
   }
 
@@ -282,7 +264,7 @@ export class CustomerLoyaltyPageComponent implements OnInit {
 
     this.redemptions.update((curr) => [item, ...curr]);
     this.showRedeemModal.set(false);
-    alert(`Voucher "${item.rewardRedeemed}" redeemed successfully for ${item.customerName}!`);
+    this.showToast(`Voucher "${item.rewardRedeemed}" redeemed successfully for ${item.customerName}!`);
   }
 
   openRedeemModal(reward: RewardCatalogItem): void {
@@ -315,5 +297,10 @@ export class CustomerLoyaltyPageComponent implements OnInit {
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);
+  }
+
+  private showToast(msg: string): void {
+    this.toastMessage.set(msg);
+    setTimeout(() => this.toastMessage.set(null), 3500);
   }
 }

@@ -110,60 +110,12 @@ export class OverviewListPageComponent implements OnInit {
   private readonly cdr = inject(ChangeDetectorRef);
   readonly sessionService = inject(AdminSessionService);
 
-  // Core Data Signals
-  readonly metrics = signal<OverviewMetrics>({
-    todayGmv: '₹8.42 L',
-    todayGmvDelta: '▲ +12.8%',
-    todayGmvPeriod: 'vs previous 30 days',
-    totalOrders: 2486,
-    totalOrdersFormatted: '2,486',
-    totalOrdersDelta: '▲ +8.4%',
-    totalOrdersPeriod: 'vs previous 30 days',
-    activeMerchants: 342,
-    activeMerchantsDelta: '▲ +6.2%',
-    activeMerchantsPeriod: 'vs previous 30 days',
-    totalCustomers: 12840,
-    totalCustomersFormatted: '12,840',
-    totalCustomersDelta: '▲ +14.1%',
-    totalCustomersPeriod: 'vs previous 30 days',
-    liveCoverage: {
-      cities: 5,
-      localities: 23,
-      activeMerchants: 342,
-    },
-  });
-
-  readonly operationalAlerts = signal<OperationalAlertItem[]>([
-    { id: '1', type: 'merchant', count: 18, title: 'Merchant Applications', subtitle: 'Pending review and approval', severity: 'danger', route: '/merchant-verification' },
-    { id: '2', type: 'refund', count: 6, title: 'Refund Escalations', subtitle: 'Require your attention', severity: 'warning', route: '/refunds-disputes' },
-    { id: '3', type: 'support', count: 24, title: 'Support Tickets Open', subtitle: 'Across customer and merchant', severity: 'info', route: '/support-tickets' },
-    { id: '4', type: 'payment', count: 3, title: 'Payment Alerts', subtitle: 'Settlement or transaction issues', severity: 'purple', route: '/payments' },
-  ]);
-
-  readonly cityPerformance = signal<CityPerformanceItem[]>([
-    { id: 1, city: 'Pune', activeMerchants: 142, orders: 1086, gmv: '₹3.62 L', growth: '+14.2%' },
-    { id: 2, city: 'Nagpur', activeMerchants: 68, orders: 432, gmv: '₹1.48 L', growth: '+9.8%' },
-    { id: 3, city: 'Nashik', activeMerchants: 52, orders: 318, gmv: '₹1.07 L', growth: '+11.5%' },
-    { id: 4, city: 'Mumbai', activeMerchants: 46, orders: 276, gmv: '₹0.92 L', growth: '+7.9%' },
-    { id: 5, city: 'Aurangabad', activeMerchants: 34, orders: 174, gmv: '₹0.67 L', growth: '+13.1%' },
-  ]);
-
-  readonly marketplaceMix = signal<{ totalUsers: number; segments: MarketplaceMixItem[] }>({
-    totalUsers: 13526,
-    segments: [
-      { label: 'Customers', count: 12840, percentage: 94.9, color: '#EA580C' },
-      { label: 'Merchants', count: 342, percentage: 2.5, color: '#10B981' },
-      { label: 'Staff / Admins', count: 344, percentage: 2.6, color: '#8B5CF6' },
-    ],
-  });
-
-  readonly recentApplications = signal<RecentMerchantApplication[]>([
-    { id: 1, businessName: 'Green Basket Mart', category: 'Grocery & Daily Needs', categoryColor: 'green', city: 'Pune', submittedOn: '15 Nov 2026, 04:32 PM', status: 'Pending Review', statusType: 'warning' },
-    { id: 2, businessName: 'Shree Medicals', category: 'Pharmacy & Health', categoryColor: 'purple', city: 'Nagpur', submittedOn: '15 Nov 2026, 02:11 PM', status: 'Action Required', statusType: 'danger' },
-    { id: 3, businessName: 'Fresh Farm Vegetables', category: 'Fruits & Vegetables', categoryColor: 'green', city: 'Nashik', submittedOn: '14 Nov 2026, 07:28 PM', status: 'Pending Review', statusType: 'warning' },
-    { id: 4, businessName: 'City Bakes & Cafe', category: 'Bakery & Snacks', categoryColor: 'orange', city: 'Pune', submittedOn: '14 Nov 2026, 01:17 PM', status: 'Pending Review', statusType: 'warning' },
-    { id: 5, businessName: 'Akola Home Essentials', category: 'Home & Household', categoryColor: 'blue', city: 'Aurangabad', submittedOn: '14 Nov 2026, 11:04 AM', status: 'Action Required', statusType: 'danger' },
-  ]);
+  // Core Data Signals — start empty; real values arrive from API
+  readonly metrics = signal<OverviewMetrics | null>(null);
+  readonly operationalAlerts = signal<OperationalAlertItem[]>([]);
+  readonly cityPerformance = signal<CityPerformanceItem[]>([]);
+  readonly marketplaceMix = signal<{ totalUsers: number; segments: MarketplaceMixItem[] } | null>(null);
+  readonly recentApplications = signal<RecentMerchantApplication[]>([]);
 
   // Performance Trends Data
   readonly selectedTimeRange = signal<'7D' | '30D' | '90D'>('30D');

@@ -32,6 +32,7 @@ export interface CityCoverageSummaryMetrics {
 export class CityCoveragePageComponent implements OnInit {
   private readonly apiClient = inject(AdminApiClient);
   readonly sessionService = inject(AdminSessionService);
+  readonly toastMessage = signal<string | null>(null);
 
   // State Signals
   readonly isLoading = signal<boolean>(true);
@@ -181,7 +182,7 @@ export class CityCoveragePageComponent implements OnInit {
         }
       },
       error: (err) => {
-        alert('Failed to update city status: ' + (err?.message || 'Server error'));
+        this.showToast('Failed to update city status: ' + (err?.message || 'Server error'));
       }
     });
   }
@@ -227,7 +228,7 @@ export class CityCoveragePageComponent implements OnInit {
 
   submitNewLocality(): void {
     if (!this.newLocName || !this.newLocPincode) {
-      alert('Please fill in locality name and pincode.');
+      this.showToast('Please fill in locality name and pincode.');
       return;
     }
 
@@ -260,8 +261,13 @@ export class CityCoveragePageComponent implements OnInit {
         }
       },
       error: (err) => {
-        alert('Failed to add locality: ' + (err?.message || 'Server error'));
+        this.showToast('Failed to add locality: ' + (err?.message || 'Server error'));
       }
     });
+  }
+
+  private showToast(msg: string): void {
+    this.toastMessage.set(msg);
+    setTimeout(() => this.toastMessage.set(null), 3500);
   }
 }

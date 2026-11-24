@@ -71,22 +71,22 @@ export class CancellationsListPageComponent implements OnInit {
   selectedRefund = 'ALL';
   selectedCity = 'ALL';
 
-  // Metrics
+  // Metrics -- zero until API responds.
   readonly metrics = signal<CancellationMetrics>({
-    totalCancellations: 1020,
-    totalCancellationsDelta: '▲ +11.6%',
-    completed: 760,
-    completedPct: '74.5%',
-    inProgress: 120,
-    inProgressPct: '11.8%',
-    awaitingApproval: 70,
-    awaitingApprovalPct: '6.9%',
-    rejected: 50,
-    rejectedPct: '4.9%',
-    refundsInitiated: '₹3,24,680',
-    refundsInitiatedDelta: '▲ +16.2%',
-    avgProcessingTime: '2h 48m',
-    avgProcessingDelta: '▼ -28%',
+    totalCancellations: 0,
+    totalCancellationsDelta: '',
+    completed: 0,
+    completedPct: '—',
+    inProgress: 0,
+    inProgressPct: '—',
+    awaitingApproval: 0,
+    awaitingApprovalPct: '—',
+    rejected: 0,
+    rejectedPct: '—',
+    refundsInitiated: '—',
+    refundsInitiatedDelta: '',
+    avgProcessingTime: '—',
+    avgProcessingDelta: '',
   });
 
   // Modals

@@ -60,29 +60,30 @@ export class MerchantsListPageComponent implements OnInit {
   private readonly router = inject(Router);
   readonly sessionService = inject(AdminSessionService);
   readonly Math = Math;
+  readonly toastMessage = signal<string | null>(null);
 
   // Loading & Error States
   readonly isLoading = signal<boolean>(true);
   readonly errorMessage = signal<string | null>(null);
 
-  // Metrics
+  // Metrics -- zero until API responds.
   readonly metrics = signal<MerchantOverviewMetrics>({
-    totalMerchants: 3426,
-    active: 2948,
-    activePct: '86.0%',
-    pendingVerification: 246,
-    pendingPct: '7.2%',
-    rejectedInactive: 132,
-    rejectedPct: '3.8%',
-    merchantGrowth: '+14.2%',
+    totalMerchants: 0,
+    active: 0,
+    activePct: '—',
+    pendingVerification: 0,
+    pendingPct: '—',
+    rejectedInactive: 0,
+    rejectedPct: '—',
+    merchantGrowth: '',
   });
 
   readonly statusCounts = signal({
-    all: 3426,
-    active: 2948,
-    pending: 246,
-    rejected: 132,
-    suspended: 48,
+    all: 0,
+    active: 0,
+    pending: 0,
+    rejected: 0,
+    suspended: 0,
   });
 
   // Directory Data
@@ -266,7 +267,7 @@ export class MerchantsListPageComponent implements OnInit {
         }
       },
       error: (err) => {
-        alert('Action failed: ' + (err?.message || 'Server error'));
+        this.showToast('Action failed: ' + (err?.message || 'Server error'));
       }
     });
   }
@@ -297,5 +298,10 @@ export class MerchantsListPageComponent implements OnInit {
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);
+  }
+
+  private showToast(msg: string): void {
+    this.toastMessage.set(msg);
+    setTimeout(() => this.toastMessage.set(null), 3500);
   }
 }

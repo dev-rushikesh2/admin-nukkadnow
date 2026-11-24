@@ -79,22 +79,22 @@ export class CatalogueModerationListPageComponent implements OnInit {
   selectedMerchant = 'ALL';
   selectedStatus = 'ALL';
 
-  // Metrics
+  // Metrics -- zero until API responds; never shows fake numbers.
   readonly metrics = signal<ProductMetrics>({
-    totalProducts: 48276,
-    totalProductsDelta: '▲ +18.4%',
-    activeProducts: 42860,
-    activeProductsPct: '88.8%',
-    outOfStock: 2940,
-    outOfStockPct: '6.1%',
-    draftInactive: 3210,
-    draftInactivePct: '6.6%',
-    totalCategories: 342,
-    activeOffers: 1286,
-    activeOffersDelta: '▲ +12.7%',
-    avgProductRating: '4.6 / 5',
-    totalGmv: '₹1,26,74,320',
-    totalGmvDelta: '▲ +22.5%',
+    totalProducts: 0,
+    totalProductsDelta: '',
+    activeProducts: 0,
+    activeProductsPct: '—',
+    outOfStock: 0,
+    outOfStockPct: '—',
+    draftInactive: 0,
+    draftInactivePct: '—',
+    totalCategories: 0,
+    activeOffers: 0,
+    activeOffersDelta: '',
+    avgProductRating: '—',
+    totalGmv: '—',
+    totalGmvDelta: '',
   });
 
   // Modals

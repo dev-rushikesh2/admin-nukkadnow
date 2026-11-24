@@ -51,31 +51,24 @@ export class AnalyticsListPageComponent implements OnInit {
   readonly activeSubTab = signal<string>('OVERVIEW');
 
   readonly metrics = signal<AnalyticsMetrics>({
-    gmvFormatted: '₹84,20,400',
-    gmvDelta: '▲ +12.8%',
-    revenueFormatted: '₹6,73,632',
-    takeRate: '8.0%',
-    totalOrders: 14820,
-    ordersDelta: '▲ +14.5%',
-    aovFormatted: '₹568.20',
-    aovDelta: '▲ +4.2%',
-    activeUsers: 9480,
-    repeatUserPct: '73.8%',
-    cacFormatted: '₹42.50',
-    cacDelta: '▼ -18.2%',
-    avgDeliveryTime: '24.6 mins',
-    deliveryTimeDelta: '▼ -3.2 mins',
-    cancellationRate: '1.8%',
+    gmvFormatted: '—',
+    gmvDelta: '',
+    revenueFormatted: '—',
+    takeRate: '—',
+    totalOrders: 0,
+    ordersDelta: '',
+    aovFormatted: '—',
+    aovDelta: '',
+    activeUsers: 0,
+    repeatUserPct: '—',
+    cacFormatted: '—',
+    cacDelta: '',
+    avgDeliveryTime: '—',
+    deliveryTimeDelta: '',
+    cancellationRate: '—',
   });
 
-  readonly localities = signal<LocalityPerformance[]>([
-    { locality: 'Kothrud', city: 'Pune', merchantsCount: 64, ordersCount: 4210, gmvPaise: 24500000, gmvFormatted: '₹24.50 L', aovFormatted: '₹582', growthPct: '▲ +14.2%', sharePercent: 29.1 },
-    { locality: 'Baner', city: 'Pune', merchantsCount: 48, ordersCount: 3120, gmvPaise: 18200000, gmvFormatted: '₹18.20 L', aovFormatted: '₹583', growthPct: '▲ +11.8%', sharePercent: 21.6 },
-    { locality: 'Sitabuldi', city: 'Nagpur', merchantsCount: 42, ordersCount: 2840, gmvPaise: 15400000, gmvFormatted: '₹15.40 L', aovFormatted: '₹542', growthPct: '▲ +9.6%', sharePercent: 18.3 },
-    { locality: 'Dharampeth', city: 'Nagpur', merchantsCount: 36, ordersCount: 2210, gmvPaise: 12100000, gmvFormatted: '₹12.10 L', aovFormatted: '₹548', growthPct: '▲ +8.4%', sharePercent: 14.4 },
-    { locality: 'Civil Lines', city: 'Akola', merchantsCount: 28, ordersCount: 1380, gmvPaise: 7800000, gmvFormatted: '₹7.80 L', aovFormatted: '₹565', growthPct: '▲ +13.5%', sharePercent: 9.3 },
-    { locality: 'Rajkamal Chowk', city: 'Amravati', merchantsCount: 24, ordersCount: 1060, gmvPaise: 6200000, gmvFormatted: '₹6.20 L', aovFormatted: '₹585', growthPct: '▲ +10.2%', sharePercent: 7.3 },
-  ]);
+  readonly localities = signal<LocalityPerformance[]>([]);
 
   ngOnInit(): void {
     this.loadAnalytics();

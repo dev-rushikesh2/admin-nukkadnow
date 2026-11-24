@@ -59,22 +59,23 @@ export class CustomerSegmentsPageComponent implements OnInit {
   private readonly router = inject(Router);
   readonly sessionService = inject(AdminSessionService);
   readonly Math = Math;
+  readonly toastMessage = signal<string | null>(null);
 
   // Loading & Error States
   readonly isLoading = signal<boolean>(true);
   readonly errorMessage = signal<string | null>(null);
 
-  // Top KPI Metrics
+  // Top KPI Metrics -- zero until API responds.
   readonly metrics = signal<CustomerSegmentsOverview>({
-    totalCustomers: 124560,
-    activeSegments: 8,
-    customersInSegments: 93420,
-    customersInSegmentsPct: '75.0%',
-    engagementReach: 41360,
-    engagementReachPeriod: 'Last 30 Days',
-    revenueFromSegmentsFormatted: '₹18,67,320',
-    revenueFromSegmentsDelta: '+24.6%',
-    avgSegmentRoi: '5.8x',
+    totalCustomers: 0,
+    activeSegments: 0,
+    customersInSegments: 0,
+    customersInSegmentsPct: '—',
+    engagementReach: 0,
+    engagementReachPeriod: '',
+    revenueFromSegmentsFormatted: '—',
+    revenueFromSegmentsDelta: '',
+    avgSegmentRoi: '—',
   });
 
   // Top Navigation Tabs
@@ -247,10 +248,10 @@ export class CustomerSegmentsPageComponent implements OnInit {
           this.segments.update(list => [res.data, ...list]);
           this.selectedSegment.set(res.data);
         }
-        alert('New smart customer segment registered successfully.');
+        this.showToast('New smart customer segment registered successfully.');
       },
       error: (err) => {
-        alert('Failed to create segment: ' + (err?.message || 'Server error'));
+        this.showToast('Failed to create segment: ' + (err?.message || 'Server error'));
       }
     });
   }
@@ -259,23 +260,21 @@ export class CustomerSegmentsPageComponent implements OnInit {
     const seg = this.selectedSegment();
     if (!seg || !this.notificationMessage) return;
     this.isNotificationModalOpen.set(false);
-    alert(`Campaign message dispatched to all ${seg.customers.toLocaleString()} customers in "${seg.name}":\n"${this.notificationMessage}"`);
+    this.showToast(`Campaign message dispatched to all ${seg.customers.toLocaleString()} customers in "${seg.name}".`);
     this.notificationMessage = '';
   }
 
   applyOffer(): void {
     const seg = this.selectedSegment();
     if (!seg) return;
-    const promoCode = prompt(`Enter promotion / coupon code to assign exclusively to "${seg.name}" segment:`, 'FREQUENT20');
-    if (promoCode) {
-      alert(`Promo code "${promoCode}" linked to ${seg.name} (${seg.customers.toLocaleString()} eligible consumers).`);
-    }
+    // Use a modal input in production; prompt() is not suitable for a web app.
+    this.showToast(`Open the offer assignment modal to link a promo code to "${seg.name}".`);
   }
 
   exportSegmentCustomers(): void {
     const seg = this.selectedSegment();
     if (!seg) return;
-    alert(`Exporting secure customer dataset for "${seg.name}" (${seg.customers.toLocaleString()} records) with DPDP purpose audit token.`);
+    this.showToast(`Exporting customer dataset for "${seg.name}" (${seg.customers.toLocaleString()} records).`);
   }
 
   exportCsv(): void {
@@ -302,5 +301,10 @@ export class CustomerSegmentsPageComponent implements OnInit {
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);
+  }
+
+  private showToast(msg: string): void {
+    this.toastMessage.set(msg);
+    setTimeout(() => this.toastMessage.set(null), 3500);
   }
 }

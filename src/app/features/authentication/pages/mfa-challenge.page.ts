@@ -270,7 +270,8 @@ export class MfaChallengePageComponent implements OnInit {
     }
 
     if (!this.email) {
-      this.email = 'founder@nukkadnow.com';
+      // No fallback email -- redirect to login so the user re-enters credentials.
+      this.router.navigate(['/auth/login']);
     }
   }
 

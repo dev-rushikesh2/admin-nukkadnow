@@ -71,17 +71,18 @@ export class ServiceableAreasPageComponent implements OnInit {
   // State Signals
   readonly isLoading = signal<boolean>(true);
   readonly errorMessage = signal<string | null>(null);
+  readonly toastMessage = signal<string | null>(null);
 
   readonly metrics = signal<ServiceableMetrics>({
-    serviceableCities: 5,
-    serviceableLocalities: 142,
-    totalLocalities: 1842,
-    merchantsCovered: 1328,
-    merchantsTrend: '+14.2%',
-    ordersLast30Days: 24860,
-    ordersTrend: '+11.8%',
-    customersInCoverage: 92440,
-    customersTrend: '+13.5%',
+    serviceableCities: 0,
+    serviceableLocalities: 0,
+    totalLocalities: 0,
+    merchantsCovered: 0,
+    merchantsTrend: '',
+    ordersLast30Days: 0,
+    ordersTrend: '',
+    customersInCoverage: 0,
+    customersTrend: '',
   });
 
   readonly cities = signal<ServiceableCity[]>([]);
@@ -206,7 +207,7 @@ export class ServiceableAreasPageComponent implements OnInit {
         }
       },
       error: (err) => {
-        alert('Failed to update city status: ' + (err?.message || 'Server error'));
+        this.showToast('Failed to update city status: ' + (err?.message || 'Server error'));
       }
     });
   }
@@ -231,7 +232,7 @@ export class ServiceableAreasPageComponent implements OnInit {
         }
       },
       error: (err) => {
-        alert('Failed to update locality service types: ' + (err?.message || 'Server error'));
+        this.showToast('Failed to update locality service types: ' + (err?.message || 'Server error'));
       }
     });
   }
@@ -249,7 +250,7 @@ export class ServiceableAreasPageComponent implements OnInit {
         }
       },
       error: (err) => {
-        alert('Failed to update locality status: ' + (err?.message || 'Server error'));
+        this.showToast('Failed to update locality status: ' + (err?.message || 'Server error'));
       }
     });
   }
@@ -295,7 +296,7 @@ export class ServiceableAreasPageComponent implements OnInit {
 
   submitNewLocality(): void {
     if (!this.newLocalityName || !this.newLocalityPincode) {
-      alert('Please fill in Locality Name and Pincode.');
+      this.showToast('Please fill in Locality Name and Pincode.');
       return;
     }
 
@@ -328,7 +329,7 @@ export class ServiceableAreasPageComponent implements OnInit {
         }
       },
       error: (err) => {
-        alert('Failed to add locality: ' + (err?.message || 'Server error'));
+        this.showToast('Failed to add locality: ' + (err?.message || 'Server error'));
       }
     });
   }
@@ -336,7 +337,7 @@ export class ServiceableAreasPageComponent implements OnInit {
   applyBulkUpdate(action: 'ENABLE_BOTH' | 'DISABLE_ALL' | 'SET_ACTIVE'): void {
     const ids = Array.from(this.selectedLocalityIds());
     if (ids.length === 0) {
-      alert('Please select at least one locality first.');
+      this.showToast('Please select at least one locality first.');
       return;
     }
 
@@ -363,5 +364,10 @@ export class ServiceableAreasPageComponent implements OnInit {
 
     this.isBulkModalOpen.set(false);
     this.selectedLocalityIds.set(new Set());
+  }
+
+  private showToast(msg: string): void {
+    this.toastMessage.set(msg);
+    setTimeout(() => this.toastMessage.set(null), 3500);
   }
 }

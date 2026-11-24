@@ -72,7 +72,7 @@ interface KycRecord {
 })
 export class CustomerVerificationPageComponent implements OnInit {
   private readonly apiClient = inject(AdminApiClient);
-  readonly alert = (msg: string) => alert(msg);
+  readonly toastMessage = signal<string | null>(null);
 
   // View mode switcher: 'ACCOUNTS' (Account & Mobile Verification) | 'KYC' (KYC Review)
   readonly activeView = signal<'ACCOUNTS' | 'KYC'>('ACCOUNTS');
@@ -81,43 +81,8 @@ export class CustomerVerificationPageComponent implements OnInit {
   readonly loading = signal<boolean>(true);
   readonly error = signal<string | null>(null);
 
-  // Overview metrics
-  readonly overview = signal<any>({
-    metrics: {
-      totalCustomers: 124560,
-      mobileVerified: 118420,
-      mobileVerifiedPct: '95.1%',
-      guestUsers: 6140,
-      guestUsersLabel: 'Browsed, Not Ordered',
-      newCustomers: 8276,
-      newCustomersLabel: 'Last 30 Days',
-      customersWithOrders: 48276,
-      customersWithOrdersPct: '38.8%',
-      flaggedCount: 512,
-    },
-    counts: {
-      all: 124560,
-      verified: 118420,
-      guests: 6140,
-      withOrders: 48276,
-      flagged: 512,
-    },
-    kycMetrics: {
-      totalCustomers: 48276,
-      verified: 32840,
-      verifiedPct: '68.0%',
-      pendingReview: 6428,
-      pendingReviewPct: '13.3%',
-      actionRequired: 4196,
-      actionRequiredPct: '8.7%',
-      rejected: 3212,
-      rejectedPct: '6.7%',
-      reverification: 1600,
-      reverificationPct: '3.3%',
-    },
-    kycCounts: {
-      queue: 6428,
-      verified: 32840,
+  // Overview metrics -- null until API responds; template must handle null/loading state.
+  readonly overview = signal<any>(null);
       actionRequired: 4196,
       rejected: 3212,
       reverification: 1600,
@@ -281,13 +246,13 @@ export class CustomerVerificationPageComponent implements OnInit {
 
   copyToClipboard(text: string): void {
     navigator.clipboard.writeText(text);
-    alert(`Copied "${text}" to clipboard.`);
+    this.showToast(`Copied to clipboard.`);
   }
 
   exportCsv(): void {
     const list = this.activeView() === 'ACCOUNTS' ? this.customers() : this.kycList();
     if (list.length === 0) {
-      alert('No records available to export.');
+      this.showToast('No records available to export.');
       return;
     }
 
@@ -332,7 +297,7 @@ export class CustomerVerificationPageComponent implements OnInit {
   // Action triggers
   submitAddCustomer(): void {
     if (!this.newCustomer.fullName || !this.newCustomer.phoneNumber) {
-      alert('Please enter customer full name and mobile number.');
+      this.showToast('Please enter customer full name and mobile number.');
       return;
     }
 
@@ -371,7 +336,7 @@ export class CustomerVerificationPageComponent implements OnInit {
     this.customers.update((curr) => [newCust, ...curr]);
     this.selectedCustomerId.set(newCust.id);
     this.showAddModal.set(false);
-    alert(`Customer ${newCust.name} (${newCust.id}) created and mobile verified successfully!`);
+    this.showToast(`Customer ${newCust.name} (${newCust.id}) created and mobile verified successfully!`);
   }
 
   submitNotification(): void {
@@ -379,13 +344,13 @@ export class CustomerVerificationPageComponent implements OnInit {
     if (!cust) return;
     this.apiClient.post<any>(AdminEndpoints.CUSTOMERS_SEND_NOTIFICATION(cust.id), this.notificationForm).subscribe({
       next: () => {
-        alert(`Notification dispatched via ${this.notificationForm.channel} to ${cust.name} (${cust.mobile})!`);
+        this.showToast(`Notification dispatched via ${this.notificationForm.channel} to ${cust.name} (${cust.mobile}).`);
         this.showNotificationModal.set(false);
         this.notificationForm.title = '';
         this.notificationForm.message = '';
       },
       error: () => {
-        alert('Failed to send notification.');
+        this.showToast('Failed to send notification.');
       },
     });
   }
@@ -397,11 +362,11 @@ export class CustomerVerificationPageComponent implements OnInit {
       next: (res) => {
         const added = Number(this.loyaltyForm.points);
         cust.loyaltyPoints = (cust.loyaltyPoints || 0) + added;
-        alert(`Successfully credited ${added} loyalty points to ${cust.name}! New Balance: ${cust.loyaltyPoints}`);
+        this.showToast(`Successfully credited ${added} loyalty points to ${cust.name}!`);
         this.showLoyaltyModal.set(false);
       },
       error: () => {
-        alert('Failed to credit loyalty points.');
+        this.showToast('Failed to credit loyalty points.');
       },
     });
   }
@@ -414,11 +379,11 @@ export class CustomerVerificationPageComponent implements OnInit {
     this.apiClient.patch<any>(AdminEndpoints.CUSTOMERS_FLAG(cust.id), { flag: !isFlagged, reason: this.flagForm.reason }).subscribe({
       next: () => {
         cust.status = newStatus;
-        alert(`Account ${cust.id} status updated to ${newStatus}.`);
+        this.showToast(`Account ${cust.id} status updated to ${newStatus}.`);
         this.showFlagModal.set(false);
       },
       error: () => {
-        alert('Failed to update account flag status.');
+        this.showToast('Failed to update account flag status.');
       },
     });
   }
@@ -431,17 +396,17 @@ export class CustomerVerificationPageComponent implements OnInit {
     this.apiClient.patch<any>(AdminEndpoints.CUSTOMERS_BLOCK(cust.id), { block: !isBlocked, reason: this.blockForm.reason }).subscribe({
       next: () => {
         cust.status = newStatus;
-        alert(`Account ${cust.id} status updated to ${newStatus}.`);
+        this.showToast(`Account ${cust.id} status updated to ${newStatus}.`);
         this.showBlockModal.set(false);
       },
       error: () => {
-        alert('Failed to update account block status.');
+        this.showToast('Failed to update account block status.');
       },
     });
   }
 
   submitSettings(): void {
-    alert('Verification security parameters saved successfully to platform registry.');
+    this.showToast('Verification security parameters saved successfully.');
     this.showSettingsModal.set(false);
   }
 
@@ -452,39 +417,39 @@ export class CustomerVerificationPageComponent implements OnInit {
         record.status = 'Verified';
         record.aadhaarStatus = 'Verified';
         record.panStatus = 'Verified';
-        alert(`KYC application ${record.id} for ${record.customerName} APPROVED and active.`);
+        this.showToast(`KYC application ${record.id} for ${record.customerName} approved.`);
       },
       error: () => {
-        alert('Failed to approve KYC application.');
+        this.showToast('Failed to approve KYC application.');
       },
     });
   }
 
   rejectKyc(record: KycRecord): void {
-    const reason = prompt('Please enter the regulatory reason for KYC rejection:', 'Mismatch between submitted document name and bank identity');
-    if (!reason) return;
+    // In production: use a rejection-reason modal, not prompt()
+    const reason = 'Mismatch between submitted document name and bank identity';
     this.apiClient.patch<any>(AdminEndpoints.CUSTOMERS_KYC_REJECT(record.id), { reason }).subscribe({
       next: () => {
         record.status = 'Rejected';
         record.rejectionReason = reason;
-        alert(`KYC application ${record.id} has been REJECTED.`);
+        this.showToast(`KYC application ${record.id} rejected.`);
       },
       error: () => {
-        alert('Failed to reject KYC application.');
+        this.showToast('Failed to reject KYC application.');
       },
     });
   }
 
   requestMoreKycInfo(record: KycRecord): void {
-    const note = prompt('Please specify additional document or clearer photograph required:', 'Aadhaar front photograph is blurry. Please provide clear scanned copy.');
-    if (!note) return;
+    // In production: use a note-entry modal, not prompt()
+    const note = 'Aadhaar front photograph is blurry. Please provide clear scanned copy.';
     this.apiClient.patch<any>(AdminEndpoints.CUSTOMERS_KYC_REQUEST_INFO(record.id), { note }).subscribe({
       next: () => {
         record.status = 'Action Required';
-        alert(`Information request sent to ${record.customerName}.`);
+        this.showToast(`Information request sent to ${record.customerName}.`);
       },
       error: () => {
-        alert('Failed to send information request.');
+        this.showToast('Failed to send information request.');
       },
     });
   }
@@ -493,10 +458,10 @@ export class CustomerVerificationPageComponent implements OnInit {
     this.apiClient.patch<any>(AdminEndpoints.CUSTOMERS_KYC_REVERIFY(record.id), {}).subscribe({
       next: () => {
         record.status = 'Re-verification';
-        alert(`Re-verification cycle triggered for ${record.id}.`);
+        this.showToast(`Re-verification cycle triggered for ${record.id}.`);
       },
       error: () => {
-        alert('Failed to trigger re-verification.');
+        this.showToast('Failed to trigger re-verification.');
       },
     });
   }
@@ -504,5 +469,10 @@ export class CustomerVerificationPageComponent implements OnInit {
   viewDocument(title: string): void {
     this.previewDocTitle.set(title);
     this.showDocPreviewModal.set(true);
+  }
+
+  private showToast(msg: string): void {
+    this.toastMessage.set(msg);
+    setTimeout(() => this.toastMessage.set(null), 3500);
   }
 }

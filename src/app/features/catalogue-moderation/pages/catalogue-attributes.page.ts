@@ -60,25 +60,16 @@ export class CatalogueAttributesPageComponent implements OnInit {
   newOptionValue = '';
 
   readonly metrics = signal<AttributeMetrics>({
-    totalAttributes: 186,
-    totalAttributesDelta: '▲ +14 this month',
-    attributeGroups: 28,
-    filterableFacets: 64,
-    mandatorySpecs: 32,
-    variantDrivers: 18,
-    assignedCategories: 312,
+    totalAttributes: 0,
+    totalAttributesDelta: '',
+    attributeGroups: 0,
+    filterableFacets: 0,
+    mandatorySpecs: 0,
+    variantDrivers: 0,
+    assignedCategories: 0,
   });
 
-  readonly groups = signal<{ name: string; count: number }[]>([
-    { name: 'All Groups', count: 186 },
-    { name: 'Weight & Packaging', count: 34 },
-    { name: 'Dimensions & Size', count: 28 },
-    { name: 'Color & Appearance', count: 18 },
-    { name: 'Material & Build', count: 24 },
-    { name: 'Product Specifications', count: 42 },
-    { name: 'Nutrition & Ingredients', count: 22 },
-    { name: 'Storage & Shelf Life', count: 18 },
-  ]);
+  readonly groups = signal<{ name: string; count: number }[]>([]);
 
   readonly filteredAttributes = computed(() => {
     let list = this.attributes();

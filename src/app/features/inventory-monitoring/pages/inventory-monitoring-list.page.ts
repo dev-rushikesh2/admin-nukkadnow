@@ -59,15 +59,15 @@ export class InventoryMonitoringListPageComponent implements OnInit {
   restockQuantity = 50;
 
   readonly metrics = signal<InventoryInsightsMetrics>({
-    totalSkus: 32840,
-    totalSkusDelta: '▲ +8.4% YoY',
-    inventoryValuation: '₹4.82 Cr',
-    inventoryValuationDelta: '▲ +12.1%',
-    healthyStockRatio: '94.2%',
-    lowStockCritical: 142,
-    depletedOutOfStock: 38,
-    avgDaysOfSupply: '18.4 Days',
-    shrinkagePct: '0.14%',
+    totalSkus: 0,
+    totalSkusDelta: '',
+    inventoryValuation: '—',
+    inventoryValuationDelta: '',
+    healthyStockRatio: '—',
+    lowStockCritical: 0,
+    depletedOutOfStock: 0,
+    avgDaysOfSupply: '—',
+    shrinkagePct: '—',
   });
 
   readonly filteredItems = computed(() => {

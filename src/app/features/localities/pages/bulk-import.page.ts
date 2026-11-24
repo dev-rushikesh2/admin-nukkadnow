@@ -53,6 +53,7 @@ export interface ImportBatch {
 export class BulkImportPageComponent implements OnInit {
   private readonly apiClient = inject(AdminApiClient);
   readonly sessionService = inject(AdminSessionService);
+  readonly toastMessage = signal<string | null>(null);
 
   readonly isLoading = signal<boolean>(true);
   readonly errorMessage = signal<string | null>(null);
@@ -60,21 +61,21 @@ export class BulkImportPageComponent implements OnInit {
   readonly importSuccessMessage = signal<string | null>(null);
 
   readonly metrics = signal<ImportMetrics>({
-    totalLocations: 12840,
-    successfullyImported: 10246,
-    updated: 186,
-    failedRejected: 72,
-    importBatches: 24,
-    lastImportDate: '15 Nov 2026, 06:24 PM',
+    totalLocations: 0,
+    successfullyImported: 0,
+    updated: 0,
+    failedRejected: 0,
+    importBatches: 0,
+    lastImportDate: '—',
   });
 
   // Current Active Wizard Step (1: Upload, 2: Map Columns, 3: Validate, 4: Import)
   readonly activeStep = signal<number>(1);
 
   // Selected File State
-  readonly selectedFilename = signal<string>('nukkadnow_locations_pune.xlsx');
-  readonly selectedFileSize = signal<string>('2.4 MB • 5,420 records');
-  readonly isFileSelected = signal<boolean>(true);
+  readonly selectedFilename = signal<string>('');
+  readonly selectedFileSize = signal<string>('');
+  readonly isFileSelected = signal<boolean>(false);
 
   // Import Configurations
   importType = 'LOCATIONS';
@@ -200,7 +201,7 @@ export class BulkImportPageComponent implements OnInit {
       },
       error: (err) => {
         this.isImporting.set(false);
-        alert('Import commit failed: ' + (err?.message || 'Server error'));
+        this.showToast('Import commit failed: ' + (err?.message || 'Server error'));
       }
     });
   }
@@ -269,5 +270,10 @@ export class BulkImportPageComponent implements OnInit {
   isAllSelected(): boolean {
     const rows = this.previewRows();
     return rows.length > 0 && rows.every(r => this.selectedRowIndices().has(r.index));
+  }
+
+  private showToast(msg: string): void {
+    this.toastMessage.set(msg);
+    setTimeout(() => this.toastMessage.set(null), 3500);
   }
 }

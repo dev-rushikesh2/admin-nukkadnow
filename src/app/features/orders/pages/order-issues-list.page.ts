@@ -72,21 +72,21 @@ export class OrderIssuesListPageComponent implements OnInit {
   selectedStatus = 'ALL';
   selectedCity = 'ALL';
 
-  // Metrics
+  // Metrics -- zero until API responds.
   readonly metrics = signal<IssueMetrics>({
-    totalIssues: 1940,
-    totalIssuesDelta: '▲ +8.6%',
-    resolved: 1430,
-    resolvedPct: '73.7%',
-    inProgress: 320,
-    inProgressPct: '16.5%',
-    awaitingCustomer: 90,
-    awaitingCustomerPct: '4.6%',
-    escalated: 40,
-    escalatedPct: '2.1%',
-    resolutionRating: '4.6 / 5',
-    avgResolutionTime: '7h 24m',
-    avgResolutionDelta: '▼ -22%',
+    totalIssues: 0,
+    totalIssuesDelta: '',
+    resolved: 0,
+    resolvedPct: '—',
+    inProgress: 0,
+    inProgressPct: '—',
+    awaitingCustomer: 0,
+    awaitingCustomerPct: '—',
+    escalated: 0,
+    escalatedPct: '—',
+    resolutionRating: '—',
+    avgResolutionTime: '—',
+    avgResolutionDelta: '',
   });
 
   // Modals

@@ -60,13 +60,13 @@ export class CatalogueVariantsPageComponent implements OnInit {
   editStockValue = 100;
 
   readonly metrics = signal<VariantMetrics>({
-    totalVariants: 8420,
-    totalVariantsDelta: '▲ +14.2% YoY',
-    masterParents: 2840,
-    avgVariants: '3.2',
-    inStock: 7640,
-    outOfStock: 480,
-    discrepancies: 14,
+    totalVariants: 0,
+    totalVariantsDelta: '',
+    masterParents: 0,
+    avgVariants: '—',
+    inStock: 0,
+    outOfStock: 0,
+    discrepancies: 0,
   });
 
   readonly filteredVariants = computed(() => {

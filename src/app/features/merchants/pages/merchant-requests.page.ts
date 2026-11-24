@@ -72,31 +72,32 @@ export class MerchantRequestsPageComponent implements OnInit {
   readonly errorMessage = signal<string | null>(null);
   readonly isSubmitting = signal<boolean>(false);
 
-  // Top KPI Metrics
+  // Top KPI Metrics -- zero until API responds.
   readonly metrics = signal<MerchantRequestsOverview>({
-    totalRequests: 348,
-    resolved: 186,
-    resolvedPct: '53.4%',
-    inProgress: 112,
-    inProgressPct: '32.2%',
-    infoRequired: 32,
-    infoRequiredPct: '9.2%',
-    rejected: 18,
-    rejectedPct: '5.2%',
-    avgResolutionTime: '2.8 days',
+    totalRequests: 0,
+    resolved: 0,
+    resolvedPct: '—',
+    inProgress: 0,
+    inProgressPct: '—',
+    infoRequired: 0,
+    infoRequiredPct: '—',
+    rejected: 0,
+    rejectedPct: '—',
+    avgResolutionTime: '—',
   });
 
   readonly statusCounts = signal({
-    all: 348,
-    inProgress: 112,
-    infoRequired: 32,
-    resolved: 186,
-    rejected: 18,
+    all: 0,
+    inProgress: 0,
+    infoRequired: 0,
+    resolved: 0,
+    rejected: 0,
   });
 
   // Requests Data
   readonly requests = signal<MerchantRequestItem[]>([]);
   readonly selectedRequest = signal<MerchantRequestItem | null>(null);
+  readonly toastMessage = signal<string | null>(null);
 
   // Filters
   readonly activeStatusTab = signal<string>('ALL');
@@ -295,11 +296,11 @@ export class MerchantRequestsPageComponent implements OnInit {
         this.requests.update(list => list.map(r => r.id === item.id ? updated : r));
         this.selectedRequest.set(updated);
         this.fetchOverview();
-        alert(`Request ${item.id} resolved successfully!`);
+        this.showToast(`Request ${item.id} resolved successfully.`);
       },
       error: (err) => {
         this.isSubmitting.set(false);
-        alert('Resolution failed: ' + (err?.message || 'Server error'));
+        this.showToast('Resolution failed: ' + (err?.message || 'Server error'));
       }
     });
   }
@@ -308,8 +309,8 @@ export class MerchantRequestsPageComponent implements OnInit {
     const item = this.selectedRequest();
     if (!item) return;
 
-    const reason = prompt('Specify statutory reason for rejecting this request:', this.internalRemarksInput || 'Request cannot be processed due to compliance limits.');
-    if (!reason) return;
+    // In production: use a rejection-reason modal, not prompt()
+    const reason = this.internalRemarksInput || 'Request cannot be processed due to compliance limits.';
 
     this.isSubmitting.set(true);
     this.apiClient.patch<any>(AdminEndpoints.MERCHANT_REQUEST_REJECT(item.id), {
@@ -321,11 +322,11 @@ export class MerchantRequestsPageComponent implements OnInit {
         this.requests.update(list => list.map(r => r.id === item.id ? updated : r));
         this.selectedRequest.set(updated);
         this.fetchOverview();
-        alert(`Request ${item.id} rejected.`);
+        this.showToast(`Request ${item.id} rejected.`);
       },
       error: (err) => {
         this.isSubmitting.set(false);
-        alert('Rejection failed: ' + (err?.message || 'Server error'));
+        this.showToast('Rejection failed: ' + (err?.message || 'Server error'));
       }
     });
   }
@@ -334,8 +335,8 @@ export class MerchantRequestsPageComponent implements OnInit {
     const item = this.selectedRequest();
     if (!item) return;
 
-    const query = prompt('Specify what information or documents are required from merchant:', this.internalRemarksInput || 'Please provide updated municipal certificate.');
-    if (!query) return;
+    // In production: use an info-request modal, not prompt()
+    const query = this.internalRemarksInput || 'Please provide updated municipal certificate.';
 
     this.isSubmitting.set(true);
     this.apiClient.patch<any>(AdminEndpoints.MERCHANT_REQUEST_INFO(item.id), {
@@ -348,11 +349,11 @@ export class MerchantRequestsPageComponent implements OnInit {
         this.selectedRequest.set(updated);
         this.internalRemarksInput = query;
         this.fetchOverview();
-        alert(`Info request sent for ${item.id}.`);
+        this.showToast(`Info request sent for ${item.id}.`);
       },
       error: (err) => {
         this.isSubmitting.set(false);
-        alert('Action failed: ' + (err?.message || 'Server error'));
+        this.showToast('Action failed: ' + (err?.message || 'Server error'));
       }
     });
   }
@@ -393,18 +394,18 @@ export class MerchantRequestsPageComponent implements OnInit {
           this.selectedRequest.set(res.data);
         }
         this.fetchOverview();
-        alert('New merchant request registered.');
+        this.showToast('New merchant request registered.');
       },
       error: (err) => {
         this.isSubmitting.set(false);
-        alert('Create failed: ' + (err?.message || 'Server error'));
+        this.showToast('Create failed: ' + (err?.message || 'Server error'));
       }
     });
   }
 
   copyRequestId(id: string): void {
     navigator.clipboard?.writeText(id);
-    alert(`Copied ${id} to clipboard!`);
+    this.showToast(`Copied ${id} to clipboard.`);
   }
 
   exportCsv(): void {
@@ -431,5 +432,10 @@ export class MerchantRequestsPageComponent implements OnInit {
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);
+  }
+
+  private showToast(msg: string): void {
+    this.toastMessage.set(msg);
+    setTimeout(() => this.toastMessage.set(null), 3500);
   }
 }

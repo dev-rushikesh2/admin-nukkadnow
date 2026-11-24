@@ -70,19 +70,19 @@ export class PaymentsListPageComponent implements OnInit {
   selectedCity = 'ALL';
 
   readonly metrics = signal<FinanceMetrics>({
-    totalGmv: '₹84,20,400',
-    totalGmvDelta: '▲ +12.8%',
-    commissions: '₹6,73,632',
-    commissionsTakeRate: '8.0%',
-    completedPayouts: '₹72,15,400',
-    merchantsSettled: 342,
-    escrowBalance: '₹4,28,600',
-    failedDisputed: '₹32,450',
-    errorRate: '0.38%',
-    pendingApprovals: '₹1,85,000',
-    pendingBatches: 14,
-    gatewaySuccessRate: '99.2%',
-    taxRemitted: '₹84,200',
+    totalGmv: '—',
+    totalGmvDelta: '',
+    commissions: '—',
+    commissionsTakeRate: '—',
+    completedPayouts: '—',
+    merchantsSettled: 0,
+    escrowBalance: '—',
+    failedDisputed: '—',
+    errorRate: '—',
+    pendingApprovals: '—',
+    pendingBatches: 0,
+    gatewaySuccessRate: '—',
+    taxRemitted: '—',
   });
 
   readonly filteredPayments = computed(() => {

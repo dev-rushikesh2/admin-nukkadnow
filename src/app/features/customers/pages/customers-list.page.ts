@@ -78,35 +78,35 @@ export class CustomersListPageComponent implements OnInit {
   private readonly router = inject(Router);
   readonly sessionService = inject(AdminSessionService);
   readonly Math = Math;
-  readonly alert = (msg: string) => alert(msg);
+  readonly toastMessage = signal<string | null>(null);
 
   // Loading & Error States
   readonly isLoading = signal<boolean>(true);
   readonly errorMessage = signal<string | null>(null);
 
-  // Top KPI Metrics
+  // Top KPI Metrics -- zero until API responds; never shows fake numbers.
   readonly metrics = signal<CustomerMetricsData>({
-    totalCustomers: 124560,
-    totalCustomersDelta: '+14.2%',
-    activeCustomers: 93420,
-    activeCustomersLabel: 'Last 90 days',
-    customersWithOrders: 48276,
-    customersWithOrdersPct: '38.8%',
-    totalOrderValueFormatted: '₹3,24,56,780',
-    totalOrderValueDelta: '+21.6%',
-    loyaltyMembers: 56320,
-    loyaltyMembersPct: '45.2%',
-    flaggedAtRisk: 812,
-    flaggedAtRiskPct: '0.7%',
+    totalCustomers: 0,
+    totalCustomersDelta: '',
+    activeCustomers: 0,
+    activeCustomersLabel: '',
+    customersWithOrders: 0,
+    customersWithOrdersPct: '—',
+    totalOrderValueFormatted: '—',
+    totalOrderValueDelta: '',
+    loyaltyMembers: 0,
+    loyaltyMembersPct: '—',
+    flaggedAtRisk: 0,
+    flaggedAtRiskPct: '—',
   });
 
   readonly statusCounts = signal({
-    all: 124560,
-    active: 93420,
-    new: 8276,
-    inactive: 30328,
-    blocked: 512,
-    flagged: 812,
+    all: 0,
+    active: 0,
+    new: 0,
+    inactive: 0,
+    blocked: 0,
+    flagged: 0,
   });
 
   // Customer Dataset & Inspection
@@ -312,10 +312,10 @@ export class CustomersListPageComponent implements OnInit {
         if (this.selectedCustomer()?.id === cust.id) {
           this.selectedCustomer.update(c => c ? { ...c, status: newStatus as any } : null);
         }
-        alert(`Customer ${cust.fullName} has been ${isBlocked ? 'unblocked' : 'blocked'}.`);
+        this.showToast(`Customer ${cust.fullName} has been ${isBlocked ? 'unblocked' : 'blocked'}.`);
       },
       error: (err) => {
-        alert('Action failed: ' + (err?.message || 'Server error'));
+        this.showToast('Action failed: ' + (err?.message || 'Server error'));
       }
     });
   }
@@ -329,14 +329,14 @@ export class CustomersListPageComponent implements OnInit {
     this.customers.update(list => list.map(c => c.id === cust.id ? { ...c, loyaltyPoints: (c.loyaltyPoints || 0) + pts } : c));
     this.selectedCustomer.update(c => c ? { ...c, loyaltyPoints: (c.loyaltyPoints || 0) + pts } : null);
     this.isRewardModalOpen.set(false);
-    alert(`Successfully credited ${pts} loyalty reward points to ${cust.fullName}!`);
+    this.showToast(`Successfully credited ${pts} loyalty reward points to ${cust.fullName}!`);
   }
 
   sendNotification(): void {
     const cust = this.selectedCustomer();
     if (!cust || !this.notificationMessage) return;
     this.isNotificationModalOpen.set(false);
-    alert(`Push notification & SMS sent to ${cust.fullName} (${cust.phone}):\n"${this.notificationMessage}"`);
+    this.showToast(`Push notification & SMS sent to ${cust.fullName} (${cust.phone}).`);
     this.notificationMessage = '';
   }
 
@@ -344,7 +344,7 @@ export class CustomersListPageComponent implements OnInit {
     const cust = this.selectedCustomer();
     if (!cust || !this.noteText) return;
     this.isNoteModalOpen.set(false);
-    alert(`Internal note appended to ${cust.fullName} audit record:\n"${this.noteText}"`);
+    this.showToast(`Internal note appended to ${cust.fullName} audit record.`);
     this.noteText = '';
   }
 
@@ -390,12 +390,12 @@ export class CustomersListPageComponent implements OnInit {
     this.newCustomerName = '';
     this.newCustomerPhone = '';
     this.newCustomerEmail = '';
-    alert(`Customer ${newCust.fullName} enrolled successfully.`);
+    this.showToast(`Customer ${newCust.fullName} enrolled successfully.`);
   }
 
   copyCustomerId(id: string): void {
     navigator.clipboard?.writeText(id);
-    alert(`Copied ${id} to clipboard!`);
+    this.showToast(`Copied ${id} to clipboard.`);
   }
 
   exportCsv(): void {
@@ -426,5 +426,10 @@ export class CustomersListPageComponent implements OnInit {
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);
+  }
+
+  private showToast(msg: string): void {
+    this.toastMessage.set(msg);
+    setTimeout(() => this.toastMessage.set(null), 3500);
   }
 }

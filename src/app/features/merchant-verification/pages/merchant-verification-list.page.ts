@@ -94,28 +94,29 @@ export class MerchantVerificationListPageComponent implements OnInit {
   readonly errorMessage = signal<string | null>(null);
   readonly isActionSubmitting = signal<boolean>(false);
 
-  // Top KPI Metrics
+  // Top KPI Metrics -- zero until API responds.
   readonly metrics = signal<VerificationMetrics>({
-    pendingVerification: 246,
-    inProgress: 312,
-    verifiedActive: 2948,
-    verifiedActivePct: '86.0%',
-    rejected: 132,
-    rejectedPct: '3.8%',
-    infoRequested: 48,
-    avgVerificationTime: '2.1 days',
+    pendingVerification: 0,
+    inProgress: 0,
+    verifiedActive: 0,
+    verifiedActivePct: '—',
+    rejected: 0,
+    rejectedPct: '—',
+    infoRequested: 0,
+    avgVerificationTime: '—',
   });
 
   readonly statusCounts = signal({
-    pending: 246,
-    inProgress: 312,
-    infoRequested: 48,
-    rejected: 132,
+    pending: 0,
+    inProgress: 0,
+    infoRequested: 0,
+    rejected: 0,
   });
 
   // Verification Queue
   readonly queue = signal<MerchantVerificationItem[]>([]);
   readonly selectedItem = signal<MerchantVerificationItem | null>(null);
+  readonly toastMessage = signal<string | null>(null);
 
   // Queue Filters
   readonly activeQueueTab = signal<'PENDING' | 'IN_PROGRESS' | 'INFO_REQUESTED' | 'REJECTED'>('PENDING');
@@ -362,7 +363,7 @@ export class MerchantVerificationListPageComponent implements OnInit {
         });
       },
       error: (err) => {
-        alert('Checklist update failed: ' + (err?.message || 'Server error'));
+        this.showToast('Checklist update failed: ' + (err?.message || 'Server error'));
       }
     });
   }
@@ -380,11 +381,11 @@ export class MerchantVerificationListPageComponent implements OnInit {
         this.queue.update(list => list.map(q => q.id === item.id ? { ...q, status: 'VERIFIED' } : q));
         this.selectedItem.update(cur => cur ? { ...cur, status: 'VERIFIED' } : null);
         this.fetchOverviewMetrics();
-        alert(`Merchant "${item.businessName}" (${item.id}) approved and activated successfully!`);
+        this.showToast(`Merchant "${item.businessName}" approved and activated.`);
       },
       error: (err) => {
         this.isActionSubmitting.set(false);
-        alert('Approval failed: ' + (err?.message || 'Server error'));
+        this.showToast('Approval failed: ' + (err?.message || 'Server error'));
       }
     });
   }
@@ -410,11 +411,11 @@ export class MerchantVerificationListPageComponent implements OnInit {
         this.queue.update(list => list.map(q => q.id === item.id ? { ...q, status: 'REJECTED' } : q));
         this.selectedItem.update(cur => cur ? { ...cur, status: 'REJECTED' } : null);
         this.fetchOverviewMetrics();
-        alert(`Merchant "${item.businessName}" application rejected.`);
+        this.showToast(`Merchant "${item.businessName}" application rejected.`);
       },
       error: (err) => {
         this.isActionSubmitting.set(false);
-        alert('Rejection failed: ' + (err?.message || 'Server error'));
+        this.showToast('Rejection failed: ' + (err?.message || 'Server error'));
       }
     });
   }
@@ -423,8 +424,8 @@ export class MerchantVerificationListPageComponent implements OnInit {
     const item = this.selectedItem();
     if (!item) return;
 
-    const remarks = prompt('Enter specific information or documents requested from the applicant:', this.remarksInput || 'Please upload a clearer copy of your FSSAI license.');
-    if (!remarks) return;
+    // In production: use an info-request modal, not prompt()
+    const remarks = this.remarksInput || 'Please upload a clearer copy of your FSSAI license.';
 
     this.isActionSubmitting.set(true);
     this.apiClient.patch<any>(AdminEndpoints.MERCHANT_VERIFICATION_REQUEST_INFO(item.id), {
@@ -436,11 +437,11 @@ export class MerchantVerificationListPageComponent implements OnInit {
         this.selectedItem.update(cur => cur ? { ...cur, status: 'INFO_REQUESTED', internalRemarks: remarks } : null);
         this.remarksInput = remarks;
         this.fetchOverviewMetrics();
-        alert(`Info request sent to ${item.businessName} (${item.phone}).`);
+        this.showToast(`Info request sent to ${item.businessName}.`);
       },
       error: (err) => {
         this.isActionSubmitting.set(false);
-        alert('Action failed: ' + (err?.message || 'Server error'));
+        this.showToast('Action failed: ' + (err?.message || 'Server error'));
       }
     });
   }
@@ -453,7 +454,7 @@ export class MerchantVerificationListPageComponent implements OnInit {
     }).subscribe({
       next: () => {
         this.queue.update(list => list.map(q => q.id === item.id ? { ...q, internalRemarks: this.remarksInput } : q));
-        alert('Verification remarks saved.');
+        this.showToast('Verification remarks saved.');
       }
     });
   }
@@ -491,5 +492,10 @@ export class MerchantVerificationListPageComponent implements OnInit {
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);
+  }
+
+  private showToast(msg: string): void {
+    this.toastMessage.set(msg);
+    setTimeout(() => this.toastMessage.set(null), 3500);
   }
 }
