@@ -12,8 +12,11 @@ export const AdminEndpoints = {
   // -------------------------------------------------------------------------
   AUTH_LOGIN:              '/auth/login',
   AUTH_OTP_VERIFY:         '/auth/otp/verify',
-  AUTH_MFA_CHALLENGE:      '/auth/otp/verify',   // same endpoint — OTP IS the MFA
-  AUTH_MFA_VERIFY:         '/auth/otp/verify',
+  AUTH_MFA_CHALLENGE:      '/auth/mfa/verify',
+  AUTH_MFA_VERIFY:         '/auth/mfa/verify',
+  AUTH_MFA_SETUP:          '/auth/mfa/setup',
+  AUTH_MFA_ENABLE:         '/auth/mfa/enable',
+  AUTH_MFA_DISABLE:        '/auth/mfa/disable',
   AUTH_STEP_UP_REQUEST:    '/auth/step-up/request',
   AUTH_STEP_UP_VERIFY:     '/auth/step-up/verify',
   AUTH_REFRESH:            '/auth/token/refresh',

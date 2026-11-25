@@ -72,6 +72,13 @@ export class ProfilePageComponent implements OnInit {
   confirmPassword = '';
   passwordError = signal<string | null>(null);
 
+  // MFA Authenticator Setup State
+  readonly mfaSetupData = signal<{ secret: string; otpauthUrl: string; issuer: string; account: string } | null>(null);
+  readonly showMfaSetup = signal<boolean>(false);
+  readonly isMfaLoading = signal<boolean>(false);
+  readonly mfaError = signal<string | null>(null);
+  mfaVerificationCode = '';
+
   ngOnInit(): void {
     this.loadProfile();
     this.loadSessions();
@@ -205,6 +212,98 @@ export class ProfilePageComponent implements OnInit {
         this.passwordError.set(err.message || 'Failed to update password.');
       },
     });
+  }
+
+  initiateMfaSetup(): void {
+    this.isMfaLoading.set(true);
+    this.mfaError.set(null);
+    this.mfaVerificationCode = '';
+    const email = this.profile()?.email || this.sessionService.currentOperator()?.email || '';
+
+    this.apiClient.post<any>(AdminEndpoints.AUTH_MFA_SETUP, { email }).subscribe({
+      next: (res) => {
+        this.isMfaLoading.set(false);
+        const data = res?.data || res;
+        this.mfaSetupData.set(data);
+        this.showMfaSetup.set(true);
+      },
+      error: (err) => {
+        this.isMfaLoading.set(false);
+        this.mfaError.set(err?.error?.message || 'Unable to generate Authenticator secret.');
+      },
+    });
+  }
+
+  cancelMfaSetup(): void {
+    this.showMfaSetup.set(false);
+    this.mfaSetupData.set(null);
+    this.mfaVerificationCode = '';
+    this.mfaError.set(null);
+  }
+
+  confirmMfaSetup(): void {
+    if (!this.mfaVerificationCode || this.mfaVerificationCode.length !== 6) {
+      this.mfaError.set('Please enter a 6-digit verification code from your authenticator app.');
+      return;
+    }
+    const setup = this.mfaSetupData();
+    if (!setup) return;
+
+    this.isMfaLoading.set(true);
+    this.mfaError.set(null);
+    const email = this.profile()?.email || this.sessionService.currentOperator()?.email || '';
+
+    this.apiClient.post<any>(AdminEndpoints.AUTH_MFA_ENABLE, {
+      email,
+      secret: setup.secret,
+      totpCode: this.mfaVerificationCode,
+    }).subscribe({
+      next: () => {
+        this.isMfaLoading.set(false);
+        this.showMfaSetup.set(false);
+        this.mfaSetupData.set(null);
+        this.mfaVerificationCode = '';
+        this.profile.update((p) => p ? { ...p, mfaEnabled: true } : p);
+        this.showToast('Authenticator 2FA successfully configured and active.');
+      },
+      error: (err) => {
+        this.isMfaLoading.set(false);
+        this.mfaError.set(err?.error?.message || 'Invalid 6-digit TOTP code. Please check your app.');
+      },
+    });
+  }
+
+  disableMfa(): void {
+    if (this.profile()?.isRootProtected) {
+      this.showToast('Level 1 Root Admin policy permanently requires Multi-Factor Authentication.');
+      return;
+    }
+    if (!confirm('Are you sure you want to disable Multi-Factor Authentication on this administrative account?')) {
+      return;
+    }
+
+    this.isMfaLoading.set(true);
+    const email = this.profile()?.email || this.sessionService.currentOperator()?.email || '';
+
+    this.apiClient.post<any>(AdminEndpoints.AUTH_MFA_DISABLE, { email }).subscribe({
+      next: () => {
+        this.isMfaLoading.set(false);
+        this.profile.update((p) => p ? { ...p, mfaEnabled: false } : p);
+        this.showToast('Two-factor authentication has been disabled.');
+      },
+      error: (err) => {
+        this.isMfaLoading.set(false);
+        this.showToast(err?.error?.message || 'Failed to disable 2FA.');
+      },
+    });
+  }
+
+  copySecret(secret: string): void {
+    if (typeof navigator !== 'undefined' && navigator.clipboard) {
+      navigator.clipboard.writeText(secret).then(() => {
+        this.showToast('Setup key copied to clipboard.');
+      });
+    }
   }
 
   revokeOtherSessions(): void {

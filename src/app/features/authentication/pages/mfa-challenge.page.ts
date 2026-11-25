@@ -5,6 +5,7 @@ import { Router, ActivatedRoute } from '@angular/router';
 import { AdminApiClient, AdminEndpoints } from '@nukkadnow/admin-api-client';
 import { AdminSessionService, AdminOperatorSession } from '../../../core/auth/session.service';
 import { AdminThemeService } from '../../../core/theme/theme.service';
+import { AdminPermissions } from '@nukkadnow/admin-access-control';
 import { environment } from '../../../../environments/environment';
 
 @Component({
@@ -280,21 +281,41 @@ export class MfaChallengePageComponent implements OnInit {
     this.loading.set(true);
     this.errorMessage.set(null);
 
-    this.adminApi.post<any>(AdminEndpoints.AUTH_MFA_VERIFY, { email: this.email, totpCode: this.totpCode }).subscribe({
+    let challengeId: string | undefined;
+    if (typeof sessionStorage !== 'undefined') {
+      try {
+        const pending = JSON.parse(sessionStorage.getItem('nukkadnow_pending_mfa') || '{}');
+        challengeId = pending.challengeId;
+      } catch {}
+    }
+
+    this.adminApi.post<any>(AdminEndpoints.AUTH_MFA_VERIFY, {
+      email: this.email,
+      totpCode: this.totpCode,
+      challengeId,
+    }).subscribe({
       next: (res) => {
         this.loading.set(false);
-        const data = res.data;
+        const data = res?.data || res;
+        const operator = data.operator || data.user || {};
+        const role = operator.role || (operator.roles?.[0] ?? 'SUPER_ADMIN');
+        let permissions = operator.permissions || [];
+        if (!permissions || permissions.length === 0) {
+          if (role === 'ROOT_ADMIN' || role === 'SUPER_ADMIN') {
+            permissions = Object.values(AdminPermissions);
+          }
+        }
         const session: AdminOperatorSession = {
-          operatorId: data.operator.operatorId,
-          name: data.operator.name,
-          email: data.operator.email,
-          role: data.operator.role,
-          permissions: data.operator.permissions || [],
-          geoAssignment: data.operator.geoAssignment,
-          token: data.token,
-          expiresAt: data.expiresAt,
+          operatorId: operator.operatorId || operator.id || '',
+          name: operator.name || operator.fullName || this.email,
+          email: operator.email || this.email,
+          role,
+          permissions,
+          geoAssignment: operator.geoAssignment || null,
+          token: data.token || data.accessToken,
+          expiresAt: data.expiresAt || Date.now() + 900_000,
           mfaVerified: true,
-          isRootProtected: data.operator.isRootProtected,
+          isRootProtected: operator.isRootProtected ?? false,
         };
         this.sessionService.setSession(session);
         if (typeof sessionStorage !== 'undefined') {

@@ -152,19 +152,136 @@
       <div class="admin-card mfa-card">
         <div class="card-header">
           <span class="card-title">Two-Factor Authentication (2FA / TOTP)</span>
-          <admin-badge variant="success">Enforced</admin-badge>
+          <admin-badge [variant]="profile()?.mfaEnabled ? 'success' : 'warning'">
+            {{ profile()?.mfaEnabled ? 'Active / Enforced' : 'Disabled' }}
+          </admin-badge>
         </div>
         <div class="card-body">
           <p class="security-desc">
-            Two-Factor Authentication is strictly enforced on all Level 1 (Root), Level 2 (Super Admin), and Level 3 (City Operations Manager) accounts to protect municipal commercial operations.
+            Two-Factor Authentication safeguards administrative sessions with time-based one-time passwords (TOTP) compatible with Google Authenticator, Microsoft Authenticator, and 1Password.
           </p>
-          <div class="mfa-status-box">
-            <span class="status-icon">🛡️</span>
-            <div class="status-text">
-              <span class="status-title">TOTP Authenticator Active</span>
-              <span class="status-subtitle">Google Authenticator, Microsoft Authenticator, or 1Password.</span>
+
+          @if (!showMfaSetup()) {
+            <div class="mfa-status-box" [class.mfa-inactive]="!profile()?.mfaEnabled">
+              <span class="status-icon">{{ profile()?.mfaEnabled ? '🛡️' : '⚠️' }}</span>
+              <div class="status-text">
+                <span class="status-title">
+                  {{ profile()?.mfaEnabled ? 'TOTP Authenticator Active' : 'TOTP Authenticator Disabled' }}
+                </span>
+                <span class="status-subtitle">
+                  {{ profile()?.mfaEnabled
+                    ? 'Session logins require 6-digit verification code.'
+                    : 'Activate Authenticator to protect administrative operations.' }}
+                </span>
+              </div>
             </div>
-          </div>
+
+            <div class="mfa-actions-row">
+              @if (profile()?.mfaEnabled) {
+                <button
+                  type="button"
+                  class="btn btn-outline-primary btn-sm"
+                  [disabled]="isMfaLoading()"
+                  (click)="initiateMfaSetup()">
+                  🔄 Reconfigure Authenticator
+                </button>
+                @if (!profile()?.isRootProtected) {
+                  <button
+                    type="button"
+                    class="btn btn-outline-danger btn-sm"
+                    [disabled]="isMfaLoading()"
+                    (click)="disableMfa()">
+                    Disable 2FA
+                  </button>
+                } @else {
+                  <span class="mfa-root-lock-hint">🔒 Root Admin policy mandates permanent 2FA</span>
+                }
+              } @else {
+                <button
+                  type="button"
+                  class="btn btn-primary"
+                  [disabled]="isMfaLoading()"
+                  (click)="initiateMfaSetup()">
+                  {{ isMfaLoading() ? 'Generating Setup Key...' : '🔐 Set Up Authenticator App' }}
+                </button>
+              }
+            </div>
+          } @else {
+            <!-- Interactive Authenticator Setup Flow -->
+            <div class="mfa-setup-flow animate-fade-in">
+              <div class="setup-header">
+                <strong>Configure Authenticator App</strong>
+                <p class="setup-sub">Follow the 2 steps below to link Google Authenticator, Microsoft Authenticator, or 1Password.</p>
+              </div>
+
+              @if (mfaError()) {
+                <div class="error-banner animate-fade-in">
+                  <span>⚠️ {{ mfaError() }}</span>
+                </div>
+              }
+
+              <!-- Step 1: Manual Key / Link -->
+              <div class="setup-step">
+                <div class="step-num">1</div>
+                <div class="step-body">
+                  <span class="step-title">Enter Secret Key in Authenticator</span>
+                  <p class="step-help">
+                    Open your authenticator app, tap <strong>Add Account</strong>, select <strong>Enter a setup key</strong>, and paste the key below:
+                  </p>
+                  <div class="secret-box">
+                    <code class="secret-code font-mono">{{ mfaSetupData()?.secret }}</code>
+                    <button
+                      type="button"
+                      class="btn btn-outline-primary btn-sm"
+                      (click)="copySecret(mfaSetupData()?.secret || '')">
+                      📋 Copy Key
+                    </button>
+                  </div>
+                  @if (mfaSetupData()?.otpauthUrl; as url) {
+                    <div class="otpauth-direct">
+                      <a [href]="url" class="direct-link">
+                        📲 One-Tap Import into Authenticator App
+                      </a>
+                    </div>
+                  }
+                </div>
+              </div>
+
+              <!-- Step 2: Verify Code -->
+              <div class="setup-step">
+                <div class="step-num">2</div>
+                <div class="step-body">
+                  <span class="step-title">Enter the 6-Digit Code</span>
+                  <p class="step-help">
+                    Enter the current 6-digit security code generated by your authenticator app:
+                  </p>
+                  <div class="verify-input-group">
+                    <input
+                      type="text"
+                      class="form-input font-mono mfa-code-input"
+                      [(ngModel)]="mfaVerificationCode"
+                      maxlength="6"
+                      placeholder="000000"
+                      autocomplete="one-time-code">
+                    <button
+                      type="button"
+                      class="btn btn-primary"
+                      [disabled]="isMfaLoading() || mfaVerificationCode.length !== 6"
+                      (click)="confirmMfaSetup()">
+                      {{ isMfaLoading() ? 'Verifying...' : 'Verify & Activate 2FA' }}
+                    </button>
+                    <button
+                      type="button"
+                      class="btn btn-outline-secondary"
+                      [disabled]="isMfaLoading()"
+                      (click)="cancelMfaSetup()">
+                      Cancel
+                    </button>
+                  </div>
+                </div>
+              </div>
+            </div>
+          }
         </div>
       </div>
 

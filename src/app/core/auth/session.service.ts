@@ -1,5 +1,5 @@
 import { Injectable, signal, computed } from '@angular/core';
-import { AdminRole, AdminPermission, AdminGeoAssignment } from '@nukkadnow/admin-access-control';
+import { AdminRole, AdminPermission, AdminPermissions, AdminGeoAssignment } from '@nukkadnow/admin-access-control';
 
 export interface AdminOperatorSession {
   operatorId: string;
@@ -33,7 +33,18 @@ export class AdminSessionService {
 
   readonly currentOperator = computed(() => this.sessionState());
   readonly currentRole = computed(() => this.sessionState()?.role ?? null);
-  readonly currentPermissions = computed(() => this.sessionState()?.permissions ?? []);
+  readonly currentPermissions = computed(() => {
+    const s = this.sessionState();
+    if (!s) return [];
+    if (
+      (s.role === AdminRole.ROOT_ADMIN || (s.role as string) === 'ROOT_ADMIN' ||
+       s.role === AdminRole.SUPER_ADMIN || (s.role as string) === 'SUPER_ADMIN') &&
+      (!s.permissions || s.permissions.length === 0)
+    ) {
+      return Object.values(AdminPermissions) as AdminPermission[];
+    }
+    return s.permissions ?? [];
+  });
   readonly currentGeo = computed(() => this.sessionState()?.geoAssignment ?? null);
   readonly geoAssignment = this.currentGeo;
   readonly isRootProtected = computed(() => this.sessionState()?.isRootProtected ?? (this.sessionState()?.role === AdminRole.ROOT_ADMIN));

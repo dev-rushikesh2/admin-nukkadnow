@@ -5,6 +5,7 @@ import { Router, ActivatedRoute } from '@angular/router';
 import { AdminApiClient, AdminEndpoints } from '@nukkadnow/admin-api-client';
 import { AdminSessionService, AdminOperatorSession } from '../../../core/auth/session.service';
 import { AdminThemeService } from '../../../core/theme/theme.service';
+import { AdminPermissions } from '@nukkadnow/admin-access-control';
 import { environment } from '../../../../environments/environment';
 
 interface ProvisionedAccount {
@@ -55,8 +56,9 @@ interface ProvisionedAccount {
           }
 
           <form (ngSubmit)="onSubmit()" class="auth-form">
+
             <div class="admin-form-group">
-              <label class="required">Operator Work Email / Username</label>
+              <label class="required">Operator Work Email</label>
               <input
                 type="email"
                 class="admin-input font-mono"
@@ -69,10 +71,10 @@ interface ProvisionedAccount {
 
             <div class="admin-form-group">
               <div class="label-row">
-                <label class="required">Security Password</label>
-                <button 
-                  type="button" 
-                  class="btn-toggle-pwd" 
+                <label class="required">Password</label>
+                <button
+                  type="button"
+                  class="btn-toggle-pwd"
                   (click)="showPassword.set(!showPassword())"
                   tabindex="-1">
                   {{ showPassword() ? 'Hide' : 'Show' }}
@@ -89,7 +91,7 @@ interface ProvisionedAccount {
             </div>
 
             <div class="security-disclaimer">
-              🔒 Multi-tier Role-Based Access Control (RBAC) & strict municipal geographic isolation active.
+              🔒 Multi-tier RBAC & strict geographic isolation active.
             </div>
 
             <button
@@ -98,11 +100,12 @@ interface ProvisionedAccount {
               [disabled]="loading() || !email || !password">
               @if (loading()) {
                 <span class="btn-spinner"></span>
-                <span>Authenticating Credentials...</span>
+                <span>Signing In...</span>
               } @else {
                 <span>Sign In to Platform</span>
               }
             </button>
+
           </form>
 
           <div class="auth-footer">
@@ -336,6 +339,58 @@ interface ProvisionedAccount {
       color: var(--admin-text-muted);
     }
 
+    /* OTP step */
+    .otp-step-header {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      background: var(--admin-bg-subtle);
+      border: 1px solid var(--admin-border-subtle);
+      border-radius: var(--admin-radius-md);
+      padding: 10px 12px;
+    }
+    .otp-step-icon { font-size: 1.5rem; flex-shrink: 0; }
+    .otp-step-title { font-size: 0.8125rem; font-weight: 700; color: var(--admin-text-primary); }
+    .otp-step-email { font-size: 0.75rem; color: var(--admin-text-muted); font-family: monospace; }
+    .btn-change-email {
+      margin-left: auto;
+      background: none;
+      border: none;
+      color: var(--admin-primary);
+      font-size: 0.75rem;
+      font-weight: 600;
+      cursor: pointer;
+      flex-shrink: 0;
+      &:hover { text-decoration: underline; }
+    }
+    .dev-otp-banner {
+      background: #fef9c3;
+      border: 1px solid #fde047;
+      color: #713f12;
+      border-radius: var(--admin-radius-sm);
+      padding: 8px 12px;
+      font-size: 0.8125rem;
+      text-align: center;
+    }
+    .otp-input {
+      font-size: 1.5rem;
+      letter-spacing: 0.5em;
+      text-align: center;
+    }
+    .btn-resend {
+      background: none;
+      border: none;
+      color: var(--admin-text-muted);
+      font-size: 0.8rem;
+      font-weight: 600;
+      cursor: pointer;
+      text-align: center;
+      width: 100%;
+      padding: 4px;
+      &:hover { color: var(--admin-primary); }
+      &:disabled { opacity: 0.4; cursor: default; }
+    }
+
     /* Demo Quick-Fill Accounts Grid */
     .demo-accounts-card {
       background: var(--admin-bg-surface);
@@ -456,85 +511,21 @@ export class LoginPageComponent {
   private readonly router = inject(Router);
   private readonly route = inject(ActivatedRoute);
 
-  email = environment.production ? '' : 'founder@nukkadnow.com';
+  email = environment.production ? '' : 'root.admin@nukkadnow.com';
   password = environment.production ? '' : 'Root@Nukkad2026!';
   showPassword = signal(false);
   loading = signal(false);
   errorMessage = signal<string | null>(null);
 
   readonly provisionedAccounts: ProvisionedAccount[] = environment.production ? [] : [
-    {
-      levelTitle: '👑 Level 1',
-      roleTitle: 'Root Admin',
-      name: 'Rajesh Nukkad (Founder)',
-      email: 'founder@nukkadnow.com',
-      password: 'Root@Nukkad2026!',
-      badge: 'root',
-      cityScope: 'Global'
-    },
-    {
-      levelTitle: '⚡ Level 2',
-      roleTitle: 'Super Admin',
-      name: 'Rushi Platform Architect',
-      email: 'admin@nukkadnow.com',
-      password: 'Super@Nukkad2026!',
-      badge: 'super',
-      cityScope: 'Global'
-    },
-    {
-      levelTitle: '📍 Level 3',
-      roleTitle: 'City Manager',
-      name: 'Rajesh Sharma (Akola Lead)',
-      email: 'akola.ops@nukkadnow.com',
-      password: 'Akola@Nukkad2026!',
-      badge: 'city',
-      cityScope: 'Akola'
-    },
-    {
-      levelTitle: '📍 Level 3',
-      roleTitle: 'City Manager',
-      name: 'Pooja Deshmukh (Amravati Lead)',
-      email: 'amravati.ops@nukkadnow.com',
-      password: 'Amravati@Nukkad2026!',
-      badge: 'city',
-      cityScope: 'Amravati'
-    },
-    {
-      levelTitle: '📍 Level 3',
-      roleTitle: 'City Manager',
-      name: 'Amit Deshpande (Nagpur Lead)',
-      email: 'nagpur.ops@nukkadnow.com',
-      password: 'Nagpur@Nukkad2026!',
-      badge: 'city',
-      cityScope: 'Nagpur'
-    },
-    {
-      levelTitle: '📍 Level 3',
-      roleTitle: 'City Manager',
-      name: 'Sneha Kulkarni (Pune Lead)',
-      email: 'pune.ops@nukkadnow.com',
-      password: 'Pune@Nukkad2026!',
-      badge: 'city',
-      cityScope: 'Pune'
-    },
-    {
-      levelTitle: '📑 Level 4',
-      roleTitle: 'Verification Staff',
-      name: 'Sunita KYC Compliance',
-      email: 'sunita.kyc@nukkadnow.com',
-      password: 'Verify@Nukkad2026!',
-      badge: 'staff',
-      cityScope: 'Nagpur'
-    },
-    {
-      levelTitle: '🎧 Level 4',
-      roleTitle: 'Support Staff',
-      name: 'Ananya Support Desk',
-      email: 'ananya.support@nukkadnow.com',
-      password: 'Support@Nukkad2026!',
-      badge: 'staff',
-      cityScope: 'Global Support'
-    }
+    { levelTitle: '👑 Level 1', roleTitle: 'Root Admin',          name: 'Rajesh Nukkad (Founder)',    email: 'founder@nukkadnow.com',        password: 'Root@Nukkad2026!',     badge: 'root',  cityScope: 'Global' },
+    { levelTitle: '⚡ Level 2', roleTitle: 'Super Admin',          name: 'Rushi Platform Architect',   email: 'admin@nukkadnow.com',           password: 'Super@Nukkad2026!',    badge: 'super', cityScope: 'Global' },
+    { levelTitle: '📍 Level 3', roleTitle: 'City Manager',         name: 'Rajesh Sharma (Akola Lead)', email: 'akola.ops@nukkadnow.com',       password: 'Akola@Nukkad2026!',    badge: 'city',  cityScope: 'Akola' },
+    { levelTitle: '📍 Level 3', roleTitle: 'City Manager',         name: 'Pooja Deshmukh (Amravati)',  email: 'amravati.ops@nukkadnow.com',    password: 'Amravati@Nukkad2026!', badge: 'city',  cityScope: 'Amravati' },
+    { levelTitle: '📍 Level 3', roleTitle: 'City Manager',         name: 'Amit Deshpande (Nagpur)',    email: 'nagpur.ops@nukkadnow.com',      password: 'Nagpur@Nukkad2026!',   badge: 'city',  cityScope: 'Nagpur' },
+    { levelTitle: '📍 Level 3', roleTitle: 'City Manager',         name: 'Sneha Kulkarni (Pune)',      email: 'pune.ops@nukkadnow.com',        password: 'Pune@Nukkad2026!',     badge: 'city',  cityScope: 'Pune' },
+    { levelTitle: '📑 Level 4', roleTitle: 'Verification Staff',   name: 'Sunita KYC Compliance',      email: 'sunita.kyc@nukkadnow.com',      password: 'Verify@Nukkad2026!',   badge: 'staff', cityScope: 'Nagpur' },
+    { levelTitle: '🎧 Level 4', roleTitle: 'Support Staff',        name: 'Ananya Support Desk',        email: 'ananya.support@nukkadnow.com',  password: 'Support@Nukkad2026!',  badge: 'staff', cityScope: 'Global Support' },
   ];
 
   fillCredentials(account: ProvisionedAccount): void {
@@ -548,7 +539,7 @@ export class LoginPageComponent {
     const password = this.password;
 
     if (!email || !password) {
-      this.errorMessage.set('Please enter both your work email and password.');
+      this.errorMessage.set('Please enter your email and password.');
       return;
     }
 
@@ -556,48 +547,59 @@ export class LoginPageComponent {
     this.errorMessage.set(null);
 
     this.adminApi.post<any>(AdminEndpoints.AUTH_LOGIN, { email, password }).subscribe({
-      next: (res) => {
+      next: (res: any) => {
         this.loading.set(false);
-        const data = res.data;
+        const data = res?.data || res;
 
-        if (data?.requiresMfa) {
-          // Stash pending session for TOTP challenge
+        // If the admin operator has MFA enabled, redirect to the TOTP Authenticator challenge
+        if (data?.requiresMfa || data?.mfaRequired) {
           if (typeof sessionStorage !== 'undefined') {
-            sessionStorage.setItem('nukkadnow_pending_mfa', JSON.stringify({
-              email,
-              token: data.token,
-              operator: data.operator,
-              expiresAt: data.expiresAt,
-            }));
+            try {
+              sessionStorage.setItem(
+                'nukkadnow_pending_mfa',
+                JSON.stringify({
+                  email,
+                  challengeId: data.challengeId,
+                  mfaType: data.mfaType || 'TOTP',
+                })
+              );
+            } catch {}
           }
-          this.router.navigate(['/auth/mfa'], {
-            queryParams: { email, returnUrl: this.route.snapshot.queryParams['returnUrl'] },
-          });
-        } else {
-          // Establish authenticated operator session directly
-          const session: AdminOperatorSession = {
-            operatorId: data.operator.operatorId,
-            name: data.operator.name,
-            email: data.operator.email,
-            role: data.operator.role,
-            permissions: data.operator.permissions || [],
-            geoAssignment: data.operator.geoAssignment,
-            token: data.token,
-            expiresAt: data.expiresAt,
-            mfaVerified: true,
-            isRootProtected: data.operator.isRootProtected,
-          };
-          this.sessionService.setSession(session);
           const returnUrl = this.route.snapshot.queryParams['returnUrl'] || '/overview';
-          this.router.navigateByUrl(returnUrl);
+          this.router.navigate(['/auth/mfa'], {
+            queryParams: { email, returnUrl },
+          });
+          return;
         }
+
+        const role = data.operator?.role || (data.user?.roles?.[0] ?? 'SUPER_ADMIN');
+        let permissions = data.operator?.permissions || [];
+        if (!permissions || permissions.length === 0) {
+          if (role === 'ROOT_ADMIN' || role === 'SUPER_ADMIN') {
+            permissions = Object.values(AdminPermissions);
+          }
+        }
+
+        const session: AdminOperatorSession = {
+          operatorId: data.operator?.operatorId || data.user?.id || '',
+          name: data.operator?.name || data.user?.fullName || email,
+          email: data.operator?.email || data.user?.email || email,
+          role,
+          permissions,
+          geoAssignment: data.operator?.geoAssignment || null,
+          token: data.token || data.accessToken,
+          expiresAt: data.expiresAt || Date.now() + 900_000,
+          mfaVerified: false,
+          isRootProtected: data.operator?.isRootProtected ?? false,
+        };
+        this.sessionService.setSession(session);
+        const returnUrl = this.route.snapshot.queryParams['returnUrl'] || '/overview';
+        this.router.navigateByUrl(returnUrl);
       },
       error: (err) => {
         this.loading.set(false);
         this.errorMessage.set(
-          err?.error?.message || 
-          err?.message || 
-          'Invalid administrative credentials. Please check your username/email and password.'
+          err?.error?.message || err?.message || 'Invalid email or password.'
         );
       }
     });
