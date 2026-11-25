@@ -147,11 +147,11 @@ export class MerchantVerificationListPageComponent implements OnInit {
     const q = this.searchQuery().toLowerCase().trim();
     if (q) {
       list = list.filter(item =>
-        item.businessName.toLowerCase().includes(q) ||
-        item.id.toLowerCase().includes(q) ||
-        item.phone.includes(q) ||
-        item.locality.toLowerCase().includes(q) ||
-        item.ownerName.toLowerCase().includes(q)
+        (item.businessName || '').toLowerCase().includes(q) ||
+        (item.id || '').toLowerCase().includes(q) ||
+        (item.phone || '').includes(q) ||
+        (item.locality || '').toLowerCase().includes(q) ||
+        (item.ownerName || '').toLowerCase().includes(q)
       );
     }
 
@@ -168,7 +168,7 @@ export class MerchantVerificationListPageComponent implements OnInit {
 
     const city = this.selectedCity();
     if (city !== 'ALL') {
-      list = list.filter(item => item.city.toLowerCase() === city.toLowerCase());
+      list = list.filter(item => (item.city || '').toLowerCase() === city.toLowerCase());
     }
 
     return list;

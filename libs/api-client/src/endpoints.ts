@@ -231,6 +231,12 @@ export const AdminEndpoints = {
   MERCHANT_SUSPENSION_LOG:         (id: string) => `/merchants/${id}`,
 
   // -------------------------------------------------------------------------
+  // Marketing Banners & Campaigns  (backend: /api/v1/admin/marketing/banners)
+  // -------------------------------------------------------------------------
+  MARKETING_BANNERS:               '/marketing/banners',
+  MARKETING_BANNER_BY_ID:          (id: string) => `/marketing/banners/${id}`,
+
+  // -------------------------------------------------------------------------
   // Search  (not yet backed by a service — returns empty list)
   // -------------------------------------------------------------------------
   SEARCH: '/merchants',

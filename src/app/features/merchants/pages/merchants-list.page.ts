@@ -250,21 +250,27 @@ export class MerchantsListPageComponent implements OnInit {
   }
 
   toggleMerchantSuspend(merchant: MerchantDirectoryItem): void {
-    const action = merchant.status === 'ACTIVE' ? 'suspend' : 'activate';
-    const endpoint = action === 'suspend'
-      ? AdminEndpoints.MERCHANT_SUSPEND(merchant.id)
-      : AdminEndpoints.MERCHANT_ACTIVATE(merchant.id);
+    const isPending = merchant.status === 'PENDING' || merchant.status === 'PENDING_REVIEW';
+    const action = merchant.status === 'ACTIVE' ? 'suspend' : isPending ? 'approve' : 'activate';
+    const endpoint =
+      action === 'suspend'
+        ? AdminEndpoints.MERCHANT_SUSPEND(merchant.id)
+        : action === 'approve'
+          ? AdminEndpoints.MERCHANT_KYC_VERIFY(merchant.id)
+          : AdminEndpoints.MERCHANT_ACTIVATE(merchant.id);
+    const body = action === 'approve' ? { status: 'APPROVED', notes: 'Approved & Activated by Admin' } : {};
 
-    this.apiClient.post<any>(endpoint, {}, {
-      reasonCode: action === 'suspend' ? 'OPERATIONAL_SUSPENSION' : 'REINSTATEMENT',
-      justification: `Merchant ${merchant.name} ${action}ed by Admin`
+    this.apiClient.post<any>(endpoint, body, {
+      reasonCode: action === 'suspend' ? 'OPERATIONAL_SUSPENSION' : action === 'approve' ? 'COMPLIANCE_CLEARANCE' : 'REINSTATEMENT',
+      justification: `Merchant ${merchant.name} ${action}d by Admin`
     }).subscribe({
       next: () => {
         const newStatus = action === 'suspend' ? 'SUSPENDED' : 'ACTIVE';
-        this.merchants.update(list => list.map(m => m.id === merchant.id ? { ...m, status: newStatus } : m));
+        this.merchants.update(list => list.map(m => m.id === merchant.id ? { ...m, status: newStatus, verification: action === 'approve' ? 'VERIFIED' : m.verification } : m));
         if (this.selectedMerchant()?.id === merchant.id) {
           this.selectedMerchant.update(m => m ? { ...m, status: newStatus } : null);
         }
+        this.showToast(`Merchant ${merchant.name} ${action === 'suspend' ? 'suspended' : 'activated'}.`);
       },
       error: (err) => {
         this.showToast('Action failed: ' + (err?.message || 'Server error'));

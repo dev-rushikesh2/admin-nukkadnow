@@ -176,6 +176,15 @@ export const routes: Routes = [
           ),
       },
       {
+        path: 'marketing-banners',
+        canActivate: [adminPermissionGuard],
+        data: { requiredPermissions: [AdminPermissions.NOTIFICATIONS_SEND_BROADCAST] },
+        loadComponent: () =>
+          import('./features/marketing-banners/marketing-banners.page').then(
+            (m) => m.MarketingBannersPageComponent
+          ),
+      },
+      {
         path: 'analytics',
         canActivate: [adminPermissionGuard],
         data: { requiredPermissions: [AdminPermissions.ANALYTICS_READ] },

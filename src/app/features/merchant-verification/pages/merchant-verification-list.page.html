@@ -227,7 +227,7 @@
             <div class="applicant-title-col">
               <div class="title-status-line">
                 <h2 class="applicant-name">{{ current.businessName }}</h2>
-                <span class="status-pill" [class]="current.status.toLowerCase()">
+                <span class="status-pill" [class]="(current.status || 'pending_review').toLowerCase()">
                   {{ current.status === 'PENDING_REVIEW' ? 'Pending Review' : (current.status === 'IN_PROGRESS' ? 'In Progress' : (current.status === 'INFO_REQUESTED' ? 'Info Requested' : current.status)) }}
                 </span>
               </div>
@@ -335,7 +335,7 @@
                         <button type="button" class="expand-btn" title="Expand View">⛶</button>
                       </div>
                       <div class="doc-footer">
-                        <span class="doc-status-chip" [class]="doc.status.toLowerCase()">
+                        <span class="doc-status-chip" [class]="(doc.status || 'pending').toLowerCase()">
                           {{ doc.status === 'VERIFIED' ? '✓ ' + doc.title : '⏳ ' + doc.title }}
                         </span>
                       </div>
@@ -553,7 +553,7 @@
                 <div class="doc-expanded-card">
                   <div class="doc-head">
                     <span class="doc-title-text">{{ doc.title }}</span>
-                    <span class="doc-status-chip" [class]="doc.status.toLowerCase()">{{ doc.status }}</span>
+                    <span class="doc-status-chip" [class]="(doc.status || 'pending').toLowerCase()">{{ doc.status || 'PENDING' }}</span>
                   </div>
                   <div class="doc-body" (click)="zoomDocument(doc)">
                     <div class="preview-placeholder">📄 Preview Document</div>

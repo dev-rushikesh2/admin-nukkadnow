@@ -153,6 +153,11 @@ export interface NavItem {
                         <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path>
                         <polyline points="9 12 11 14 15 10"></polyline>
                       </svg>
+                      <!-- Marketing & Banners -->
+                      <svg *ngSwitchCase="'marketing'" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="m3 11 18-5v12L3 14v-3z"></path>
+                        <path d="M11.6 16.8a3 3 0 1 1-5.8-1.6"></path>
+                      </svg>
                       <!-- Default Fallback -->
                       <svg *ngSwitchDefault viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                         <circle cx="12" cy="12" r="10"></circle>
@@ -976,6 +981,16 @@ export class AdminSidebarComponent implements OnInit {
           { label: 'Reviews & Ratings', route: '/reviews-moderation', permission: AdminPermissions.REVIEWS_READ },
           { label: 'Broadcasts & Alerts', route: '/notifications', permission: AdminPermissions.NOTIFICATIONS_SEND_BROADCAST },
         ],
+      },
+
+      // 11b. Marketing & Hero Banners
+      {
+        id: 'marketing',
+        label: 'Marketing & Banners',
+        route: '/marketing-banners',
+        iconType: 'marketing',
+        hasChevron: false,
+        permission: AdminPermissions.NOTIFICATIONS_SEND_BROADCAST,
       },
 
       // 12. Analytics & Reports
