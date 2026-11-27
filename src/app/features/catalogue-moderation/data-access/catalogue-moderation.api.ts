@@ -13,35 +13,34 @@ import {
 })
 export class CatalogueModerationApi {
   private readonly client = inject(AdminApiClient);
-  private readonly endpoint = '/api/v1/admin';
 
   getItems(filters?: CatalogItemFilterCriteria): Observable<ApiResponse<PaginatedResult<CatalogItemViewModel>>> {
-    return this.client.getPaginated<CatalogItemViewModel>(`${this.endpoint}/catalogue-moderation`, filters as any);
+    return this.client.getPaginated<CatalogItemViewModel>('/catalog/products', filters as any);
   }
 
   getById(id: string): Observable<ApiResponse<CatalogItemViewModel>> {
-    return this.client.get<CatalogItemViewModel>(`${this.endpoint}/catalogue-moderation/${id}`);
+    return this.client.get<CatalogItemViewModel>(`/catalog/products/${id}`);
   }
 
   updateStatus(id: string, status: string, reasonCode?: string): Observable<ApiResponse<CatalogItemViewModel>> {
-    return this.client.patch<CatalogItemViewModel>(`${this.endpoint}/catalogue-moderation/${id}/status`, { status }, { reasonCode });
+    return this.client.patch<CatalogItemViewModel>(`/catalog/products/${id}/status`, { status }, { reasonCode });
   }
 
   // --- Platform Price Caps & Governance ---
 
   getPriceCaps(): Observable<ApiResponse<PriceCapRuleViewModel[]>> {
-    return this.client.get<PriceCapRuleViewModel[]>(`${this.endpoint}/price-caps`);
+    return this.client.get<PriceCapRuleViewModel[]>('/price-cap-rules');
   }
 
   createPriceCap(payload: CreatePriceCapPayload): Observable<ApiResponse<PriceCapRuleViewModel>> {
-    return this.client.post<PriceCapRuleViewModel>(`${this.endpoint}/price-caps`, payload);
+    return this.client.post<PriceCapRuleViewModel>('/price-cap-rules', payload);
   }
 
   deactivatePriceCap(id: string): Observable<ApiResponse<{ success: boolean }>> {
-    return this.client.delete<{ success: boolean }>(`${this.endpoint}/price-caps/${id}`);
+    return this.client.delete<{ success: boolean }>(`/price-caps/${id}`);
   }
 
   triggerTtlCleanup(): Observable<ApiResponse<{ success: boolean; expiredReleasedCount: number }>> {
-    return this.client.post<{ success: boolean; expiredReleasedCount: number }>(`${this.endpoint}/inventory/cleanup-expired`, {});
+    return this.client.post<{ success: boolean; expiredReleasedCount: number }>('/inventory/cleanup-expired', {});
   }
 }
