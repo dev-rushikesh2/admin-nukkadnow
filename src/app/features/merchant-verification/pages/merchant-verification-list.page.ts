@@ -2,9 +2,15 @@ import { Component, inject, OnInit, ChangeDetectionStrategy, signal, computed } 
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { RouterModule, ActivatedRoute, Router } from '@angular/router';
+import { DomSanitizer, SafeResourceUrl } from '@angular/platform-browser';
 import { AdminApiClient, AdminEndpoints } from '@nukkadnow/admin-api-client';
 import { AdminSessionService } from '../../../core/auth/session.service';
 import { PageHeaderComponent } from '@nukkadnow/admin-ui';
+import {
+  resolveMerchantDocumentUrl,
+  hasRealDocumentFile,
+  isPdfDocument,
+} from '../utils/document-preview.util';
 
 export interface VerificationChecklistItem {
   id: string;
@@ -19,6 +25,9 @@ export interface VerificationDocument {
   status: 'VERIFIED' | 'PENDING' | 'REJECTED';
   verified: boolean;
   previewUrl: string;
+  fileUrl?: string;
+  fileName?: string;
+  fileSize?: string;
   docNumber?: string;
   notes?: string;
 }
@@ -86,6 +95,7 @@ export class MerchantVerificationListPageComponent implements OnInit {
   private readonly apiClient = inject(AdminApiClient);
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
+  private readonly sanitizer = inject(DomSanitizer);
   readonly sessionService = inject(AdminSessionService);
   readonly Math = Math;
 
@@ -137,6 +147,7 @@ export class MerchantVerificationListPageComponent implements OnInit {
   readonly isRejectModalOpen = signal<boolean>(false);
   readonly isRulesModalOpen = signal<boolean>(false);
   readonly zoomedDocument = signal<VerificationDocument | null>(null);
+  readonly failedDocIds = signal<Record<string, boolean>>({});
   rejectReasonCode = 'DOCUMENT_DEFICIENCY';
   rejectJustification = '';
 
@@ -465,6 +476,30 @@ export class MerchantVerificationListPageComponent implements OnInit {
 
   closeZoomModal(): void {
     this.zoomedDocument.set(null);
+  }
+
+  hasRealPreview(doc?: VerificationDocument | null): boolean {
+    if (!doc) return false;
+    if (doc.id && this.failedDocIds()[doc.id]) return false;
+    return hasRealDocumentFile(doc);
+  }
+
+  resolveDocUrl(doc?: VerificationDocument | null): string {
+    return resolveMerchantDocumentUrl(doc);
+  }
+
+  isPdfDoc(doc?: VerificationDocument | null): boolean {
+    return isPdfDocument(doc);
+  }
+
+  getSafePdfUrl(doc?: VerificationDocument | null): SafeResourceUrl | null {
+    const url = resolveMerchantDocumentUrl(doc);
+    return url ? this.sanitizer.bypassSecurityTrustResourceUrl(url) : null;
+  }
+
+  markDocPreviewFailed(doc?: VerificationDocument | null): void {
+    if (!doc?.id) return;
+    this.failedDocIds.update(map => ({ ...map, [doc.id]: true }));
   }
 
   exportQueue(): void {

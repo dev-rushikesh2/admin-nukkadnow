@@ -33,8 +33,8 @@ RUN rm -rf /usr/share/nginx/html/*
 RUN touch /var/run/nginx.pid && \
     chown -R nginx:nginx /var/run/nginx.pid /var/cache/nginx /var/log/nginx /etc/nginx/conf.d
 
-# Copy compiled assets from builder
-COPY --from=builder --chown=nginx:nginx /app/dist/nukkadnow-admin /usr/share/nginx/html
+# Copy compiled assets from builder (Angular 18 application builder outputs to dist/<app>/browser)
+COPY --from=builder --chown=nginx:nginx /app/dist/nukkadnow-admin/browser /usr/share/nginx/html
 
 # Copy security-hardened nginx configuration
 COPY --chown=nginx:nginx nginx.conf /etc/nginx/conf.d/default.conf

@@ -330,7 +330,15 @@
                   @for (doc of current.documents; track doc.id) {
                     <div class="doc-item-card" (click)="zoomDocument(doc)">
                       <div class="doc-preview-box">
-                        <div class="doc-icon-preview">📄</div>
+                        @if (hasRealPreview(doc) && !isPdfDoc(doc)) {
+                          <img
+                            class="doc-thumb-img"
+                            [src]="resolveDocUrl(doc)"
+                            [alt]="doc.title"
+                            (error)="markDocPreviewFailed(doc)" />
+                        } @else {
+                          <div class="doc-icon-preview">{{ isPdfDoc(doc) ? '📑' : '📄' }}</div>
+                        }
                         <span class="doc-title-overlay">{{ doc.title }}</span>
                         <button type="button" class="expand-btn" title="Expand View">⛶</button>
                       </div>
@@ -556,7 +564,17 @@
                     <span class="doc-status-chip" [class]="(doc.status || 'pending').toLowerCase()">{{ doc.status || 'PENDING' }}</span>
                   </div>
                   <div class="doc-body" (click)="zoomDocument(doc)">
-                    <div class="preview-placeholder">📄 Preview Document</div>
+                    @if (hasRealPreview(doc) && !isPdfDoc(doc)) {
+                      <img
+                        class="doc-tab-img"
+                        [src]="resolveDocUrl(doc)"
+                        [alt]="doc.title"
+                        (error)="markDocPreviewFailed(doc)" />
+                    } @else if (hasRealPreview(doc) && isPdfDoc(doc)) {
+                      <div class="preview-placeholder">📑 PDF Ready — Click to Inspect</div>
+                    } @else {
+                      <div class="preview-placeholder">📄 Metadata Only ({{ doc.docNumber || 'No file stored' }})</div>
+                    }
                   </div>
                   <div class="doc-actions-foot">
                     <button type="button" class="btn btn-outline btn-sm" (click)="zoomDocument(doc)">Inspect Fullscreen</button>
@@ -636,15 +654,52 @@
         </div>
         <div class="modal-body text-center">
           <div class="doc-fullscreen-box">
-            <div class="doc-mock-render">
-              <div class="doc-badge">{{ zdoc.type }}</div>
-              <h3>{{ zdoc.title }}</h3>
-              <p class="font-mono">Document No: {{ zdoc.docNumber || 'DOC-2026-X8' }}</p>
-              <div class="watermark">NUKKADNOW VERIFIED DOCUMENT</div>
-            </div>
+            @if (hasRealPreview(zdoc) && !isPdfDoc(zdoc)) {
+              <div class="doc-real-preview-wrap">
+                <img
+                  class="doc-fullscreen-img"
+                  [src]="resolveDocUrl(zdoc)"
+                  [alt]="zdoc.title"
+                  (error)="markDocPreviewFailed(zdoc)" />
+                <div class="doc-meta-caption font-mono">
+                  <span>{{ zdoc.fileName || zdoc.docNumber }}</span>
+                  @if (zdoc.fileSize) {
+                    <span> · {{ zdoc.fileSize }}</span>
+                  }
+                </div>
+              </div>
+            } @else if (hasRealPreview(zdoc) && isPdfDoc(zdoc)) {
+              <div class="doc-real-preview-wrap">
+                <iframe class="doc-fullscreen-pdf" [src]="getSafePdfUrl(zdoc)" [title]="zdoc.title"></iframe>
+                <div class="doc-meta-caption font-mono">
+                  <span>{{ zdoc.fileName || zdoc.docNumber }}</span>
+                  @if (zdoc.fileSize) {
+                    <span> · {{ zdoc.fileSize }}</span>
+                  }
+                </div>
+              </div>
+            } @else {
+              <div class="doc-mock-render">
+                <div class="doc-badge">{{ zdoc.type }}</div>
+                <h3>{{ zdoc.title }}</h3>
+                <p class="font-mono">File Ref: {{ zdoc.docNumber || 'No document file attached' }}</p>
+                <p style="font-size: 0.8rem; color: #64748b; margin-top: 8px;">
+                  This submission only recorded file metadata before server file storage was enabled. Ask the merchant to re-upload the document to inspect the compressed image/PDF here.
+                </p>
+              </div>
+            }
           </div>
         </div>
         <div class="modal-footer">
+          @if (hasRealPreview(zdoc)) {
+            <a
+              class="btn btn-outline"
+              [href]="resolveDocUrl(zdoc)"
+              target="_blank"
+              rel="noopener noreferrer">
+              Open Original ↗
+            </a>
+          }
           <button type="button" class="btn btn-secondary" (click)="closeZoomModal()">Close</button>
         </div>
       </div>

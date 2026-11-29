@@ -2,10 +2,16 @@ import { Component, inject, OnInit, ChangeDetectionStrategy, signal } from '@ang
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
+import { DomSanitizer, SafeResourceUrl } from '@angular/platform-browser';
 import { MerchantVerificationRepository } from '../data-access/merchant-verification.repository';
 import { MerchantVerificationViewModel, KycDocumentItem } from '../models/merchant-verification-view.model';
 import { PageHeaderComponent, BadgeComponent, ModalComponent } from '@nukkadnow/admin-ui';
 import { AuditReasonDialogService } from '../../../core/audit-context/audit-reason-dialog.service';
+import {
+  resolveMerchantDocumentUrl,
+  hasRealDocumentFile,
+  isPdfDocument,
+} from '../utils/document-preview.util';
 
 @Component({
   selector: 'admin-merchant-verification-details-page',
@@ -71,16 +77,26 @@ import { AuditReasonDialogService } from '../../../core/audit-context/audit-reas
                 </div>
 
                 <div class="doc-preview-area">
-                  <div class="mock-cert-box font-mono">
-                    <div class="cert-header">GOVERNMENT OF INDIA / STATE OF MAHARASHTRA</div>
-                    <div class="cert-title">{{ doc.title.toUpperCase() }}</div>
-                    <div class="cert-body">
-                      <div>Issued to: {{ kyc.legalEntityName }}</div>
-                      <div>Locality: {{ kyc.locality }} (Maharashtra)</div>
-                      <div>Doc Ref: {{ doc.documentNumber || 'PROOF-FILE-VERIFIED' }}</div>
-                      <div class="cert-stamp">✓ DIGITAL SIGNATURE VERIFIED</div>
+                  @if (hasRealPreview(doc) && !isPdfDoc(doc)) {
+                    <img
+                      [src]="resolveDocUrl(doc)"
+                      [alt]="doc.title"
+                      style="max-width: 100%; max-height: 420px; object-fit: contain; border-radius: 6px;" />
+                  } @else if (hasRealPreview(doc) && isPdfDoc(doc)) {
+                    <iframe
+                      [src]="getSafePdfUrl(doc)"
+                      [title]="doc.title"
+                      style="width: 100%; height: 420px; border: 1px solid #cbd5e1; border-radius: 6px;"></iframe>
+                  } @else {
+                    <div class="mock-cert-box font-mono">
+                      <div class="cert-header">{{ doc.title.toUpperCase() }}</div>
+                      <div class="cert-body">
+                        <div>Merchant: {{ kyc.legalEntityName }}</div>
+                        <div>File Ref: {{ doc.documentNumber || 'No file attached' }}</div>
+                        <div>No compressed document file was uploaded for this record yet.</div>
+                      </div>
                     </div>
-                  </div>
+                  }
                 </div>
 
                 @if (doc.notes) {
@@ -222,6 +238,7 @@ export class MerchantVerificationDetailsPageComponent implements OnInit {
   private readonly auditDialog = inject(AuditReasonDialogService);
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
+  private readonly sanitizer = inject(DomSanitizer);
 
   item = signal<MerchantVerificationViewModel | null>(null);
   selectedDoc = signal<KycDocumentItem | null>(null);
@@ -242,6 +259,23 @@ export class MerchantVerificationDetailsPageComponent implements OnInit {
 
   goBack(): void {
     this.router.navigate(['/merchant-verification']);
+  }
+
+  hasRealPreview(doc?: KycDocumentItem | null): boolean {
+    return hasRealDocumentFile(doc as any);
+  }
+
+  resolveDocUrl(doc?: KycDocumentItem | null): string {
+    return resolveMerchantDocumentUrl(doc as any);
+  }
+
+  isPdfDoc(doc?: KycDocumentItem | null): boolean {
+    return isPdfDocument(doc as any);
+  }
+
+  getSafePdfUrl(doc?: KycDocumentItem | null): SafeResourceUrl | null {
+    const url = resolveMerchantDocumentUrl(doc as any);
+    return url ? this.sanitizer.bypassSecurityTrustResourceUrl(url) : null;
   }
 
   approve(): void {
