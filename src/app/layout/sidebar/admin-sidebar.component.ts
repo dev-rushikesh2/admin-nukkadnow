@@ -919,6 +919,7 @@ export class AdminSidebarComponent implements OnInit {
         permission: AdminPermissions.CATALOG_READ,
         subItems: [
           { label: 'All Products', route: '/catalogue-moderation', permission: AdminPermissions.CATALOG_READ },
+          { label: 'Master Catalog Packs', route: '/catalog/master', permission: AdminPermissions.CATALOG_MODERATE },
           { label: 'Categories', route: '/categories', permission: AdminPermissions.CATEGORIES_MANAGE },
           { label: 'Attributes', route: '/catalog/attributes', permission: AdminPermissions.CATALOG_READ },
           { label: 'Variants', route: '/catalog/variants', permission: AdminPermissions.CATALOG_READ },

@@ -3,11 +3,16 @@ import { CatalogueModerationListPageComponent } from './pages/catalogue-moderati
 import { CatalogueAttributesPageComponent } from './pages/catalogue-attributes.page';
 import { CatalogueVariantsPageComponent } from './pages/catalogue-variants.page';
 import { CatalogueModerationDetailsPageComponent } from './pages/catalogue-moderation-details.page';
+import { MasterCatalogManagerPageComponent } from './pages/master-catalog-manager.page';
 
 export const catalogueModerationRoutes: Routes = [
   {
     path: '',
     component: CatalogueModerationListPageComponent,
+  },
+  {
+    path: 'master',
+    component: MasterCatalogManagerPageComponent,
   },
   {
     path: 'attributes',

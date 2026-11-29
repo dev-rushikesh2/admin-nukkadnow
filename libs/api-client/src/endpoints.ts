@@ -89,6 +89,10 @@ export const AdminEndpoints = {
   // -------------------------------------------------------------------------
   CATEGORIES:              '/catalog/products?summary=true',
   CATALOG_ITEMS:           '/catalog/products',
+  CATALOG_MASTER:          '/catalog/master',
+  CATALOG_MASTER_BULK_IMPORT: '/catalog/master/bulk-import',
+  CATALOG_MASTER_SEED_PACKS:  '/catalog/master/seed-packs',
+  CATALOG_MASTER_BY_ID:    (id: string) => `/catalog/master/${id}`,
   CATALOGUE_MODERATION:    '/catalog/products',
   CATALOG_ATTRIBUTES:      '/catalog/products',
   CATALOG_VARIANTS:        '/catalog/products',

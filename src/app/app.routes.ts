@@ -84,6 +84,11 @@ export const routes: Routes = [
           ),
       },
       {
+        path: 'catalog/master',
+        redirectTo: 'catalogue-moderation/master',
+        pathMatch: 'full',
+      },
+      {
         path: 'catalog/variants',
         redirectTo: 'catalogue-moderation/variants',
         pathMatch: 'full',
