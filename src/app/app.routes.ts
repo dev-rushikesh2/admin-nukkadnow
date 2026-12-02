@@ -190,6 +190,15 @@ export const routes: Routes = [
           ),
       },
       {
+        path: 'home-sections',
+        canActivate: [adminPermissionGuard],
+        data: { requiredPermissions: [AdminPermissions.CATEGORIES_MANAGE] },
+        loadComponent: () =>
+          import('./features/home-sections/home-sections.page').then(
+            (m) => m.HomeSectionsPageComponent
+          ),
+      },
+      {
         path: 'analytics',
         canActivate: [adminPermissionGuard],
         data: { requiredPermissions: [AdminPermissions.ANALYTICS_READ] },

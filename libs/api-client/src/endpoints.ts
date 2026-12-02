@@ -241,6 +241,17 @@ export const AdminEndpoints = {
   MARKETING_BANNER_BY_ID:          (id: string) => `/marketing/banners/${id}`,
 
   // -------------------------------------------------------------------------
+  // Customer Home Sections & Marketplace Categories
+  // -------------------------------------------------------------------------
+  HOME_SECTIONS:                   '/home-sections',
+  HOME_SECTIONS_SEED_DEFAULTS:     '/home-sections/seed-defaults',
+  HOME_SECTION_BY_ID:              (id: string) => `/home-sections/${id}`,
+  HOME_SECTION_ITEMS:              (sectionId: string) => `/home-sections/${sectionId}/items`,
+  HOME_SECTION_ITEM_BY_ID:         (itemId: string) => `/home-sections/items/${itemId}`,
+  MARKETPLACE_CATEGORIES:          '/categories',
+  MARKETPLACE_CATEGORY_BY_ID:      (id: string) => `/categories/${id}`,
+
+  // -------------------------------------------------------------------------
   // Search  (not yet backed by a service — returns empty list)
   // -------------------------------------------------------------------------
   SEARCH: '/merchants',

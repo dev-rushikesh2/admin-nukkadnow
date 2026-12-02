@@ -102,7 +102,11 @@ import { AdminApiClient, AdminEndpoints } from '@nukkadnow/admin-api-client';
                 <tr>
                   <td>
                     <div class="prod-cell">
-                      <span class="prod-emoji">{{ item.emoji || '📦' }}</span>
+                      @if (item.imageUrl) {
+                        <img [src]="item.imageUrl" [alt]="item.name" style="width:38px;height:38px;border-radius:8px;object-fit:cover;flex-shrink:0;border:1px solid #e2e8f0;" />
+                      } @else {
+                        <span class="prod-emoji">{{ item.emoji || '📦' }}</span>
+                      }
                       <div>
                         <strong>{{ item.name }}</strong>
                         <div class="aliases-line">
@@ -184,6 +188,10 @@ import { AdminApiClient, AdminEndpoints } from '@nukkadnow/admin-api-client';
                 <div class="fg">
                   <label>Emoji</label>
                   <input type="text" class="admin-input" [(ngModel)]="form.emoji" placeholder="🌾" />
+                </div>
+                <div class="fg full">
+                  <label>Product Image URL</label>
+                  <input type="url" class="admin-input" [(ngModel)]="form.imageUrl" placeholder="https://images.unsplash.com/..." />
                 </div>
                 <div class="fg">
                   <label>Variant / Pack Size *</label>
@@ -308,6 +316,7 @@ export class MasterCatalogManagerPageComponent implements OnInit {
     name: '',
     category: 'Grocery & Daily Needs',
     emoji: '📦',
+    imageUrl: '',
     variantName: '500g',
     priceRupees: 50,
     mrpRupees: 60,
@@ -369,6 +378,7 @@ export class MasterCatalogManagerPageComponent implements OnInit {
       name: this.form.name.trim(),
       category: this.form.category.trim(),
       emoji: this.form.emoji || '📦',
+      ...(this.form.imageUrl.trim() ? { imageUrl: this.form.imageUrl.trim() } : {}),
       storeTypes: this.form.storeTypesCsv.split(',').map((s) => s.trim().toUpperCase()).filter(Boolean),
       searchAliases: this.form.aliasesCsv.split(',').map((s) => s.trim().toLowerCase()).filter(Boolean),
       variants: [

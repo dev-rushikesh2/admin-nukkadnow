@@ -158,6 +158,12 @@ export interface NavItem {
                         <path d="m3 11 18-5v12L3 14v-3z"></path>
                         <path d="M11.6 16.8a3 3 0 1 1-5.8-1.6"></path>
                       </svg>
+                      <!-- Home Layout & Categories -->
+                      <svg *ngSwitchCase="'home-layout'" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <rect x="3" y="3" width="7" height="7" rx="1"></rect>
+                        <rect x="14" y="3" width="7" height="7" rx="1"></rect>
+                        <rect x="3" y="14" width="18" height="7" rx="1"></rect>
+                      </svg>
                       <!-- Default Fallback -->
                       <svg *ngSwitchDefault viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                         <circle cx="12" cy="12" r="10"></circle>
@@ -992,6 +998,16 @@ export class AdminSidebarComponent implements OnInit {
         iconType: 'marketing',
         hasChevron: false,
         permission: AdminPermissions.NOTIFICATIONS_SEND_BROADCAST,
+      },
+
+      // 11c. Home Sections & Categories
+      {
+        id: 'home-layout',
+        label: 'Home Sections & Tiles',
+        route: '/home-sections',
+        iconType: 'home-layout',
+        hasChevron: false,
+        permission: AdminPermissions.CATEGORIES_MANAGE,
       },
 
       // 12. Analytics & Reports
