@@ -13,7 +13,7 @@ const GATEWAY_ORIGIN = (() => {
   try {
     return new URL(environment.apiBaseUrl).origin;
   } catch {
-    return 'https://api.nukkadnow.logixspire.tech';
+    return 'https://api.nukkadnow.rushi.cloud';
   }
 })();
 

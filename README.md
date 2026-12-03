@@ -44,7 +44,9 @@ nukkadnow-admin/
 │   │       ├── outlets/           # Outlets directory, operating hours & geofence polygons
 │   │       ├── localities/        # Nagpur micro-markets (Sadar, Dharampeth, Ramdaspeth, etc.)
 │   │       ├── categories/        # Hyperlocal category taxonomy & commission slabs
-│   │       ├── catalogue-moderation/ # Product audit, pricing sanity & prohibited goods
+│   │       ├── catalogue-moderation/ # Product audit, master catalog packs & price moderation
+│   │       ├── home-sections/     # Customer Home Sections, Tiles & Quick Categories CMS
+│   │       ├── marketing-banners/ # Customer Home promotional hero banner campaigns
 │   │       ├── orders/            # Live order stream, timeline inspection & force cancellations
 │   │       ├── payments/          # Gateway transactions, settlement batches & failed webhooks
 │   │       ├── refunds-disputes/  # Customer refunds, dual-approval ledger & chargebacks
@@ -317,5 +319,19 @@ Integrated authoritative governance matrix across all 11 core modules:
 - Detailed audit covering all 149 administrative screens across 15 operational modules.
 - Defined hierarchical tabbed architecture to ensure 100% operational coverage while avoiding sidebar bloat.
 - Seeded test datasets in `nukkadnow-backend/prisma/seeders/` covering all 4 municipal territories and 28 entity domains.
+
+---
+
+### [Release: 2026-12-02] — Customer Home CMS, Quick Categories, Marketing Banners & Master Catalog Manager
+
+- **Home Sections & Quick Categories CMS (`/home-sections`, [home-sections.page.ts](file:///C:/Nukkadnow/nukkadnow-admin/src/app/features/home-sections/home-sections.page.ts)):**
+  - Two-tab management workspace allowing Super Admins to create, edit, reorder, activate/pause, or delete **Home Sections & Tiles** (`What do you need today?`, `Gharghuti Businesses`, `More Local Needs & Services`, `Discover Local Services`) and **Quick Categories Strip** (`MarketplaceCategory` CRUD, `Show Home` toggle, display ordering, commission/GST slabs).
+  - Includes one-click **Restore Defaults** syncing built-in Customer Home templates via `POST /api/v1/admin/home-sections/seed-defaults`.
+  - Registered endpoints in [endpoints.ts](file:///C:/Nukkadnow/nukkadnow-admin/libs/api-client/src/endpoints.ts), route in [app.routes.ts](file:///C:/Nukkadnow/nukkadnow-admin/src/app/app.routes.ts), and navigation item in [admin-sidebar.component.ts](file:///C:/Nukkadnow/nukkadnow-admin/src/app/layout/sidebar/admin-sidebar.component.ts).
+- **Marketing & Hero Banners (`/marketing-banners`, [marketing-banners.page.ts](file:///C:/Nukkadnow/nukkadnow-admin/src/app/features/marketing-banners/marketing-banners.page.ts)):** Interactive promotional slide manager with live phone preview, city targeting, and click/impression telemetry.
+- **Master Catalog Packs (`/catalog/master`, [master-catalog-manager.page.ts](file:///C:/Nukkadnow/nukkadnow-admin/src/app/features/catalogue-moderation/pages/master-catalog-manager.page.ts)):** Manage verified product catalog templates with Unsplash photography and bulk imports for quick Merchant onboarding.
+- **Live KYC Document Preview:** Enhanced Merchant Verification workbench (`document-preview.util.ts`) to inspect uploaded FSSAI/GSTIN/Shop Act files inline.
+- **QAT Blockers, MFA Setup & Deployment Hardening:** Resolved 16 QAT go-live blockers (`81d9e70`), added TOTP MFA setup & management in `/profile`, replaced browser alerts with toast notifications, removed hardcoded non-zero metrics (`d0d24ab`), pointed environments to production API gateway, and updated CSP/Dockerfile/CI workflows (`deploy-admin.yml`).
+
 
 
